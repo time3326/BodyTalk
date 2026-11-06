@@ -11,4 +11,11 @@ public class ChatDto {
     public LocalDateTime createdAt;
 
     public boolean bot() { return "BOT".equals(sender); }
+
+    // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
+    public String getSender() { return sender; }
+    public String getContent() { return content; }
+    public String getSource() { return source; }
+    public String getWarning() { return warning; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

@@ -26,4 +26,20 @@ public class MemberDto {
     public Integer chatRemaining() {
         return (chatLimit == null || chatUsedToday == null) ? null : Math.max(0, chatLimit - chatUsedToday);
     }
+
+    // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
+    public String getMemberId() { return memberId; }
+    public String getNickname() { return nickname; }
+    public String getGender() { return gender; }
+    public LocalDate getBirthDate() { return birthDate; }
+    public Double getHeight() { return height; }
+    public String getRole() { return role; }
+    public LocalDate getJoinDate() { return joinDate; }
+    public String getMedicationType() { return medicationType; }
+    public String getMedicationName() { return medicationName; }
+    public boolean isSensitiveConsent() { return sensitiveConsent; }
+    public LocalDate getConsentDate() { return consentDate; }
+    public String getPlan() { return plan; }
+    public Integer getChatUsedToday() { return chatUsedToday; }
+    public Integer getChatLimit() { return chatLimit; }
 }

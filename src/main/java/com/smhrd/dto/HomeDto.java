@@ -26,4 +26,17 @@ public class HomeDto {
     /** 근손실 경고 기준: 기본 -0.5kg, 약 복용 중 -0.3kg */
     public double warnLimit() { return member != null && member.onMedication() ? -0.3 : -0.5; }
     public boolean muscleWarn() { Double d = muscleDiff(); return d != null && d <= warnLimit(); }
+
+    // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
+    public MemberDto getMember() { return member; }
+    public GoalDto getGoal() { return goal; }
+    public BodyCompDto getLastBody() { return lastBody; }
+    public BodyCompDto getPrevBody() { return prevBody; }
+    public NutritionDto getNutrition() { return nutrition; }
+    public int getMealsToday() { return mealsToday; }
+    public int getExerciseMinToday() { return exerciseMinToday; }
+    public Integer getExerciseGoalMin() { return exerciseGoalMin; }
+    public CoachItemDto getTodayCoaching() { return todayCoaching; }
+    public ChatDto getLastChat() { return lastChat; }
+    public List<CoachItemDto> getTodayPlan() { return todayPlan; }
 }

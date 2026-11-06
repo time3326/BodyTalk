@@ -1,0 +1,8 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- 기록 화면 위쪽 제목과 탭. 넣기 전에 recordTab(body/meal/exercise)을 c:set 해 둔다 --%>
+<div class="phead"><div><h1>기록</h1><p class="sub"><bt:date value="${today}" pattern="M월 d일 EEEE"/></p></div></div>
+<nav class="tabs" aria-label="기록 종류">
+  <a href="${ctx}/record/body" class="${recordTab == 'body' ? 'on' : ''}">체성분</a>
+  <a href="${ctx}/record/meal" class="${recordTab == 'meal' ? 'on' : ''}">식단</a>
+  <a href="${ctx}/record/exercise" class="${recordTab == 'exercise' ? 'on' : ''}">운동</a>
+</nav>

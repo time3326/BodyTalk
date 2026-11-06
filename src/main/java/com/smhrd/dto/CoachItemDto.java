@@ -11,4 +11,12 @@ public class CoachItemDto {
     public String content;
     public String note;              // 오른쪽 작은 글씨
     public String videoUrl;
+
+    // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
+    public Long getId() { return id; }
+    public String getGroup() { return group; }
+    public String getTag() { return tag; }
+    public String getContent() { return content; }
+    public String getNote() { return note; }
+    public String getVideoUrl() { return videoUrl; }
 }

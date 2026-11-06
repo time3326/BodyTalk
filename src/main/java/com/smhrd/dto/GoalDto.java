@@ -38,4 +38,15 @@ public class GoalDto {
     public boolean late() {
         return expectedDate != null && targetDate != null && expectedDate.isAfter(targetDate);
     }
+
+    // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
+    public String getGoalType() { return goalType; }
+    public Double getStartWeight() { return startWeight; }
+    public Double getTargetWeight() { return targetWeight; }
+    public LocalDate getStartDate() { return startDate; }
+    public LocalDate getTargetDate() { return targetDate; }
+    public String getGoalStatus() { return goalStatus; }
+    public Double getCurrentWeight() { return currentWeight; }
+    public LocalDate getExpectedDate() { return expectedDate; }
+    public Double getWeeklyPace() { return weeklyPace; }
 }

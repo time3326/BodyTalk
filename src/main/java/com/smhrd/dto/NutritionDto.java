@@ -13,4 +13,14 @@ public class NutritionDto {
     public int proteinPct() { return pct(protein, proteinGoal); }
     public int fatPct() { return pct(fat, fatGoal); }
     public int kcalLeft() { return Math.max(0, kcalGoal - kcal); }
+
+    // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
+    public int getKcal() { return kcal; }
+    public int getKcalGoal() { return kcalGoal; }
+    public int getCarb() { return carb; }
+    public int getCarbGoal() { return carbGoal; }
+    public int getProtein() { return protein; }
+    public int getProteinGoal() { return proteinGoal; }
+    public int getFat() { return fat; }
+    public int getFatGoal() { return fatGoal; }
 }

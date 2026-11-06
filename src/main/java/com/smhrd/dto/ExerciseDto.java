@@ -10,4 +10,14 @@ public class ExerciseDto {
     public Integer minutes;
     public Integer kcal;
     public Double met;
+
+    // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public String getCategory() { return category; }
+    public String getVideoUrl() { return videoUrl; }
+    public String getAmount() { return amount; }
+    public Integer getMinutes() { return minutes; }
+    public Integer getKcal() { return kcal; }
+    public Double getMet() { return met; }
 }
