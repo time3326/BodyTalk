@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('내 정보')}"></head>
+<body>
+<!-- S-14 내 정보·설정 (mypage_settings_01) · 값: me (member), goal (member_goal), profile (member_profile), myInquiries -->
+<header th:replace="~{fragments/gnb :: gnb('settings')}"></header>
+<main class="wrap page">
+  <div class="phead"><div><h1>내 정보</h1><p class="sub" th:if="${me != null}" th:text="|${me.memberId} · 가입 ${#temporals.format(me.joinDate, 'yyyy.MM.dd')}|"></p></div></div>
+  <div class="grid2">
+    <div>
+      <div class="box">
+        <h2>목표와 생활 패턴</h2>
+        <ul class="list">
+          <li><span class="grow"><span class="sub">목표</span><span th:text="${goal != null} ? |${goal.goalType} · ${goal.targetWeight}kg · ${goal.totalWeeks()}주| : '정하지 않음'"></span></span><a class="btn sm" th:href="@{/onboarding/goal}">변경</a></li>
+          <li><span class="grow"><span class="sub">생활 패턴</span><span th:text="${profile != null} ? |${profile.activityLevel}${profile.coachingScope != null ? ' · ' + profile.coachingScope : ''}${profile.dailyMealCount != null ? ' · 하루 ' + profile.dailyMealCount + '끼' : ''}| : '정하지 않음'"></span></span><a class="btn sm" th:href="@{/onboarding/routine}">세부 조정</a></li>
+        </ul>
+      </div>
+      <div class="box">
+        <h2>코칭 제약</h2>
+        <p class="label" style="margin-top:0">못 먹는 음식</p>
+        <div class="chips">
+          <th:block th:if="${profile != null}"><button class="chip x" type="button" th:each="f : ${profile.avoidFoods}" th:text="${f}" data-remove=".chip"></button></th:block>
+          <button class="chip" type="button" data-toast="음식 추가 창이 열려요">+ 추가</button></div>
+        <p class="label">운동 환경</p>
+        <div class="seg"><button type="button" th:each="env : ${ {'집','헬스장','야외'} }" th:classappend="${profile != null and profile.environment == env} ? 'on'" th:text="${env}"></button></div>
+        <div class="spread mt16"><span><span class="small muted">지금 하는 식단·운동 루틴</span><br><span th:text="${profile == null or profile.hasRoutine == null} ? '정하지 않음' : (${profile.hasRoutine} ? '있음 · 보완 추천 받는 중' : '없음 · 기본 추천 받는 중')"></span></span><a class="btn sm" th:href="@{/coach/start}">다시 고르기</a></div>
+      </div>
+      <div class="box">
+        <div class="spread" style="margin:0"><span><b>고객센터</b><br><span class="small muted" th:text="|내 문의 ${inquiries.size()}건 · 답변 완료 ${inquiries.?[done()].size()} · 대기 ${inquiries.?[!done()].size()}|"></span></span><a class="btn sm" th:href="@{/support}">고객센터</a></div>
+      </div>
+    </div>
+    <div>
+      <div class="box">
+        <div class="spread"><h2>건강 정보</h2><a class="btn sm" th:href="@{/onboarding/health}">변경</a></div>
+        <ul class="list">
+          <li><span class="grow"><span class="sub">복용 중인 약</span>
+            <span th:text="${me == null or !me.onMedication()} ? '없음' : ${(me.medicationType == 'OBESITY' ? '비만 치료제 투약 중' : '질환 약 복용 중') + (me.medicationName != null ? ' · ' + me.medicationName : '')}"></span></span></li>
+          <li th:if="${me != null and me.onMedication()}"><span class="grow"><span class="sub">민감정보 수집·이용</span>
+            <span th:text="${me.sensitiveConsent} ? |동의함${me.consentDate != null ? ' · ' + #temporals.format(me.consentDate, 'yyyy.MM.dd') : ''}| : '동의 안 함'"></span></span>
+            <button class="link gray" type="button" th:if="${me.sensitiveConsent}" data-toast="철회하면 약 정보가 삭제되고 일반 코칭으로 바뀌어요">동의 철회</button></li>
+        </ul>
+        <a class="btn mt8" th:if="${me != null and me.onMedication()}" th:href="@{/coach/medication}">약 복용 중 AI 코칭 받기</a>
+      </div>
+      <div class="box">
+        <h2>알림</h2>
+        <p class="note">체성분 측정 후 7일이 지나면 홈 배너로 알려드려요. 푸시 알림은 앱 개발 때 추가할 기능이에요.</p>
+      </div>
+      <div class="box">
+        <div class="spread" style="margin:0"><span><b>이용 플랜</b><br><span class="small muted" th:text="${me != null and me.plan == 'PAID'} ? '유료' : |무료${me != null and me.chatLimit != null ? ' · AI 코치 하루 ' + me.chatLimit + '회' : ''}|"></span></span><a class="btn sm" th:href="@{/plan}">플랜 보기</a></div>
+      </div>
+      <a class="link gray mt24" style="display:inline-block" th:href="@{/logout}">로그아웃</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

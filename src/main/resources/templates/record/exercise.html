@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('운동 기록')}"></head>
+<body>
+<!-- S-11 운동 기록 (record_exercise_01) · 값: exerciseCatalog (운동·MET 테이블), exercisesToday (exercise_log). 소모 kcal = MET × 체중 × 시간 -->
+<header th:replace="~{fragments/gnb :: gnb('record')}"></header>
+<main class="wrap page">
+  <div class="phead"><div><h1>기록</h1><p class="sub" th:text="${#temporals.format(today, 'M월 d일 EEEE')}"></p></div></div>
+  <nav class="tabs" aria-label="기록 종류">
+    <a th:href="@{/record/body}">체성분</a>
+    <a th:href="@{/record/meal}">식단</a>
+    <a th:href="@{/record/exercise}" class="on">운동</a>
+  </nav>
+  <div class="grid-main">
+    <div class="stack">
+      <div class="row">
+        <div class="field" style="flex:1;min-width:200px"><input placeholder="운동 이름 검색"></div>
+        <div class="chips" data-single="cat"><button type="button" class="chip on">전체</button><button type="button" class="chip">근력</button><button type="button" class="chip">유산소</button><button type="button" class="chip">맨몸</button></div>
+      </div>
+      <div class="box mt8">
+        <h2>기본 운동</h2>
+        <ul class="list check-list" th:unless="${catalog.isEmpty()}" style="columns:2;column-gap:32px">
+          <li th:each="e : ${catalog}" style="break-inside:avoid"><label class="check grow"><input type="checkbox" name="exerciseId" form="exForm" th:value="${e.id}"><span th:text="${e.name}"></span></label>
+            <a class="vid" th:if="${e.videoUrl}" th:href="${e.videoUrl}" target="_blank" rel="noopener">영상</a></li>
+        </ul>
+        <p class="first-empty" th:if="${catalog.isEmpty()}">운동 목록을 불러오지 못했어요.</p>
+      </div>
+      <button class="btn" type="button" style="align-self:flex-start" data-toast="운동 이름과 횟수·시간을 입력하는 칸이 열려요">+ 목록에 없는 운동 추가</button>
+    </div>
+    <form class="box" id="exForm" th:action="@{/record/exercise/save}" method="post">
+      <h2>오늘 한 운동</h2>
+      <ul class="list" th:unless="${todayEx.isEmpty()}">
+        <li th:each="e : ${todayEx}"><span class="grow" th:text="${e.name}"></span><span class="r num" th:text="${e.amount}"></span></li>
+      </ul>
+      <p class="first-empty" th:if="${todayEx.isEmpty()}">왼쪽에서 오늘 한 운동을 골라 주세요.</p>
+      <p class="hint num mt8" th:unless="${todayEx.isEmpty()}" th:text="|예상 소모 약 ${#aggregates.sum(todayEx.![kcal == null ? 0 : kcal])}kcal · MET 기준|"></p>
+      <button class="btn dark full mt16" type="submit">저장</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

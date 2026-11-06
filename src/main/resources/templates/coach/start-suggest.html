@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('보완 추천')}"></head>
+<body>
+<!-- S-18 보완 추천 결과 (coach_start_03) · 값: suggestions (FastAPI 코칭 결과, tag=유지/줄이기/추가) -->
+<header th:replace="~{fragments/gnb :: gnb('coach')}"></header>
+<main class="wrap page">
+  <a class="back" th:href="@{/coach/start/routine}">‹ 루틴 수정</a>
+  <div class="phead tight"><div><h1>지금 루틴에서 이렇게 바꿔 보세요</h1>
+    <p class="sub num" th:if="${last != null}" th:text="|기준 ${#temporals.format(last.inputDate, 'M/d')} 측정 체성분${goal != null ? ' · 목표 ' + goal.goalType : ''}|"></p></div></div>
+  <div class="grid2">
+    <div class="box"><h2>식단</h2><th:block th:replace="~{fragments/items :: list(${suggestMeal}, '식단 추천을 만들고 있어요.')}"></th:block></div>
+    <div class="box"><h2>운동</h2><th:block th:replace="~{fragments/items :: list(${suggestEx}, '운동 추천을 만들고 있어요.')}"></th:block></div>
+  </div>
+  <div class="row mt32">
+    <a class="btn dark" style="height:48px;padding:0 24px" th:href="@{/home(msg='코칭을 시작했어요')}">이대로 시작하기</a>
+    <a class="btn" style="height:48px" th:href="@{/coach}">코치와 조정하기</a>
+  </div>
+</main>
+</body>
+</html>

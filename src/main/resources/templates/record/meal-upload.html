@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('식단 사진 올리기')}"></head>
+<body>
+<!-- S-08 식단 사진 올리기 (record_meal_02) · 사진은 FastAPI(Qwen3-VL)로 분석. 값: mealsToday -->
+<header th:replace="~{fragments/gnb :: gnb('record')}"></header>
+<main class="wrap page">
+  <a class="back" th:href="@{/record/meal}">‹ 식단</a>
+  <div class="phead tight"><div><h1>식단 사진 올리기</h1><p class="sub">한 장에 여러 음식이 있어도 괜찮아요</p></div></div>
+  <div class="grid-main">
+    <form class="stack" th:action="@{/record/meal/upload}" method="post" enctype="multipart/form-data">
+      <label class="drop" style="min-height:320px">
+        <input type="file" name="file" accept="image/*" hidden onchange="this.form.submit()">
+        <span class="plus">+</span>
+        <b>음식 사진을 눌러서 고르세요</b>
+        <span class="small muted">위에서 내려다본 사진이 가장 잘 인식돼요</span>
+      </label>
+      <button class="btn" type="button" data-toast="음식 검색 화면은 아직 준비 중이에요">사진 없이 음식 검색하기</button>
+    </form>
+    <div class="box">
+      <h2>오늘 기록한 식사</h2>
+      <ul class="list" th:unless="${meals.isEmpty()}">
+        <li th:each="m : ${meals}"><span class="meal" th:text="${m.mealType}"></span><span class="grow" th:text="${m.foods}"></span><span class="kcal num" th:text="|${m.kcal}kcal|"></span></li>
+      </ul>
+      <p class="first-empty" th:if="${meals.isEmpty()}">오늘 기록한 식사가 없어요.</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>
