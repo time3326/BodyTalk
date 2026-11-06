@@ -1,0 +1,118 @@
+package com.smhrd.service;
+
+import com.smhrd.dto.*;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * 화면에 필요한 값을 DB에서 읽어 오는 자리. (읽기 전용)
+ *
+ * TODO(백엔드): 엔티티·리포지토리를 만든 뒤 각 메서드를 실제 조회로 바꾸기.
+ *  - 괄호 안은 ERD 테이블 이름
+ *  - memberId는 로그인한 회원 아이디 (세션)
+ *  - DTO는 dto 패키지. 화면은 DTO 필드 이름만 쓰므로, 엔티티 → DTO로 옮겨 담아 주면 된다.
+ *
+ * 지금은 모든 메서드가 빈 값(null, 빈 목록)을 돌려준다 → 화면은 "아직 기록이 없어요" 상태로 보인다.
+ */
+@Service
+public class PageDataService {
+
+    // ---------- 회원 ----------
+    /** 회원 정보 (member, consent_history). chatUsedToday = 오늘 chatbot_log 수 */
+    public MemberDto member(String memberId) { return null; }
+
+    /** 진행 중인 목표 (member_goal) + 최근 체중, 주당 변화량, 예상 도달일 */
+    public GoalDto goal(String memberId) { return null; }
+
+    /** 생활 패턴 (member_profile) + 못 먹는 음식 (member_preference) */
+    public ProfileDto profile(String memberId) { return null; }
+
+    // ---------- 체성분 ----------
+    /** 체성분 기록, 최신순 (body_composition) */
+    public List<BodyCompDto> bodyHistory(String memberId) { return List.of(); }
+
+    /** 방금 올린 캡처의 OCR 결과 (FastAPI) */
+    public BodyCompDto ocrResult(String memberId) { return null; }
+
+    // ---------- 식단 ----------
+    /** 오늘 식단, 끼니별로 묶어서 (meal_log) */
+    public List<MealDto> mealsToday(String memberId) { return List.of(); }
+
+    /** 오늘 영양 합계와 하루 목표 (meal_log 합계 + 기초대사량 기반 목표) */
+    public NutritionDto nutritionToday(String memberId) { return null; }
+
+    /** 방금 올린 음식 사진 분석 결과 (FastAPI → food_db 매칭) */
+    public List<FoodDto> foodAnalysis(String memberId) { return List.of(); }
+
+    // ---------- 운동 ----------
+    /** 기본 운동 목록 (exercise_db) */
+    public List<ExerciseDto> exerciseCatalog() { return List.of(); }
+
+    /** 오늘 한 운동 (exercise_log) */
+    public List<ExerciseDto> exercisesToday(String memberId) { return List.of(); }
+
+    // ---------- 코칭 (coaching, chatbot_log, member_memory) ----------
+    /** 오늘의 코칭 한 줄 (content=본문, note=근거) */
+    public CoachItemDto todayCoaching(String memberId) { return null; }
+
+    /** 오늘 계획 */
+    public List<CoachItemDto> todayPlan(String memberId) { return List.of(); }
+
+    /** 오늘 대화 (chatbot_log 1줄 = 질문 말풍선 + 답변 말풍선) */
+    public List<ChatDto> chatToday(String memberId) { return List.of(); }
+
+    /** 마지막 대화 1건 */
+    public ChatDto lastChat(String memberId) { return null; }
+
+    /** 코치가 기억하는 것 (member_memory, 못 먹는 음식) */
+    public List<CoachItemDto> coachMemory(String memberId) { return List.of(); }
+
+    /** 평소 루틴 (group=식단: tag=아침…, group=운동) */
+    public List<CoachItemDto> routine(String memberId) { return List.of(); }
+
+    /** 보완 추천 (group=식단/운동) */
+    public List<CoachItemDto> suggestions(String memberId) { return List.of(); }
+
+    /** 기본 추천 식단·운동 (group=식단/운동) */
+    public List<CoachItemDto> basicPlan(String memberId) { return List.of(); }
+
+    /** 약 복용 중 코치가 참고한 정보 (drug_db, coaching.drug_notice) */
+    public List<CoachItemDto> medicationRefs(String memberId) { return List.of(); }
+
+    // ---------- 리포트 ----------
+    /** 목표 체크 */
+    public List<CoachItemDto> goalChecks(String memberId) { return List.of(); }
+
+    /** 목표 기간 대화 요약 */
+    public List<CoachItemDto> chatSummary(String memberId) { return List.of(); }
+
+    // ---------- 고객센터 (customer_inquiry) ----------
+    /** 내 문의 목록, 최신순 */
+    public List<InquiryDto> myInquiries(String memberId) { return List.of(); }
+
+    /** 전체 문의 목록 (관리자) */
+    public List<InquiryDto> allInquiries() { return List.of(); }
+
+    /** 문의 1건 */
+    public InquiryDto inquiry(Long id) { return null; }
+
+    // ---------- 홈 ----------
+    /** 홈 화면 묶음 */
+    public HomeDto home(String memberId) {
+        HomeDto h = new HomeDto();
+        h.member = member(memberId);
+        h.goal = goal(memberId);
+        List<BodyCompDto> body = bodyHistory(memberId);
+        h.lastBody = body.isEmpty() ? null : body.get(0);
+        h.prevBody = body.size() < 2 ? null : body.get(1);
+        h.nutrition = nutritionToday(memberId);
+        h.mealsToday = mealsToday(memberId).size();
+        h.exerciseMinToday = exercisesToday(memberId).stream()
+                .mapToInt(e -> e.minutes == null ? 0 : e.minutes).sum();
+        h.todayCoaching = todayCoaching(memberId);
+        h.lastChat = lastChat(memberId);
+        h.todayPlan = todayPlan(memberId);
+        return h;
+    }
+}

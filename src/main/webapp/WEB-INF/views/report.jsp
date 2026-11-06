@@ -1,0 +1,102 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ include file="/WEB-INF/views/common/init.jspf" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head><bt:head title="목표 리포트"/></head>
+<body>
+<%-- S-13 목표 리포트 (report_goal_01) · 값: goal (member_goal), bodyHistory (body_composition), goalChecks, chatSummary. 차트는 Chart.js --%>
+<bt:gnb active="report"/>
+<main class="wrap page">
+  <div class="phead"><div><h1>목표 리포트</h1>
+    <c:if test="${goal != null}"><p class="sub num">${fn:escapeXml(goal.goalType)} · <bt:date value="${goal.startDate}" pattern="M/d"/> ~ <bt:date value="${goal.targetDate}" pattern="M/d"/> · ${goal.totalWeeks()}주 중 ${goal.currentWeek()}주차</p></c:if></div>
+    <div class="end"><a class="btn sm" href="${ctx}/onboarding/goal">목표 변경</a></div></div>
+
+  <c:choose>
+  <c:when test="${goal == null}">
+  <div class="box"><p class="first-empty">아직 목표가 없어요. 목표를 정하면 진행 상황을 보여 드려요.</p><a class="btn dark" href="${ctx}/onboarding/goal">목표 정하기</a></div>
+  </c:when>
+  <c:otherwise>
+  <div class="grid3" style="gap:32px">
+    <div class="stat"><span class="k">진행률</span><span class="v num">${goal.progressPercent() != null ? goal.progressPercent() += '%' : '—'}</span>
+      <c:if test="${goal.currentWeight != null}"><span class="s num">시작 ${goal.startWeight} → 현재 ${goal.currentWeight}kg</span></c:if></div>
+    <div class="stat"><span class="k">남은 체중</span><span class="v num">${goal.remaining() != null ? goal.remaining() += 'kg' : '—'}</span>
+      <span class="s num">목표 ${goal.targetWeight}kg</span></div>
+    <div class="stat"><span class="k">예상 도달일</span><span class="v num"><c:choose><c:when test="${goal.expectedDate != null}"><bt:date value="${goal.expectedDate}" pattern="M/d"/></c:when><c:otherwise>—</c:otherwise></c:choose></span>
+      <span class="s ${goal.late() ? 'warn' : ''}">목표일 <bt:date value="${goal.targetDate}" pattern="M/d"/><c:if test="${goal.late()}">보다 늦어요</c:if></span></div>
+  </div>
+
+  <c:if test="${goal.late()}">
+  <div class="notice mt32">
+    <p><b>${goal.weeklyPace != null ? '지금 속도(주 ' += goal.weeklyPace += 'kg)로는 목표일까지 어려워요.' : '지금 속도로는 목표일까지 어려워요.'}</b> 기간을 늘리거나 코치와 계획을 다시 세워 보세요.</p>
+    <a class="btn sm" href="${ctx}/onboarding/goal">기간 조정</a>
+    <a class="btn dark sm" href="${ctx}/coach">코치와 상담</a>
+  </div>
+  </c:if>
+  </c:otherwise>
+  </c:choose>
+
+  <div class="box chart-box mt32">
+    <div class="spread"><h2>체중 추이</h2><span class="small muted">측정할 때마다 추가돼요</span></div>
+    <c:choose>
+      <c:when test="${not empty history}"><div style="max-width:820px;height:280px"><canvas id="weightChart" aria-label="체중 추이 차트" role="img"></canvas></div></c:when>
+      <c:otherwise><p class="first-empty">체성분 기록이 쌓이면 추이를 그려 드려요.</p></c:otherwise>
+    </c:choose>
+  </div>
+
+  <div class="grid2 mt32">
+    <div>
+      <div class="box">
+        <h2>시작 대비 체성분 변화</h2>
+        <c:choose>
+          <c:when test="${history.size() >= 2}">
+          <c:set var="first" value="${history[history.size() - 1]}"/>
+          <c:set var="last" value="${history[0]}"/>
+          <c:set var="dw" value="${last.weight - first.weight}"/>
+          <c:set var="dm" value="${last.skeletalMuscle - first.skeletalMuscle}"/>
+          <div class="grid3 num" style="gap:20px">
+            <div><span class="small muted">체중</span><div style="font-size:22px;font-weight:700">${dw >= 0 ? '+' : ''}<fmt:formatNumber value="${dw}" pattern="0.0"/>kg</div></div>
+            <div><span class="small muted">골격근량</span><div style="font-size:22px;font-weight:700">${dm >= 0 ? '+' : ''}<fmt:formatNumber value="${dm}" pattern="0.0"/>kg</div></div>
+            <div><span class="small muted">체지방량</span><div style="font-size:22px;font-weight:700"><c:choose><c:when test="${last.bodyFatMass != null and first.bodyFatMass != null}"><c:set var="df" value="${last.bodyFatMass - first.bodyFatMass}"/>${df >= 0 ? '+' : ''}<fmt:formatNumber value="${df}" pattern="0.0"/>kg</c:when><c:otherwise>—</c:otherwise></c:choose></div></div>
+          </div>
+          </c:when>
+          <c:otherwise><p class="first-empty">두 번 이상 측정하면 시작과 비교해 드려요.</p></c:otherwise>
+        </c:choose>
+      </div>
+      <div class="box"><h2>목표 체크</h2><bt:list items="${checks}" emptyText="기록이 쌓이면 목표 체크가 채워져요."/></div>
+    </div>
+    <div>
+      <div class="box">
+        <h2>목표 기간 코치 대화 요약</h2>
+        <bt:list items="${summary}" emptyText="코치와 대화하면 요약이 생겨요."/>
+        <a class="link mt8" style="display:inline-block" href="${ctx}/coach">대화 이어가기 ›</a>
+      </div>
+      <c:if test="${me == null or me.plan != 'PAID'}"><a class="lock mt24" href="${ctx}/plan"><span><b>상세 분석 · 기간별 비교</b><br>유료 플랜에서 볼 수 있어요</span><span>›</span></a></c:if>
+    </div>
+  </div>
+
+  <c:if test="${not empty history}">
+  <script src="${ctx}/js/lib/chart-4.4.1.umd.js"></script>
+  <script>
+    // [{d:'10/05', w:74.4}, ...] 오래된 순 (PageController.report의 chartRows)
+    const rows = [<c:forEach var="r" items="${chartRows}" varStatus="s">{ d: '${fn:escapeXml(r.d)}', w: ${empty r.w ? 'null' : r.w} }${s.last ? '' : ','}</c:forEach>];
+    const target = ${goal != null and goal.targetWeight != null ? goal.targetWeight : 'null'};
+    new Chart(document.getElementById('weightChart'), {
+      type: 'line',
+      data: {
+        labels: rows.map(r => r.d),
+        datasets: [
+          { label: '체중', data: rows.map(r => r.w), borderColor: '#0E1A16', backgroundColor: '#0E1A16', borderWidth: 2, pointRadius: 3, tension: 0 },
+          ...(target ? [{ label: '목표', data: rows.map(() => target), borderColor: '#9AA5A0', borderDash: [3, 4], borderWidth: 1, pointRadius: 0 }] : [])
+        ]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { boxWidth: 16, boxHeight: 2, font: { family: 'Pretendard Variable', size: 12 } } } },
+        scales: { y: { grid: { color: '#EEF1EF' }, ticks: { callback: v => v + 'kg' } }, x: { grid: { display: false } } }
+      }
+    });
+  </script>
+  </c:if>
+</main>
+</body>
+</html>

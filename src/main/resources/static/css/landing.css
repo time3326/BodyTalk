@@ -1,0 +1,7 @@
+body{margin:0;background:#FFFFFF}
+a{color:#0B7A5F}a:hover{color:#075C47}
+.slide-img{position:absolute;top:0;right:0;width:60%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
+.slide-img.on{opacity:1}
+.dot{width:44px;height:32px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.dot span{width:7px;height:7px;border-radius:999px;background:rgba(255,255,255,.55);transition:all .3s ease}
+.dot.on span{width:12px;height:12px;background:#fff}

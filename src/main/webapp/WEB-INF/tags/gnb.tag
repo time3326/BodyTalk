@@ -1,0 +1,31 @@
+<%@ tag pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
+<%-- 공통 상단 메뉴. 사용: <bt:gnb active="home"/>
+     me(로그인 회원), isAdmin은 GlobalModel에서 넣어 준다. --%>
+<%@ attribute name="active" required="true" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<header class="gnb">
+  <div class="gnb-in">
+    <a class="logo" href="${ctx}/home">
+      <span class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>바디톡
+    </a>
+    <nav class="menu" aria-label="주 메뉴">
+      <a href="${ctx}/home" class="${active == 'home' ? 'on' : ''}">홈</a>
+      <a href="${ctx}/record/body" class="${active == 'record' ? 'on' : ''}">기록</a>
+      <a href="${ctx}/coach" class="${active == 'coach' ? 'on' : ''}">AI 코치</a>
+      <a href="${ctx}/report" class="${active == 'report' ? 'on' : ''}">목표 리포트</a>
+      <a href="${ctx}/settings" class="${active == 'settings' ? 'on' : ''}">내 정보</a>
+      <c:if test="${isAdmin}"><a href="${ctx}/admin/inquiries" class="${active == 'admin' ? 'on' : ''}">문의 관리</a></c:if>
+    </nav>
+    <div class="gnb-user">
+      <c:if test="${isAdmin}"><span class="st done">관리자</span></c:if>
+      <c:if test="${me != null and !isAdmin}">
+        <span class="plan">${me.plan == 'PAID' ? '유료 플랜' : '무료 플랜'}</span>
+        <c:if test="${me.plan != 'PAID'}"><a class="plan-link" href="${ctx}/plan">유료 기능 보기</a></c:if>
+        <span class="sep" aria-hidden="true"></span>
+      </c:if>
+      <c:if test="${me != null}"><a href="${ctx}/logout">로그아웃</a></c:if>
+      <c:if test="${me == null}"><a href="${ctx}/login">로그인</a></c:if>
+    </div>
+  </div>
+</header>

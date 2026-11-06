@@ -1,0 +1,8 @@
+<%@ page pageEncoding="UTF-8" trimDirectiveWhitespaces="true" %>
+<%-- 모든 화면 맨 위에 넣는 공통 설정. 사용: <%@ include file="/WEB-INF/views/common/init.jspf" %>
+     c: 반복·조건, fn: 글자 처리(escapeXml), fmt: 숫자 형식, bt: 바디톡 공통 조각(/WEB-INF/tags) --%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="bt" tagdir="/WEB-INF/tags" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
