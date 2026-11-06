@@ -1,4 +1,4 @@
-package com.bodytalk.dto;
+package com.smhrd.dto;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;

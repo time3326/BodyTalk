@@ -1,4 +1,4 @@
-package com.bodytalk.dto;
+package com.smhrd.dto;
 
 import java.util.ArrayList;
 import java.util.List;

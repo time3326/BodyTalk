@@ -1,8 +1,8 @@
-package com.bodytalk.controller;
+package com.smhrd.controller;
 
-import com.bodytalk.dto.*;
-import com.bodytalk.service.PageDataService;
-import com.bodytalk.service.RecordService;
+import com.smhrd.dto.*;
+import com.smhrd.service.PageDataService;
+import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

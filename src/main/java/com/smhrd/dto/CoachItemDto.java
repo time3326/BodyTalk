@@ -1,4 +1,4 @@
-package com.bodytalk.dto;
+package com.smhrd.dto;
 
 /**
  * 코칭 항목 1줄.

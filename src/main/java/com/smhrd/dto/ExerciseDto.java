@@ -1,4 +1,4 @@
-package com.bodytalk.dto;
+package com.smhrd.dto;
 
 /** 운동 (기본 운동 목록 또는 exercise_log 1건) */
 public class ExerciseDto {

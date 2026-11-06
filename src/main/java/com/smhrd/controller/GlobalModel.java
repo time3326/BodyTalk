@@ -1,7 +1,7 @@
-package com.bodytalk.controller;
+package com.smhrd.controller;
 
-import com.bodytalk.dto.MemberDto;
-import com.bodytalk.service.PageDataService;
+import com.smhrd.dto.MemberDto;
+import com.smhrd.service.PageDataService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;

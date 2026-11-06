@@ -1,4 +1,4 @@
-package com.bodytalk.dto;
+package com.smhrd.dto;
 
 /** 생활 패턴 · 코칭 제약 (DB: member_profile) */
 public class ProfileDto {

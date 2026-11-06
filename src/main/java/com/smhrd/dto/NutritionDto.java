@@ -1,4 +1,4 @@
-package com.bodytalk.dto;
+package com.smhrd.dto;
 
 /** 하루 영양 합계와 목표 (meal_log 집계 + 목표 섭취량 계산) */
 public class NutritionDto {

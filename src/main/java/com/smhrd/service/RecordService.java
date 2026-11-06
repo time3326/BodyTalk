@@ -1,6 +1,6 @@
-package com.bodytalk.service;
+package com.smhrd.service;
 
-import com.bodytalk.dto.MemberDto;
+import com.smhrd.dto.MemberDto;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.bodytalk.controller;
+package com.smhrd.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
