@@ -39,7 +39,7 @@
         <div class="spread"><h2>건강 정보</h2><a class="btn sm" href="${ctx}/onboarding/health">변경</a></div>
         <ul class="list">
           <li><span class="grow"><span class="sub">복용 중인 약</span>
-            <span><c:choose><c:when test="${!onMed}">없음</c:when><c:otherwise>${me.medicationType == 'OBESITY' ? '비만 치료제 투약 중' : '질환 약 복용 중'}<c:if test="${me.medicationName != null}"> · ${fn:escapeXml(me.medicationName)}</c:if></c:otherwise></c:choose></span></span></li>
+            <span><c:choose><c:when test="${!onMed}">없음</c:when><c:otherwise>${me.medicationType == 'DIET_DRUG' ? '다이어트약 사용·중단' : '질환 약 복용 중'}<c:if test="${me.medicationName != null}"> · ${fn:escapeXml(me.medicationName)}</c:if></c:otherwise></c:choose></span></span></li>
           <c:if test="${onMed}">
           <li><span class="grow"><span class="sub">민감정보 수집·이용</span>
             <span><c:choose><c:when test="${me.sensitiveConsent}">동의함<c:if test="${me.consentDate != null}"> · <bt:date value="${me.consentDate}" pattern="yyyy.MM.dd"/></c:if></c:when><c:otherwise>동의 안 함</c:otherwise></c:choose></span></span>
