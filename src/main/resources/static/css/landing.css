@@ -1,7 +1,46 @@
-body{margin:0;background:#FFFFFF}
-a{color:#0B7A5F}a:hover{color:#075C47}
+/* 색·크기 기본값은 app.css :root, 아래는 랜딩 첫 화면 전용 변수 */
+:root{
+  --hero-bg:#13201B;
+  --hero-accent:#9FE0C8;
+  --hero-text:#D3DCD8;
+  --hero-scrim:linear-gradient(180deg, rgba(19,32,27,.55) 0%, rgba(19,32,27,.72) 40%, rgba(19,32,27,.9) 100%);
+  --fs-hero:clamp(34px, 9vw, 52px);
+  --btn-h:52px;
+}
+/* app.css 공통 규칙이 랜딩 화면을 바꾸지 않도록 되돌림 */
+body{margin:0;background:var(--bg);letter-spacing:normal;font-size:16px;line-height:1.7}
+a{color:var(--green)}a:hover{color:var(--green-d)}
+/* 한국어 단어 중간에서 줄이 끊기지 않게 */
+.landing{word-break:keep-all;overflow-wrap:break-word}
+
 .slide-img{position:absolute;top:0;right:0;width:60%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
 .slide-img.on{opacity:1}
+.hero-dots{position:absolute;right:32px;bottom:96px;z-index:2;display:flex;flex-direction:column;gap:2px}
 .dot{width:44px;height:32px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .dot span{width:7px;height:7px;border-radius:999px;background:rgba(255,255,255,.55);transition:all .3s ease}
 .dot.on span{width:12px;height:12px;background:#fff}
+
+/* 첫 화면 */
+.hero-fade{position:absolute;top:0;bottom:0;left:40%;width:200px;background:linear-gradient(90deg, var(--hero-bg) 0%, rgba(19,32,27,0) 100%)}
+.hero-scrim{display:none;position:absolute;inset:0;background:var(--hero-scrim)}
+.hero-eyebrow{font-size:14px;font-weight:600;letter-spacing:.12em;color:var(--hero-accent)}
+.hero-title{margin:0;font-size:var(--fs-hero);line-height:1.25;font-weight:300;letter-spacing:-0.02em;max-width:560px}
+.hero-title b{font-weight:700}
+.hero-body{margin:0;font-size:17px;line-height:1.8;color:var(--hero-text);max-width:480px;min-height:61px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.hero-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:var(--btn-h);padding:0 28px;border-radius:999px;border:1px solid transparent;font-size:16px;text-decoration:none;white-space:nowrap}
+.hero-btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.hero-btn.primary:hover{background:var(--green-d);border-color:var(--green-d);color:#fff}
+.hero-btn.ghost{border-color:rgba(255,255,255,.5);color:#fff;font-weight:500}
+.hero-btn.ghost:hover{border-color:#fff;color:#fff}
+
+@media (max-width:480px){
+  .slide-img{width:100%}
+  .hero-fade{display:none}
+  .hero-scrim{display:block}
+  .hero-title{font-weight:400}
+  /* 전체 폭 버튼과 겹치지 않도록 점을 맨 아래 가로 줄로 */
+  .hero-dots{right:16px;bottom:20px;flex-direction:row}
+  /* 두 버튼이 한 줄에 안 들어가면 각각 전체 폭으로 내려가 같은 너비를 유지 */
+  .hero-btn{flex:1 1 140px;padding:0 20px}
+}
