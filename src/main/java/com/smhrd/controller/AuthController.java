@@ -1,0 +1,65 @@
+package com.smhrd.controller;
+
+import com.smhrd.dto.MemberDto;
+import com.smhrd.service.RecordService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.Map;
+
+/**
+ * 소개 · 로그인 · 로그아웃 · 회원가입
+ * 화면: views/index.jsp, views/auth/*.jsp
+ */
+@Controller
+public class AuthController {
+
+    private final RecordService record;
+
+    public AuthController(RecordService record) {
+        this.record = record;
+    }
+
+    /** 첫 소개 화면 */
+    @GetMapping("/")
+    public String index() { return "index"; }
+
+    /** S-01 로그인 */
+    @GetMapping("/login")
+    public String login() { return "auth/login"; }
+
+    @PostMapping("/login")
+    public String loginSubmit(@RequestParam String memberId, @RequestParam String password,
+                              HttpSession session, RedirectAttributes ra) {
+        MemberDto m = record.login(memberId, password);
+        if (m == null) {
+            ra.addFlashAttribute("error", "아이디 또는 비밀번호가 맞지 않아요");
+            return "redirect:/login";
+        }
+        session.setAttribute(GlobalModel.LOGIN_ID, m.memberId);
+        return m.isAdmin() ? "redirect:/admin/inquiries" : "redirect:/home";
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        return "redirect:/";
+    }
+
+    /** S-02 회원가입 */
+    @GetMapping("/signup")
+    public String signup() { return "auth/signup"; }
+
+    @PostMapping("/signup")
+    public String signupSubmit(@RequestParam Map<String, String> form, HttpSession session, RedirectAttributes ra) {
+        String error = record.signup(form);
+        if (error != null) {
+            ra.addFlashAttribute("error", error);
+            return "redirect:/signup";
+        }
+        session.setAttribute(GlobalModel.LOGIN_ID, form.get("memberId"));
+        return "redirect:/onboarding/health";
+    }
+}
