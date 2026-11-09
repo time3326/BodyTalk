@@ -42,6 +42,9 @@ public class Member {
     @ColumnDefault("'NONE'")
     private String medicationType = "NONE";      // 복용약 종류(NONE/DIET_DRUG/OTHER)
 
+    @Column(name = "medication_status", length = 10)
+    private String medicationStatus;             // 다이어트약 상태(USING/STOPPED), DIET_DRUG일 때만 사용, 그 외 null
+
     @Column(nullable = false, length = 10)
     @ColumnDefault("'USER'")
     private String role = "USER";                // 권한(USER/ADMIN)
@@ -49,4 +52,17 @@ public class Member {
     @CreationTimestamp
     @Column(name = "joined_at", nullable = false, updatable = false)
     private LocalDateTime joinedAt;              // 가입일
+
+    // 저장 전 검증: DB의 CHECK 제약(chk_member_medication)과 같은 규칙
+    @PrePersist
+    @PreUpdate
+    private void validateMedication() {
+        if ("DIET_DRUG".equals(medicationType)) {
+            if (!"USING".equals(medicationStatus) && !"STOPPED".equals(medicationStatus)) {
+                throw new IllegalStateException("다이어트약 선택 시 복용중/중단을 선택해야 합니다.");
+            }
+        } else {
+            medicationStatus = null;             // 다이어트약이 아니면 상태 값을 비움
+        }
+    }
 }
