@@ -52,9 +52,7 @@ public class OnboardingController {
 
     @PostMapping("/goal")
     public String goalSubmit(@RequestParam Map<String, String> form, HttpSession session) {
-        // member_goal.start_weight는 필수인데, 가입 직후엔 체성분 기록이 없다.
-        // 그래서 기록이 없으면 세션에 두었다가 첫 체성분을 저장할 때(RecordController) 같이 저장한다.
-        if (!record.saveGoal(loginId(session), form)) session.setAttribute(SessionKeys.PENDING_GOAL, new HashMap<>(form));
+        record.saveGoal(loginId(session), form);
         return "redirect:/onboarding/routine";
     }
 

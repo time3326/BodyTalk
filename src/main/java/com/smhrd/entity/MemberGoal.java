@@ -54,8 +54,8 @@ public class MemberGoal {
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;                 // 목표 시작일
 
-    @Column(name = "start_weight", nullable = false, precision = 5, scale = 1)
-    private BigDecimal startWeight;              // 시작 체중
+    @Column(name = "start_weight", precision = 5, scale = 1)
+    private BigDecimal startWeight;
 
     @Column(name = "start_muscle_mass", precision = 5, scale = 1)
     private BigDecimal startMuscleMass;          // 시작 골격근량

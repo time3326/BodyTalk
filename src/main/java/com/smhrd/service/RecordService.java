@@ -161,23 +161,20 @@ public class RecordService {
      * 저장했거나, 입력값이 잘못돼 저장할 수 없으면 true (더 보관하지 않음).
      */
     @Transactional
-    public boolean saveGoal(String memberId, Map<String, String> form) {
-        if (memberId == null) return true;
+    public void saveGoal(String memberId, Map<String, String> form) {
+        if (memberId == null) return;
         String goalType = trim(form.get("goalType"));
         BigDecimal targetWeight = decimal(form.get("targetWeight"));
-        if (goalType == null || targetWeight == null) return true;   // 목표를 안 골랐거나 목표 체중이 숫자가 아님
+        if (goalType == null || targetWeight == null) return;
         int weeks;
         try {
             weeks = Integer.parseInt(trim(form.get("weeks")));
         } catch (NumberFormatException | NullPointerException e) {
-            weeks = 8;                                                // 기간을 못 읽으면 8주
+            weeks = 8;
         }
 
-        // 시작 체중 = 가장 최근 체성분. 아직 없으면 저장할 수 없음
         BodyComposition last = bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId).orElse(null);
-        if (last == null) return false;
 
-        // 진행 중인 목표가 있으면 끝내고(ENDED) 새 목표를 만든다 → 진행 중 목표는 항상 1개
         LocalDate today = LocalDate.now();
         for (MemberGoal old : goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS")) {
             old.setGoalStatus("ENDED");
@@ -190,11 +187,12 @@ public class RecordService {
         g.setTargetWeight(targetWeight);
         g.setStartDate(today);
         g.setTargetDate(today.plusWeeks(weeks));
-        g.setStartWeight(last.getWeight());
-        g.setStartMuscleMass(last.getSkeletalMuscleMass());
-        g.setStartBodyFatMass(last.getBodyFatMass());
+        if (last != null) {   // 체성분이 없으면 시작값은 비워 둠
+            g.setStartWeight(last.getWeight());
+            g.setStartMuscleMass(last.getSkeletalMuscleMass());
+            g.setStartBodyFatMass(last.getBodyFatMass());
+        }
         goals.save(g);
-        return true;
     }
 
     /** 생활 패턴 (member_profile). form: activityLevel, coachingScope, dailyMealCount, weeklyWorkout */
@@ -249,6 +247,13 @@ public class RecordService {
         b.setBmi(bmi == null ? null : bmi.setScale(1, RoundingMode.HALF_UP));
         b.setInputMethod(inputMethod == null ? "MANUAL" : inputMethod);
         bodies.save(b);
+        for (MemberGoal g : goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS")) {
+            if (g.getStartWeight() == null) {
+                g.setStartWeight(b.getWeight());
+                g.setStartMuscleMass(b.getSkeletalMuscleMass());
+                g.setStartBodyFatMass(b.getBodyFatMass());
+            }
+        }
         return null;
     }
 

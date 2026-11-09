@@ -65,9 +65,6 @@ public class RecordController {
             return "redirect:/record/body/confirm";
         }
         // 온보딩(OnboardingController)에서 보관해 둔 목표가 있으면 지금 같이 저장
-        @SuppressWarnings("unchecked")
-        Map<String, String> pending = (Map<String, String>) session.getAttribute(SessionKeys.PENDING_GOAL);
-        if (pending != null && record.saveGoal(id, pending)) session.removeAttribute(SessionKeys.PENDING_GOAL);
         ra.addAttribute("msg", "체성분을 저장했어요 · 다음 측정은 7일 뒤");
         return firstTime ? "redirect:/coach/start" : "redirect:/home";
     }
