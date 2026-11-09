@@ -7,17 +7,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>바디톡 - AI 건강 코칭</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="${ctx}/img/favicon.svg">
+<link rel="stylesheet" href="${ctx}/css/app.css">
 <link rel="stylesheet" href="${ctx}/css/landing.css">
 </head>
 <body>
-<div style="background: #FFFFFF; color: #0E1A16; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; font-size: 16px; line-height: 1.7">
+<div class="landing" style="background: #FFFFFF; color: #0E1A16; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; font-size: 16px; line-height: 1.7">
 
-<section aria-label="소개" style="position: relative; min-height: 780px; background: #13201B; color: #FFFFFF; display: flex; flex-direction: column; overflow: hidden">
+<section aria-label="소개" style="position: relative; min-height: 780px; background: var(--hero-bg); color: #FFFFFF; display: flex; flex-direction: column; overflow: hidden">
 <img class="slide-img on" src="${ctx}/img/slide1.jpg" alt="한강변을 달리는 남성" style="object-position: 50% 18%">
 <img class="slide-img" src="${ctx}/img/slide2.jpg" alt="한강변을 달리는 여성" style="object-position: 50% 30%">
 <img class="slide-img" src="${ctx}/img/slide3.jpg" alt="샐러드를 먹으며 노트북으로 식단 분석을 보는 남성" style="object-position: 35% 40%">
-<div style="position: absolute; top: 0; bottom: 0; left: 40%; width: 200px; background: linear-gradient(90deg, #13201B 0%, rgba(19,32,27,0) 100%)"></div>
-<div style="position: absolute; right: 32px; bottom: 96px; z-index: 2; display: flex; flex-direction: column; gap: 2px">
+<div class="hero-fade" aria-hidden="true"></div>
+<div class="hero-scrim" aria-hidden="true"></div>
+<div class="hero-dots">
 <button type="button" class="dot on" aria-label="1번 슬라이드 보기"><span></span></button>
 <button type="button" class="dot" aria-label="2번 슬라이드 보기"><span></span></button>
 <button type="button" class="dot" aria-label="3번 슬라이드 보기"><span></span></button>
@@ -40,14 +43,14 @@
 </header>
 
 <div style="position: relative; z-index: 1; flex: 1; max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 80px 24px 96px; display: flex; flex-direction: column; justify-content: center; gap: 28px">
-<span id="s-eyebrow" style="font-size: 14px; font-weight: 600; letter-spacing: 0.12em; color: #9FE0C8">AI HEALTH COACHING</span>
-<h1 style="margin: 0; font-size: 52px; line-height: 1.25; font-weight: 300; letter-spacing: -0.02em; max-width: 560px"><span id="s-l1">매일의 체성분 기록이</span><br><b id="s-bold" style="font-weight: 700">나만의 코칭</b><span id="s-rest">이 됩니다</span></h1>
-<p id="s-body" style="margin: 0; font-size: 17px; line-height: 1.8; color: #D3DCD8; max-width: 480px; min-height: 61px">인바디 결과 화면과 식단 사진만 올리면, AI 코치가 근육은 지키고 체지방은 줄이는 하루 계획을 알려드려요.</p>
+<span id="s-eyebrow" class="hero-eyebrow">AI HEALTH COACHING</span>
+<h1 class="hero-title"><span id="s-l1">매일의 체성분 기록이</span><br><b id="s-bold">나만의 코칭</b><span id="s-rest">이 됩니다</span></h1>
+<p id="s-body" class="hero-body">인바디 결과 화면과 식단 사진만 올리면, AI 코치가 근육은 지키고 체지방은 줄이는 하루 계획을 알려드려요.</p>
 <div style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: #9FB0A9; letter-spacing: 0.08em"><b id="s-num" style="color: #FFFFFF">01</b><span style="width: 48px; height: 1px; background: rgba(255,255,255,0.4)"></span><span>03</span></div>
-<div style="display: flex; flex-wrap: wrap; gap: 12px">
-<a href="${ctx}/signup" style="display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 28px; border-radius: 999px; background: #0B7A5F; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 16px">무료로 시작하기
+<div class="hero-actions">
+<a href="${ctx}/signup" class="hero-btn primary">무료로 시작하기
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></a>
-<a href="#features" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.5); color: #FFFFFF; text-decoration: none; font-weight: 500; font-size: 16px">서비스 둘러보기</a>
+<a href="#features" class="hero-btn ghost">서비스 둘러보기</a>
 </div>
 </div>
 <a href="#features" style="position: relative; z-index: 1; align-self: center; margin-bottom: 28px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #D3DCD8; text-decoration: none; font-size: 12px; letter-spacing: 0.1em">SCROLL
