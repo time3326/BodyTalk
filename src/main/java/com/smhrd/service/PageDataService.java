@@ -1,6 +1,10 @@
 package com.smhrd.service;
 
 import com.smhrd.dto.*;
+import com.smhrd.entity.BodyComposition;
+import com.smhrd.entity.Member;
+import com.smhrd.repository.BodyCompositionRepository;
+import com.smhrd.repository.MemberRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,9 +22,35 @@ import java.util.List;
 @Service
 public class PageDataService {
 
+    private final MemberRepository members;
+    private final BodyCompositionRepository bodies;
+
+    public PageDataService(MemberRepository members, BodyCompositionRepository bodies) {
+        this.members = members;
+        this.bodies = bodies;
+    }
+
     // ---------- 회원 ----------
-    /** 회원 정보 (member, consent_history). chatUsedToday = 오늘 chatbot_log 수 */
-    public MemberDto member(String memberId) { return null; }
+    /**
+     * 회원 정보 (member). 없는 아이디면 null.
+     * TODO(백엔드): medicationName, sensitiveConsent·consentDate(consent_history), plan, chatUsedToday(오늘 chatbot_log 수)
+     */
+    public MemberDto member(String memberId) {
+        if (memberId == null) return null;
+        Member m = members.findById(memberId).orElse(null);
+        if (m == null) return null;
+
+        MemberDto d = new MemberDto();
+        d.memberId = m.getMemberId();
+        d.nickname = m.getNickname();
+        d.gender = m.getGender();
+        d.birthDate = m.getBirthDate();
+        d.height = m.getHeight() == null ? null : m.getHeight().doubleValue();
+        d.role = m.getRole();
+        d.joinDate = m.getJoinedAt() == null ? null : m.getJoinedAt().toLocalDate();
+        d.medicationType = m.getMedicationType();
+        return d;
+    }
 
     /** 진행 중인 목표 (member_goal) + 최근 체중, 주당 변화량, 예상 도달일 */
     public GoalDto goal(String memberId) { return null; }
@@ -30,7 +60,25 @@ public class PageDataService {
 
     // ---------- 체성분 ----------
     /** 체성분 기록, 최신순 (body_composition) */
-    public List<BodyCompDto> bodyHistory(String memberId) { return List.of(); }
+    public List<BodyCompDto> bodyHistory(String memberId) {
+        if (memberId == null) return List.of();
+        return bodies.findByMember_MemberIdOrderByInputDateDesc(memberId).stream().map(this::toDto).toList();
+    }
+
+    private BodyCompDto toDto(BodyComposition b) {
+        BodyCompDto d = new BodyCompDto();
+        d.inputDate = b.getInputDate();
+        d.weight = b.getWeight() == null ? null : b.getWeight().doubleValue();
+        d.skeletalMuscle = b.getSkeletalMuscleMass() == null ? null : b.getSkeletalMuscleMass().doubleValue();
+        d.bodyFatMass = b.getBodyFatMass() == null ? null : b.getBodyFatMass().doubleValue();
+        d.bmi = b.getBmi() == null ? null : b.getBmi().doubleValue();
+        d.bmr = b.getBasalMetabolicRate();
+        // 체지방률은 테이블에 칸이 없어서 체지방량 ÷ 체중 × 100 으로 계산 (소수 1자리)
+        if (d.weight != null && d.bodyFatMass != null && d.weight > 0) {
+            d.bodyFatRate = Math.round(d.bodyFatMass / d.weight * 1000) / 10.0;
+        }
+        return d;
+    }
 
     /** 방금 올린 캡처의 OCR 결과 (FastAPI) */
     public BodyCompDto ocrResult(String memberId) { return null; }

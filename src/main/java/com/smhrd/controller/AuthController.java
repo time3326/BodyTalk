@@ -1,6 +1,7 @@
 package com.smhrd.controller;
 
 import com.smhrd.dto.MemberDto;
+import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -17,9 +18,11 @@ import java.util.Map;
 public class AuthController {
 
     private final RecordService record;
+    private final PageDataService data;
 
-    public AuthController(RecordService record) {
+    public AuthController(RecordService record, PageDataService data) {
         this.record = record;
+        this.data = data;
     }
 
     /** 첫 소개 화면 */
@@ -38,7 +41,7 @@ public class AuthController {
             ra.addFlashAttribute("error", "아이디 또는 비밀번호가 맞지 않아요");
             return "redirect:/login";
         }
-        session.setAttribute(GlobalModel.LOGIN_ID, m.memberId);
+        SessionKeys.login(session, m);   // 세션에 아이디 + 회원 정보 저장 → 화면을 옮겨도 유지
         return m.isAdmin() ? "redirect:/admin/inquiries" : "redirect:/home";
     }
 
@@ -59,7 +62,8 @@ public class AuthController {
             ra.addFlashAttribute("error", error);
             return "redirect:/signup";
         }
-        session.setAttribute(GlobalModel.LOGIN_ID, form.get("memberId"));
+        // 가입하면 바로 로그인된 상태로 다음 화면(건강 정보)으로
+        SessionKeys.login(session, data.member(form.get("memberId").trim()));
         return "redirect:/onboarding/health";
     }
 }

@@ -1,8 +1,23 @@
 package com.smhrd.service;
 
 import com.smhrd.dto.MemberDto;
+import com.smhrd.entity.BodyComposition;
+import com.smhrd.entity.ConsentHistory;
+import com.smhrd.entity.Member;
+import com.smhrd.entity.MemberGoal;
+import com.smhrd.repository.BodyCompositionRepository;
+import com.smhrd.repository.ConsentHistoryRepository;
+import com.smhrd.repository.MemberGoalRepository;
+import com.smhrd.repository.MemberRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 
@@ -14,40 +29,228 @@ import java.util.Map;
  *  - String을 돌려주는 메서드: 문제가 있으면 화면에 보여 줄 문장, 성공하면 null
  *  - 괄호 안은 ERD 테이블 이름
  *
- * 지금은 DB가 없으므로 저장하지 않고 성공한 것처럼 돌려준다. (화면 이동 확인용)
+ * 가입·로그인은 DB에 연결됨(11/9). 나머지는 아직 저장하지 않고 성공한 것처럼 돌려준다. (화면 이동 확인용)
  */
 @Service
 public class RecordService {
 
-    /**
-     * 로그인 (member). 아이디·비밀번호가 맞으면 회원, 아니면 null.
-     * TODO(백엔드): member에서 찾아 BCrypt로 비밀번호 확인. 지금은 아무 아이디나 통과(화면 확인용)
-     */
-    public MemberDto login(String memberId, String password) {
-        if (memberId == null || memberId.isBlank()) return null;
-        MemberDto m = new MemberDto();
-        m.memberId = memberId;
-        m.role = "USER";
-        return m;
+    /** 약관 버전 (consent_history.terms_version). 약관 문구가 바뀌면 올린다 */
+    private static final String TERMS_VERSION = "v1";
+
+    private final MemberRepository members;
+    private final ConsentHistoryRepository consents;
+    private final BodyCompositionRepository bodies;
+    private final MemberGoalRepository goals;
+    private final PageDataService data;
+    /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    public RecordService(MemberRepository members, ConsentHistoryRepository consents,
+                         BodyCompositionRepository bodies, MemberGoalRepository goals, PageDataService data) {
+        this.members = members;
+        this.consents = consents;
+        this.bodies = bodies;
+        this.goals = goals;
+        this.data = data;
     }
 
-    /** 가입 (member, consent_history). form: memberId, password, nickname, gender, birthDate, height, agreeTerms, agreeNotice */
-    public String signup(Map<String, String> form) { return null; }
+    /**
+     * 로그인 (member). 아이디·비밀번호가 맞으면 회원 정보, 아니면 null.
+     * DB의 비밀번호는 BCrypt로 암호화돼 있어서 encoder.matches()로 비교한다.
+     */
+    public MemberDto login(String memberId, String password) {
+        if (isBlank(memberId) || isBlank(password)) return null;
+        Member m = members.findById(memberId.trim()).orElse(null);
+        if (m == null || !encoder.matches(password, m.getPassword())) return null;
+        return data.member(m.getMemberId());
+    }
+
+    /**
+     * 가입 (member, consent_history). form: memberId, password, nickname, gender, birthDate, height, agreeTerms, agreeNotice
+     * 문제가 있으면 화면에 보여 줄 문장, 저장에 성공하면 null.
+     * @Transactional: 회원 저장과 동의 저장 중 하나라도 실패하면 둘 다 취소된다.
+     */
+    @Transactional
+    public String signup(Map<String, String> form) {
+        String id = trim(form.get("memberId"));
+        String password = form.get("password");
+        String nickname = trim(form.get("nickname"));
+        String gender = form.get("gender");
+
+        // 1) 입력값 확인 (화면에서도 막지만, 서버에서 한 번 더 확인)
+        if (id == null || !id.matches("[A-Za-z0-9]{4,16}")) return "아이디는 영문·숫자 4~16자로 입력해 주세요";
+        if (password == null || password.length() < 8) return "비밀번호는 8자 이상으로 입력해 주세요";
+        if (nickname == null || nickname.length() > 30) return "닉네임을 입력해 주세요 (30자 이하)";
+        if (!"F".equals(gender) && !"M".equals(gender)) return "성별을 선택해 주세요";
+
+        LocalDate birthDate;
+        try {
+            birthDate = LocalDate.parse(trim(form.get("birthDate")));   // input type=date → 2000-01-31 형식
+        } catch (DateTimeParseException | NullPointerException e) {
+            return "생년월일을 확인해 주세요";
+        }
+        if (birthDate.isAfter(LocalDate.now())) return "생년월일을 확인해 주세요";
+
+        BigDecimal height;
+        try {
+            height = new BigDecimal(trim(form.get("height")));
+        } catch (NumberFormatException | NullPointerException e) {
+            return "키는 숫자로 입력해 주세요";
+        }
+        if (height.compareTo(new BigDecimal("50")) < 0 || height.compareTo(new BigDecimal("250")) > 0) {
+            return "키를 확인해 주세요 (cm)";
+        }
+
+        if (form.get("agreeTerms") == null || form.get("agreeNotice") == null) return "필수 항목에 동의해 주세요";
+
+        // 2) 중복 확인
+        if (members.existsById(id)) return "이미 쓰고 있는 아이디예요";
+        if (members.existsByNickname(nickname)) return "이미 쓰고 있는 닉네임이에요";
+
+        // 3) member 저장 (비밀번호는 암호화해서). role=USER, medication_type=NONE, joined_at은 엔티티 기본값
+        Member m = new Member();
+        m.setMemberId(id);
+        m.setPassword(encoder.encode(password));
+        m.setNickname(nickname);
+        m.setGender(gender);
+        m.setBirthDate(birthDate);
+        m.setHeight(height);
+        Member saved = members.save(m);
+
+        // 4) 약관 동의 2건을 consent_history에 저장
+        consents.save(consent(saved, "TERMS"));            // 이용약관
+        consents.save(consent(saved, "SERVICE_NOTICE"));   // 의료 판단을 하지 않는다는 안내 확인
+        return null;
+    }
+
+    private ConsentHistory consent(Member member, String type) {
+        ConsentHistory c = new ConsentHistory();
+        c.setMember(member);
+        c.setConsentType(type);
+        c.setAgreed(true);
+        c.setAgreedAt(LocalDateTime.now());
+        c.setTermsVersion(TERMS_VERSION);
+        return c;
+    }
+
+    /** 글자를 숫자(BigDecimal)로. 비었거나 숫자가 아니면 null */
+    private static BigDecimal decimal(String s) {
+        s = trim(s);
+        if (s == null) return null;
+        try {
+            return new BigDecimal(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String trim(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
 
     /** 복용 약 (member.medication_type, 약 이름, consent_history SENSITIVE). form: medicationType, medicationName, conditionName, sensitiveConsent */
     public String saveHealth(String memberId, Map<String, String> form) { return null; }
 
     /**
      * 목표 (member_goal). form: goalType, targetWeight, weeks
-     * start_weight가 필수라 체성분 기록이 없으면 false → 컨트롤러가 첫 체성분 저장 때 다시 부른다.
+     * start_weight가 필수라 체성분 기록이 없으면 false → 컨트롤러가 세션에 보관했다가 첫 체성분 저장 때 다시 부른다.
+     * 저장했거나, 입력값이 잘못돼 저장할 수 없으면 true (더 보관하지 않음).
      */
-    public boolean saveGoal(String memberId, Map<String, String> form) { return true; }
+    @Transactional
+    public boolean saveGoal(String memberId, Map<String, String> form) {
+        if (memberId == null) return true;
+        String goalType = trim(form.get("goalType"));
+        BigDecimal targetWeight = decimal(form.get("targetWeight"));
+        if (goalType == null || targetWeight == null) return true;   // 목표를 안 골랐거나 목표 체중이 숫자가 아님
+        int weeks;
+        try {
+            weeks = Integer.parseInt(trim(form.get("weeks")));
+        } catch (NumberFormatException | NullPointerException e) {
+            weeks = 8;                                                // 기간을 못 읽으면 8주
+        }
+
+        // 시작 체중 = 가장 최근 체성분. 아직 없으면 저장할 수 없음
+        BodyComposition last = bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId).orElse(null);
+        if (last == null) return false;
+
+        // 진행 중인 목표가 있으면 끝내고(ENDED) 새 목표를 만든다 → 진행 중 목표는 항상 1개
+        LocalDate today = LocalDate.now();
+        for (MemberGoal old : goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS")) {
+            old.setGoalStatus("ENDED");
+            old.setEndedAt(today);
+        }
+
+        MemberGoal g = new MemberGoal();
+        g.setMember(members.getReferenceById(memberId));
+        g.setGoalType(goalType);
+        g.setTargetWeight(targetWeight);
+        g.setStartDate(today);
+        g.setTargetDate(today.plusWeeks(weeks));
+        g.setStartWeight(last.getWeight());
+        g.setStartMuscleMass(last.getSkeletalMuscleMass());
+        g.setStartBodyFatMass(last.getBodyFatMass());
+        goals.save(g);
+        return true;
+    }
 
     /** 생활 패턴 (member_profile). form: activityLevel, coachingScope, dailyMealCount, weeklyWorkout */
     public void saveProfile(String memberId, Map<String, String> form) { }
 
-    /** 체성분 (body_composition). form: inputDate, weight, skeletalMuscle, bodyFatMass, bodyFatRate, bmi, bmr */
-    public String saveBody(String memberId, Map<String, String> form, String inputMethod) { return null; }
+    /**
+     * 체성분 (body_composition). form: inputDate, weight, skeletalMuscle, bodyFatMass, bodyFatRate, bmi, bmr
+     * 같은 날 기록이 이미 있으면 새로 만들지 않고 그 기록을 고친다 (회원+측정일은 하루 1건).
+     * bodyFatRate(체지방률)는 테이블에 칸이 없어 저장하지 않고, 읽을 때 체지방량÷체중으로 계산한다.
+     */
+    @Transactional
+    public String saveBody(String memberId, Map<String, String> form, String inputMethod) {
+        if (memberId == null) return "로그인이 필요해요";
+        LocalDate inputDate;
+        try {
+            String d = trim(form.get("inputDate"));
+            inputDate = d == null ? LocalDate.now() : LocalDate.parse(d);
+        } catch (DateTimeParseException e) {
+            return "측정일을 확인해 주세요";
+        }
+        if (inputDate.isAfter(LocalDate.now())) return "측정일은 오늘 이후로 할 수 없어요";
+
+        BigDecimal weight = decimal(form.get("weight"));
+        BigDecimal muscle = decimal(form.get("skeletalMuscle"));
+        BigDecimal fat = decimal(form.get("bodyFatMass"));
+        BigDecimal bmr = decimal(form.get("bmr"));
+        if (weight == null || muscle == null || fat == null || bmr == null) {
+            return "체중, 골격근량, 체지방량, 기초대사량을 숫자로 입력해 주세요";
+        }
+        if (weight.compareTo(new BigDecimal("20")) < 0 || weight.compareTo(new BigDecimal("300")) > 0) {
+            return "체중을 확인해 주세요 (kg)";
+        }
+        if (muscle.compareTo(weight) >= 0 || fat.compareTo(weight) >= 0) return "골격근량과 체지방량은 체중보다 작아야 해요";
+
+        Member member = members.findById(memberId).orElse(null);
+        if (member == null) return "회원 정보를 찾을 수 없어요";
+
+        // BMI: 화면 값이 없으면 체중(kg) ÷ 키(m)² 로 계산
+        BigDecimal bmi = decimal(form.get("bmi"));
+        if (bmi == null && member.getHeight() != null && member.getHeight().signum() > 0) {
+            BigDecimal m = member.getHeight().divide(new BigDecimal("100"));
+            bmi = weight.divide(m.multiply(m), 1, RoundingMode.HALF_UP);
+        }
+
+        BodyComposition b = bodies.findByMember_MemberIdAndInputDate(memberId, inputDate).orElse(new BodyComposition());
+        b.setMember(member);
+        b.setInputDate(inputDate);
+        b.setWeight(weight.setScale(1, RoundingMode.HALF_UP));
+        b.setSkeletalMuscleMass(muscle.setScale(1, RoundingMode.HALF_UP));
+        b.setBodyFatMass(fat.setScale(1, RoundingMode.HALF_UP));
+        b.setBasalMetabolicRate(bmr.setScale(0, RoundingMode.HALF_UP).intValue());
+        b.setBmi(bmi == null ? null : bmi.setScale(1, RoundingMode.HALF_UP));
+        b.setInputMethod(inputMethod == null ? "MANUAL" : inputMethod);
+        bodies.save(b);
+        return null;
+    }
 
     /** 식단 (meal_log, 음식 1개 = 1줄). form: mealType, foodName_1, foodKcal_1, foodName_2 … */
     public boolean saveMeal(String memberId, Map<String, String> form) { return true; }

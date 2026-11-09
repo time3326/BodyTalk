@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 import java.time.LocalDate;
 
-/** 모든 화면에 공통으로 넣는 값: 오늘 날짜, 로그인 회원(me), 관리자 여부 */
+/** 모든 화면에 공통으로 넣는 값: 오늘 날짜, 로그인 회원(me, 세션에서 꺼냄), 관리자 여부 */
 @ControllerAdvice
 public class GlobalModel {
 
@@ -23,8 +23,7 @@ public class GlobalModel {
 
     @ModelAttribute("me")
     public MemberDto me(HttpSession session) {
-        Object id = session.getAttribute(LOGIN_ID);
-        return id == null ? null : data.member(id.toString());
+        return SessionKeys.loginMember(data, session);
     }
 
     @ModelAttribute("isAdmin")
