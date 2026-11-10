@@ -2,7 +2,6 @@ package com.smhrd.entity;
 
 import java.time.LocalDateTime;
 
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -29,18 +28,17 @@ public class MemberProfile {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Member member;
 
-    @Column(name = "weekly_workout_count", nullable = false)
-    private Byte weeklyWorkoutCount;             // 주 운동횟수
+    @Column(name = "coaching_scope", length = 20)
+    private String coachingScope;                // 코칭 범위: BOTH(식단+운동)/DIET(식단만)/EXERCISE(운동만), 미선택 시 null
 
-    @Column(name = "daily_meal_count", nullable = false)
-    private Byte dailyMealCount;                 // 하루 끼니
+    @Column(name = "weekly_workout_count")
+    private Byte weeklyWorkoutCount;             // 주 운동횟수 (운동 안 하면 null)
 
-    @Column(name = "activity_level", nullable = false, length = 20)
-    private String activityLevel;                // 활동량
+    @Column(name = "daily_meal_count")
+    private Byte dailyMealCount;                 // 하루 끼니 (미입력 시 null)
 
-    @Column(name = "has_equipment", nullable = false, columnDefinition = "TINYINT(1)")
-    @ColumnDefault("0")
-    private boolean hasEquipment = false;        // 운동기구 보유 여부
+    @Column(name = "activity_level", length = 20)
+    private String activityLevel;                // 활동량 (미입력 시 null)
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
