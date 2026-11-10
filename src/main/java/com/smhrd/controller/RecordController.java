@@ -60,9 +60,9 @@ public class RecordController {
         boolean firstTime = data.bodyHistory(id).isEmpty();
         String error = record.saveBody(id, form, "MANUAL"); // TODO(AI): OCR 결과를 고친 값이면 OCR
         if (error != null) {
-            ra.addAttribute("manual", true);
             ra.addFlashAttribute("error", error);
-            return "redirect:/record/body/confirm";
+            ra.addFlashAttribute("form", form);   // 입력했던 값을 칸에 다시 채움 (body.jsp)
+            return "redirect:/record/body";
         }
         // 온보딩(OnboardingController)에서 보관해 둔 목표가 있으면 지금 같이 저장
         ra.addAttribute("msg", "체성분을 저장했어요 · 다음 측정은 7일 뒤");

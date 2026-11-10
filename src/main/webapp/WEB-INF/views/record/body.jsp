@@ -4,32 +4,25 @@
 <html lang="ko">
 <head><bt:head title="체성분 기록"/></head>
 <body>
-<%-- S-06 체성분 기록 (record_body_01) · 값: bodyHistory (body_composition, 최신순). "이전 측정값 그대로 쓰기"는 행을 만들지 않음 --%>
+<%-- S-06 체성분 기록 (record_body_01) · 값: history (body_composition, 최신순)
+     왼쪽: 캡처 올리기 + 최근 체성분데이터 불러오기(최근 값을 오른쪽 칸에 채움) / 오른쪽: 직접 입력 후 저장(POST /record/body/save) --%>
 <bt:gnb active="record"/>
 <main class="wrap page">
   <c:set var="recordTab" value="body"/>
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
   <c:set var="last" value="${empty history ? null : history[0]}"/>
-  <p class="label" style="margin:0 0 10px">어떤 체성분 값으로 코칭받을까요?</p>
-  <div class="grid2" style="gap:12px" data-single="src">
-    <c:if test="${last != null}">
-    <button type="button" class="pick" data-show="prev"><span class="radio"></span><b>이전 측정값 그대로 쓰기</b>
-      <span class="num"><bt:date value="${last.inputDate}" pattern="M/d (E)"/> · ${last.weight}kg · 골격근량 ${last.skeletalMuscle}kg · 체지방률 ${last.bodyFatRate}%</span>
-      <span class="small muted">측정한 지 ${last.daysAgo()}일. 7일 안에는 이 값을 그대로 써요.</span></button>
-    </c:if>
-    <button type="button" class="pick on" data-show="new"><span class="radio"></span><b>새로 측정해서 입력하기</b><span>인바디·스마트 체중계 결과 화면을 올리거나 숫자를 직접 입력해요</span></button>
-  </div>
-  <p class="note mt16">체성분은 7일마다 새로 올려 주세요. 7일이 지나면 홈에서 알려드리고, 새로 저장하면 그날부터 다시 7일을 세요.</p>
 
-  <c:if test="${last != null}">
-  <div class="box mt24" data-panel-of="src" data-panel="prev" hidden>
-    <h2><bt:date value="${last.inputDate}" pattern="M/d (E)"/> 측정값으로 계속할게요</h2>
-    <p class="hint">이전 측정값을 쓰면 새로 잰 기록으로 남지 않아요. 목표 리포트와 근손실 경고에는 원래 측정일 값으로만 남아요.</p>
-    <div class="row mt16"><a class="btn dark" href="${ctx}/coach/start">이 측정값으로 계속</a><a class="link" href="${ctx}/report">지난 기록 보기</a></div>
+  <%-- 마지막 측정 후 7일이 지나면 알림 띠 --%>
+  <c:if test="${last != null and last.expired()}">
+  <div class="notice" role="alert">
+    <p><b>마지막 측정 후 7일이 지났어요.</b>
+      <span class="num"><bt:date value="${last.inputDate}" pattern="M/d (E)"/></span> 측정 이후 새 기록이 없어요. 새로운 측정 결과를 올려 주세요.</p>
   </div>
   </c:if>
+  <c:if test="${not empty error}"><p class="hint amber" style="margin-bottom:16px">${fn:escapeXml(error)}</p></c:if>
+  <p class="note">체성분은 7일마다 새로 올려 주세요. 새로 저장하면 그날부터 다시 7일을 세요.</p>
 
-  <div class="grid-main mt32" data-panel-of="src" data-panel="new">
+  <div class="grid-main mt24">
     <form class="stack" action="${ctx}/record/body/upload" method="post" enctype="multipart/form-data">
       <label class="drop">
         <input type="file" name="file" accept="image/*" hidden onchange="this.form.submit()">
@@ -37,27 +30,58 @@
         <b>측정 결과 화면 캡처 올리기</b>
         <span class="small muted">눌러서 고르세요 · JPG, PNG</span>
       </label>
-      <a class="btn" href="${ctx}/record/body/confirm?manual=true">숫자 직접 입력하기</a>
+      <c:choose>
+        <c:when test="${last != null}">
+        <button type="button" class="btn" id="loadLast"
+          data-date="<bt:date value="${last.inputDate}" pattern="M/d (E)"/>"
+          data-weight="${last.weight}" data-muscle="${last.skeletalMuscle}" data-fat-mass="${last.bodyFatMass}"
+          data-fat-rate="${last.bodyFatRate}" data-bmr="${last.bmr}">최근 체성분데이터 불러오기</button>
+        </c:when>
+        <c:otherwise><button type="button" class="btn" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
+      </c:choose>
       <p class="label">잘 인식되는 캡처</p>
       <div class="samples"><div class="good">숫자가 다 보임</div><div>숫자 잘림</div><div>흐림</div></div>
     </form>
-    <div class="box">
-      <div class="spread"><h2>최근 기록</h2><a class="link gray" href="${ctx}/report">추이 보기 ›</a></div>
-      <c:choose>
-        <c:when test="${not empty history}">
-        <div class="tbl-wrap"><table class="tbl num">
-          <thead><tr><th>측정일</th><th>체중</th><th>골격근량</th><th>체지방률</th></tr></thead>
-          <tbody>
-            <c:forEach var="r" items="${history}" end="5">
-            <tr><td><bt:date value="${r.inputDate}" pattern="M/d (E)"/></td><td>${r.weight}</td><td>${r.skeletalMuscle}</td><td>${r.bodyFatRate}%</td></tr>
-            </c:forEach>
-          </tbody>
-        </table></div>
-        </c:when>
-        <c:otherwise><p class="first-empty">아직 측정 기록이 없어요. 첫 기록을 올려 주세요.</p></c:otherwise>
-      </c:choose>
-    </div>
+
+    <form class="box" action="${ctx}/record/body/save" method="post">
+      <div class="spread"><h2>체성분 입력</h2><a class="link gray" href="${ctx}/report">지난 기록 보기 ›</a></div>
+      <p class="hint green" id="loadedMsg" style="margin-bottom:14px" hidden></p>
+      <div class="fgrid">
+        <div class="f" style="grid-column:1/-1"><label class="lbl" for="d">측정일</label><div class="field"><input id="d" type="date" name="inputDate" value="${not empty form.inputDate ? fn:escapeXml(form.inputDate) : today}" max="${today}"></div></div>
+        <div class="f"><label class="lbl" for="w">체중</label><div class="field"><input id="w" class="num" name="weight" inputmode="decimal" value="${fn:escapeXml(form.weight)}" required><span class="unit">kg</span></div></div>
+        <div class="f"><label class="lbl" for="sm">골격근량</label><div class="field"><input id="sm" class="num" name="skeletalMuscle" inputmode="decimal" value="${fn:escapeXml(form.skeletalMuscle)}" required><span class="unit">kg</span></div></div>
+        <div class="f"><label class="lbl" for="fm">체지방량</label><div class="field"><input id="fm" class="num" name="bodyFatMass" inputmode="decimal" value="${fn:escapeXml(form.bodyFatMass)}" required><span class="unit">kg</span></div></div>
+        <div class="f"><label class="lbl" for="fr">체지방률</label><div class="field"><input id="fr" class="num" name="bodyFatRate" inputmode="decimal" value="${fn:escapeXml(form.bodyFatRate)}"><span class="unit">%</span></div></div>
+        <div class="f"><label class="lbl" for="bmi">BMI</label><div class="field auto"><input id="bmi" class="num" name="bmi" readonly tabindex="-1"><span class="unit">자동 계산</span></div></div>
+        <div class="f"><label class="lbl" for="bmr">기초대사량</label><div class="field"><input id="bmr" class="num" name="bmr" inputmode="numeric" value="${fn:escapeXml(form.bmr)}" required><span class="unit">kcal</span></div></div>
+      </div>
+      <button class="btn dark mt16" style="width:100%;height:48px" type="submit">저장</button>
+      <p class="note mt16">저장하면 마지막 측정일이 바뀌고 7일을 다시 세요. 처음 저장이면 코칭 시작 화면으로 넘어가요.</p>
+    </form>
   </div>
 </main>
+<script>
+(function () {
+  var heightCm = ${me != null and me.height != null ? me.height : 0};
+  var $ = function (id) { return document.getElementById(id); };
+  // BMI = 체중(kg) ÷ 키(m)². 키가 없으면 비워 두고 서버가 계산
+  function calcBmi() {
+    var w = parseFloat($('w').value), h = heightCm / 100;
+    $('bmi').value = (w > 0 && h > 0) ? (w / (h * h)).toFixed(1) : '';
+  }
+  $('w').addEventListener('input', calcBmi);
+  calcBmi(); // 오류로 돌아왔을 때 다시 채운 체중으로 BMI 계산
+  var btn = $('loadLast');
+  if (btn) btn.addEventListener('click', function () {
+    var d = btn.dataset;
+    $('w').value = d.weight || ''; $('sm').value = d.muscle || ''; $('fm').value = d.fatMass || '';
+    $('fr').value = d.fatRate || ''; $('bmr').value = d.bmr || '';
+    calcBmi();
+    var msg = $('loadedMsg');
+    msg.textContent = d.date + ' 측정값을 불러왔어요. 바뀐 값만 고쳐서 저장하세요.';
+    msg.hidden = false;
+  });
+})();
+</script>
 </body>
 </html>

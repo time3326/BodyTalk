@@ -3,6 +3,7 @@
      me(로그인 회원), isAdmin은 GlobalModel에서 넣어 준다. --%>
 <%@ attribute name="active" required="true" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <header class="gnb">
   <div class="gnb-in">
@@ -19,12 +20,12 @@
     </nav>
     <div class="gnb-user">
       <c:if test="${isAdmin}"><span class="st done">관리자</span></c:if>
-      <c:if test="${me != null and !isAdmin}">
-        <span class="plan">${me.plan == 'PAID' ? '유료 플랜' : '무료 플랜'}</span>
-        <c:if test="${me.plan != 'PAID'}"><a class="plan-link" href="${ctx}/plan">유료 기능 보기</a></c:if>
+      <c:if test="${me != null}">
+        <span class="nick">${fn:escapeXml(me.nickname)}님</span>
+        <a class="profile-link" href="${ctx}/settings/profile">개인정보 수정</a>
         <span class="sep" aria-hidden="true"></span>
+        <a href="${ctx}/logout">로그아웃</a>
       </c:if>
-      <c:if test="${me != null}"><a href="${ctx}/logout">로그아웃</a></c:if>
       <c:if test="${me == null}"><a href="${ctx}/login">로그인</a></c:if>
     </div>
   </div>

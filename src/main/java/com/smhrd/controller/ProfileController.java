@@ -1,0 +1,48 @@
+package com.smhrd.controller;
+
+import com.smhrd.service.PageDataService;
+import com.smhrd.service.ProfileService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/**
+ * 개인정보 수정 (상단 메뉴 "개인정보 수정")
+ * 화면: views/settings/profile.jsp
+ */
+@Controller
+public class ProfileController {
+
+    private final ProfileService profile;
+    private final PageDataService data;
+
+    public ProfileController(ProfileService profile, PageDataService data) {
+        this.profile = profile;
+        this.data = data;
+    }
+
+    @GetMapping("/settings/profile")
+    public String profile() { return "settings/profile"; }
+
+    @PostMapping("/settings/profile")
+    public String save(@RequestParam String nickname,
+                       @RequestParam(required = false) String currentPassword,
+                       @RequestParam(required = false) String newPassword,
+                       @RequestParam(required = false) String newPasswordCheck,
+                       HttpSession session, RedirectAttributes ra) {
+        ProfileService.Result r = profile.update(SessionKeys.loginId(session), nickname,
+                currentPassword, newPassword, newPasswordCheck);
+        if (!r.success()) {
+            ra.addFlashAttribute("error", r.error());
+            ra.addFlashAttribute("errorField", r.field());
+            ra.addFlashAttribute("nickname", nickname);   // 고치던 닉네임을 다시 채워 줌
+            return "redirect:/settings/profile";
+        }
+        SessionKeys.refreshMember(data, session);         // 상단 닉네임을 바로 새 값으로
+        ra.addAttribute("msg", "개인정보를 저장했어요");
+        return "redirect:/settings/profile";
+    }
+}

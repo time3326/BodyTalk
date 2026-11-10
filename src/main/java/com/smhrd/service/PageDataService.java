@@ -3,10 +3,13 @@ package com.smhrd.service;
 import com.smhrd.dto.*;
 import com.smhrd.entity.BodyComposition;
 import com.smhrd.entity.Member;
+import com.smhrd.entity.MemberGoal;
 import com.smhrd.repository.BodyCompositionRepository;
+import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -24,10 +27,12 @@ public class PageDataService {
 
     private final MemberRepository members;
     private final BodyCompositionRepository bodies;
+    private final MemberGoalRepository goals;
 
-    public PageDataService(MemberRepository members, BodyCompositionRepository bodies) {
+    public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals) {
         this.members = members;
         this.bodies = bodies;
+        this.goals = goals;
     }
 
     // ---------- 회원 ----------
@@ -53,7 +58,27 @@ public class PageDataService {
     }
 
     /** 진행 중인 목표 (member_goal) + 최근 체중, 주당 변화량, 예상 도달일 */
-    public GoalDto goal(String memberId) { return null; }
+    public GoalDto goal(String memberId) {
+        if (memberId == null) return null;
+        // 진행 중(IN_PROGRESS) 목표 중 가장 최근에 만든 것 (goal_id가 가장 큰 것)
+        MemberGoal g = goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS").stream()
+                .max(Comparator.comparing(MemberGoal::getGoalId))
+                .orElse(null);
+        if (g == null) return null;
+
+        GoalDto d = new GoalDto();
+        d.goalType = g.getGoalType();
+        d.goalStatus = g.getGoalStatus();
+        d.startWeight = g.getStartWeight() == null ? null : g.getStartWeight().doubleValue();
+        d.targetWeight = g.getTargetWeight() == null ? null : g.getTargetWeight().doubleValue();
+        d.startDate = g.getStartDate();
+        d.targetDate = g.getTargetDate();
+        // 현재 체중 = 최근 체성분 기록
+        bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId)
+                .ifPresent(b -> d.currentWeight = b.getWeight() == null ? null : b.getWeight().doubleValue());
+        // TODO: weeklyPace(최근 주당 변화량), expectedDate(예상 도달일)는 계산 규칙 정한 뒤 채우기
+        return d;
+    }
 
     /** 생활 패턴 (member_profile) + 못 먹는 음식 (member_preference) */
     public ProfileDto profile(String memberId) { return null; }
