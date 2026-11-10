@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -60,10 +61,27 @@ public class AuthController {
         String error = record.signup(form);
         if (error != null) {
             ra.addFlashAttribute("error", error);
+            Map<String, String> keep = new LinkedHashMap<>(form);   // 입력했던 값을 다시 채움 (비밀번호는 빼고)
+            keep.remove("password");
+            ra.addFlashAttribute("form", keep);
             return "redirect:/signup";
         }
         // 가입하면 바로 로그인된 상태로 다음 화면(건강 정보)으로
         SessionKeys.login(session, data.member(form.get("memberId").trim()));
         return "redirect:/onboarding/health";
+    }
+
+    /**
+     * 가입 화면 아이디 "중복 확인" 버튼. type=id, value=입력값 (닉네임은 중복 허용이라 검사 안 함)
+     * 돌려주는 값(JSON): { "ok": 쓸 수 있으면 true, "message": 화면에 보여 줄 문장 }
+     */
+    @GetMapping("/signup/check")
+    @ResponseBody
+    public Map<String, Object> check(@RequestParam String type, @RequestParam(defaultValue = "") String value) {
+        String error = record.checkMemberId(value);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("ok", error == null);
+        res.put("message", error == null ? "사용할 수 있는 아이디예요" : error);
+        return res;
     }
 }

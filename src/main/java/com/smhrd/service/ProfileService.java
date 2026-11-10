@@ -30,7 +30,7 @@ public class ProfileService {
 
     /**
      * 닉네임과 비밀번호 수정.
-     * - 닉네임: 30자 이하, 다른 회원이 쓰는 닉네임이면 거절 (내 지금 닉네임은 그대로 둬도 됨)
+     * - 닉네임: 30자 이하 (다른 회원과 같아도 됨, 11/10 팀 결정)
      * - 비밀번호: 세 칸 중 하나라도 적었을 때만 바꿈. 현재 비밀번호가 맞아야 하고, 새 비밀번호 두 칸이 같아야 함
      */
     @Transactional
@@ -42,9 +42,6 @@ public class ProfileService {
         String nick = trim(nickname);
         if (nick == null || nick.length() > 30) return Result.fail("nickname", "닉네임을 입력해 주세요 (30자 이하)");
         boolean nickChanged = !nick.equals(m.getNickname());
-        if (nickChanged && members.existsByNickname(nick)) {
-            return Result.fail("nickname", "이미 쓰고 있는 닉네임이에요. 다른 닉네임을 입력해 주세요.");
-        }
 
         boolean wantsPwChange = !isBlank(currentPassword) || !isBlank(newPassword) || !isBlank(newPasswordCheck);
         if (wantsPwChange) {

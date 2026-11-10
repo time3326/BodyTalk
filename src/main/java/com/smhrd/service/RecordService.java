@@ -103,9 +103,9 @@ public class RecordService {
 
         if (form.get("agreeTerms") == null || form.get("agreeNotice") == null) return "필수 항목에 동의해 주세요";
 
-        // 2) 중복 확인
-        if (members.existsById(id)) return "이미 쓰고 있는 아이디예요";
-        if (members.existsByNickname(nickname)) return "이미 쓰고 있는 닉네임이에요";
+        // 2) 아이디 중복 확인 (가입 화면 "중복 확인" 버튼과 같은 검사). 닉네임은 중복 허용(11/10 팀 결정)
+        String dup = checkMemberId(id);
+        if (dup != null) return dup;
 
         // 3) member 저장 (비밀번호는 암호화해서). role=USER, medication_type=NONE, joined_at은 엔티티 기본값
         Member m = new Member();
@@ -120,6 +120,14 @@ public class RecordService {
         // 4) 약관 동의 2건을 consent_history에 저장
         consents.save(consent(saved, "TERMS"));            // 이용약관
         consents.save(consent(saved, "SERVICE_NOTICE"));   // 의료 판단을 하지 않는다는 안내 확인
+        return null;
+    }
+
+    /** 아이디를 쓸 수 있으면 null, 아니면 화면에 보여 줄 문장 */
+    public String checkMemberId(String memberId) {
+        String id = trim(memberId);
+        if (id == null || !id.matches("[A-Za-z0-9]{4,16}")) return "아이디는 영문·숫자 4~16자로 입력해 주세요";
+        if (members.existsById(id)) return "이미 쓰고 있는 아이디예요";
         return null;
     }
 

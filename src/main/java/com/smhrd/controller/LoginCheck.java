@@ -15,7 +15,7 @@ public class LoginCheck implements WebMvcConfigurer, HandlerInterceptor {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/", "/login", "/signup", "/logout", "/plan",
+                .excludePathPatterns("/", "/login", "/signup", "/signup/**", "/logout", "/plan",
                         "/css/**", "/js/**", "/img/**", "/favicon.ico", "/error");
     }
 

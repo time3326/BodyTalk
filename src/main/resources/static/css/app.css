@@ -381,3 +381,8 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .profile-form .field.auto input{color:var(--ink-3)}
 .profile-form .sec{font-size:13px;font-weight:700;color:var(--ink);margin:14px 0 0;padding-top:18px;border-top:1px solid var(--line)}
 .profile-form .leave{align-self:center;background:none;border:0;font-family:inherit;font-size:13px;color:var(--ink-3);text-decoration:underline;cursor:pointer;margin-top:6px}
+
+/* 가입 중복 확인 결과 (11/10) */
+.check-msg{display:block;margin-top:6px}
+.check-msg.good{color:var(--green)}
+.check-msg.bad{color:var(--amber)}
