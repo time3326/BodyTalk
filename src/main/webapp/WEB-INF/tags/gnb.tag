@@ -16,6 +16,7 @@
       <a href="${ctx}/coach" class="${active == 'coach' ? 'on' : ''}">AI 코치</a>
       <a href="${ctx}/report" class="${active == 'report' ? 'on' : ''}">목표 리포트</a>
       <a href="${ctx}/settings" class="${active == 'settings' ? 'on' : ''}">내 정보</a>
+      <c:if test="${!isAdmin}"><a href="${ctx}/support" class="${active == 'support' ? 'on' : ''}">고객센터</a></c:if>
       <c:if test="${isAdmin}"><a href="${ctx}/admin/inquiries" class="${active == 'admin' ? 'on' : ''}">문의 관리</a></c:if>
     </nav>
     <div class="gnb-user">

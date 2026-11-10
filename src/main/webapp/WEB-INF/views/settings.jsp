@@ -7,8 +7,6 @@
 <%-- S-14 내 정보·설정 (mypage_settings_01) · 값: me (member), goal (member_goal), profile (member_profile), myInquiries --%>
 <bt:gnb active="settings"/>
 <c:set var="onMed" value="${me != null and me.onMedication()}"/>
-<c:set var="doneCnt" value="0"/>
-<c:forEach var="q" items="${inquiries}"><c:if test="${q.done()}"><c:set var="doneCnt" value="${doneCnt + 1}"/></c:if></c:forEach>
 <main class="wrap page">
   <div class="phead"><div><h1>내 정보</h1><c:if test="${me != null}"><p class="sub">${fn:escapeXml(me.memberId)} · 가입 <bt:date value="${me.joinDate}" pattern="yyyy.MM.dd"/></p></c:if></div></div>
   <div class="grid2">
@@ -29,9 +27,6 @@
         <p class="label">운동 환경</p>
         <div class="seg"><c:forEach var="env" items="집,헬스장,야외"><button type="button" class="${profile.environment == env ? 'on' : ''}">${env}</button></c:forEach></div>
         <div class="spread mt16"><span><span class="small muted">지금 하는 식단·운동 루틴</span><br><span>${profile == null or profile.hasRoutine == null ? '정하지 않음' : (profile.hasRoutine ? '있음 · 보완 추천 받는 중' : '없음 · 기본 추천 받는 중')}</span></span><a class="btn sm" href="${ctx}/coach/start">다시 고르기</a></div>
-      </div>
-      <div class="box">
-        <div class="spread" style="margin:0"><span><b>고객센터</b><br><span class="small muted">내 문의 ${inquiries.size()}건 · 답변 완료 ${doneCnt} · 대기 ${inquiries.size() - doneCnt}</span></span><a class="btn sm" href="${ctx}/support">고객센터</a></div>
       </div>
     </div>
     <div>

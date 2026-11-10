@@ -5,7 +5,7 @@
 <head><bt:head title="문의하기"/></head>
 <body>
 <%-- S-24 문의 작성 (cs_board_02) · 등록 시 inquiry 1행, 상태 WAIT --%>
-<bt:gnb active="settings"/>
+<bt:gnb active="support"/>
 <main class="wrap page">
   <a class="back" href="${ctx}/support">‹ 고객센터</a>
   <div class="phead tight"><div><h1>문의하기</h1><p class="sub">모든 칸을 채워 주세요</p></div></div>

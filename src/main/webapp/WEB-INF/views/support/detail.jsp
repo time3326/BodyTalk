@@ -5,7 +5,7 @@
 <head><bt:head title="문의 상세"/></head>
 <body>
 <%-- S-25 문의 상세·답변 확인 (cs_board_03) · 값: inquiry(id) --%>
-<bt:gnb active="settings"/>
+<bt:gnb active="support"/>
 <main class="wrap page">
   <a class="back" href="${ctx}/support">‹ 목록으로</a>
   <div class="stack mt24" style="max-width:760px">

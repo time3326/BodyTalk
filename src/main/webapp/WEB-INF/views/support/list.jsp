@@ -5,7 +5,7 @@
 <head><bt:head title="고객센터"/></head>
 <body>
 <%-- S-23 고객센터 문의 목록 (cs_board_01) · 값: myInquiries (내가 쓴 문의만) --%>
-<bt:gnb active="settings"/>
+<bt:gnb active="support"/>
 <c:set var="doneCnt" value="0"/>
 <c:forEach var="q" items="${inquiries}"><c:if test="${q.done()}"><c:set var="doneCnt" value="${doneCnt + 1}"/></c:if></c:forEach>
 <main class="wrap page">
