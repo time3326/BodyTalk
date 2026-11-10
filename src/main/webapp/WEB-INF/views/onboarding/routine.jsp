@@ -4,29 +4,52 @@
 <html lang="ko">
 <head><bt:head title="생활 패턴"/></head>
 <body>
-<%-- S-04 목표 설정 2/2 (goal_setup_02) · DB: member_profile(weekly_workout, daily_meal_count, activity_level, has_equipment). 코칭 범위 저장 칸은 아직 DB에 없음 --%>
+<%-- S-04 목표 설정 2/2 (goal_setup_02) · DB: member_profile(weekly_workout, daily_meal_count, has_equipment). 코칭 범위 저장 칸은 아직 DB에 없음.
+     11/10 개편: 가볍게/보통/집중 프리셋 삭제, 세부 조정 접기 삭제(항상 펼침). 하루 끼니 1~4 (4 = 3끼+야식) --%>
 <div class="auth-bg">
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
   <main class="auth">
     <form class="auth-card w" action="${ctx}/onboarding/routine" method="post">
       <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/onboarding/goal">‹ 이전</a><span class="small muted num">2 / 2</span></div>
       <div class="steps"><i class="on"></i><i class="on"></i></div>
-      <h1>평소 생활에 가까운 걸 골라 주세요</h1>
-      <input type="hidden" name="activityLevel" id="al" value="${fn:escapeXml(profile.activityLevel)}">
-      <div class="grid3" data-single="life" onclick="const b=event.target.closest('.pick');if(b)document.getElementById('al').value=b.dataset.v">
-        <button type="button" class="pick ${profile.activityLevel == '가볍게' ? 'on' : ''}" data-v="가볍게"><b>가볍게</b><span>운동 주 2~3회<br>하루 2끼</span></button>
-        <button type="button" class="pick ${profile.activityLevel == '보통' ? 'on' : ''}" data-v="보통"><b>보통</b><span>운동 주 3~4회<br>하루 3끼</span></button>
-        <button type="button" class="pick ${profile.activityLevel == '집중' ? 'on' : ''}" data-v="집중"><b>집중</b><span>운동 주 5회 이상<br>하루 3끼 + 간식</span></button>
-      </div>
-      <details class="fold">
-        <summary>세부 조정</summary>
-        <div class="in">
-          <div class="spread"><span class="small muted">코칭 범위</span><div class="seg" data-name="coachingScope"><c:forEach var="v" items="식단+운동,식단만,운동만"><button type="button" class="${profile.coachingScope == v ? 'on' : ''}">${v}</button></c:forEach></div></div>
-          <div class="spread"><span class="small muted">하루 끼니 수</span><div class="seg" data-name="dailyMealCount"><c:forEach var="v" begin="2" end="4"><button type="button" data-v="${v}" class="${profile.dailyMealCount == v ? 'on' : ''}">${v == 4 ? '3끼+간식' : v += '끼'}</button></c:forEach></div></div>
-          <div class="spread"><span class="small muted">주당 운동 횟수</span><div class="stepper" data-name="weeklyWorkout"><button type="button" data-d="-">−</button><span class="num">${profile.weeklyWorkout != null ? profile.weeklyWorkout : 0}회</span><button type="button" data-d="+">+</button></div></div>
+      <h1>어떻게 코칭해 드릴까요?</h1>
+
+      <%-- 처음 화면의 선택값도 함께 보내도록 hidden을 미리 둔다 (app.js는 클릭할 때만 값을 넣음) --%>
+      <c:set var="scope" value="${empty profile.coachingScope ? '식단+운동' : profile.coachingScope}"/>
+      <c:set var="meal" value="${empty profile.dailyMealCount ? 3 : profile.dailyMealCount}"/>
+      <c:set var="ex" value="${empty profile.weeklyWorkout ? 0 : profile.weeklyWorkout}"/>
+      <input type="hidden" name="coachingScope" value="${fn:escapeXml(scope)}">
+      <input type="hidden" name="dailyMealCount" value="${meal}">
+      <input type="hidden" name="weeklyWorkout" value="${ex}">
+
+      <div class="routine">
+        <div>
+          <p class="f-h">코칭 범위</p>
+          <div class="grid3 scope" data-single="scope" data-name="coachingScope">
+            <button type="button" class="pick ${scope == '식단만' ? 'on' : ''}" data-v="식단만">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-1 1-1 1-2M12 7c0-1 1-1 1-2M16 7c0-1 1-1 1-2"/></svg>
+              <b>식단</b><span>먹는 것만 코칭</span></button>
+            <button type="button" class="pick ${scope == '운동만' ? 'on' : ''}" data-v="운동만">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>
+              <b>운동</b><span>운동만 코칭</span></button>
+            <button type="button" class="pick ${scope == '식단+운동' ? 'on' : ''}" data-v="식단+운동">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <b>식단 + 운동</b><span>둘 다 함께</span></button>
+          </div>
         </div>
-      </details>
-      <button class="btn dark full" type="submit">다음: 첫 체성분 기록하기</button>
+        <div class="row">
+          <p class="f-h">하루 끼니 수</p>
+          <div class="seg split" data-name="dailyMealCount">
+            <c:forEach var="v" begin="1" end="4"><button type="button" data-v="${v}" class="${meal == v ? 'on' : ''}">${v == 4 ? '3끼+야식' : v += '끼'}</button></c:forEach>
+          </div>
+        </div>
+        <div class="row">
+          <p class="f-h">주당 운동 횟수</p>
+          <div class="stepper" data-name="weeklyWorkout"><button type="button" data-d="-">−</button><span class="num">${ex}회</span><button type="button" data-d="+">+</button></div>
+        </div>
+      </div>
+
+      <button class="btn dark full" type="submit" style="margin-top:18px">다음: 첫 체성분 기록하기</button>
     </form>
   </main>
 </div>

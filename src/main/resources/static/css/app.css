@@ -386,3 +386,29 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .check-msg{display:block;margin-top:6px}
 .check-msg.good{color:var(--green)}
 .check-msg.bad{color:var(--amber)}
+
+/* 온보딩 2/2 생활 패턴 (11/10 개편) */
+.routine{display:flex;flex-direction:column;gap:22px;margin-top:4px}
+.routine .f-h{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--ink)}
+.routine .row{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.routine .row .f-h{margin:0}
+.scope .pick{align-items:center;justify-content:center;text-align:center;min-height:116px;gap:8px;padding:18px 12px}
+.scope .pick svg{width:26px;height:26px;stroke:var(--ink-3)}
+.scope .pick.on svg{stroke:var(--ink)}
+.scope .pick b,.scope .pick span{white-space:nowrap}
+.scope .pick span{font-size:12px;color:var(--ink-3);line-height:1.4}
+.seg.split{border:0;border-radius:0;gap:8px;overflow:visible}
+.seg.split button{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:6px;color:var(--ink-2);white-space:nowrap}
+.seg.split button:first-child{border-left:1px solid var(--line)}
+.seg.split button.on{background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.routine .stepper button{width:40px;height:40px}
+.routine .stepper span{min-width:56px}
+@media (max-width:560px){
+  .routine .row{flex-direction:column;align-items:flex-start;gap:10px}
+  .seg.split{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  .seg.split button{padding:0 6px;font-size:13px}
+  .grid3.scope{grid-template-columns:repeat(3,1fr)}
+  .scope .pick{min-height:96px;padding:14px 6px}
+  .scope .pick b{font-size:14px}
+  .scope .pick span{font-size:11px}
+}
