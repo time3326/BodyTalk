@@ -4,7 +4,7 @@
 <html lang="ko">
 <head><bt:head title="생활 패턴"/></head>
 <body>
-<%-- S-04 목표 설정 2/2 (goal_setup_02) · DB: member_profile(weekly_workout, daily_meal_count, has_equipment). 코칭 범위 저장 칸은 아직 DB에 없음.
+<%-- S-04 목표 설정 2/2 (goal_setup_02) · DB: member_profile(coaching_scope, weekly_workout_count, daily_meal_count). coaching_scope 값: BOTH(식단+운동)/DIET(식단만)/EXERCISE(운동만).
      11/10 개편: 가볍게/보통/집중 프리셋 삭제, 세부 조정 접기 삭제(항상 펼침). 하루 끼니 1~4 (4 = 3끼+야식) --%>
 <div class="auth-bg">
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
@@ -15,7 +15,7 @@
       <h1>어떻게 코칭해 드릴까요?</h1>
 
       <%-- 처음 화면의 선택값도 함께 보내도록 hidden을 미리 둔다 (app.js는 클릭할 때만 값을 넣음) --%>
-      <c:set var="scope" value="${empty profile.coachingScope ? '식단+운동' : profile.coachingScope}"/>
+      <c:set var="scope" value="${empty profile.coachingScope ? 'BOTH' : profile.coachingScope}"/>
       <c:set var="meal" value="${empty profile.dailyMealCount ? 3 : profile.dailyMealCount}"/>
       <c:set var="ex" value="${empty profile.weeklyWorkout ? 0 : profile.weeklyWorkout}"/>
       <input type="hidden" name="coachingScope" value="${fn:escapeXml(scope)}">
@@ -26,13 +26,13 @@
         <div>
           <p class="f-h">코칭 범위</p>
           <div class="grid3 scope" data-single="scope" data-name="coachingScope">
-            <button type="button" class="pick ${scope == '식단만' ? 'on' : ''}" data-v="식단만">
+            <button type="button" class="pick ${scope == 'DIET' ? 'on' : ''}" data-v="DIET">
               <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-1 1-1 1-2M12 7c0-1 1-1 1-2M16 7c0-1 1-1 1-2"/></svg>
               <b>식단</b><span>먹는 것만 코칭</span></button>
-            <button type="button" class="pick ${scope == '운동만' ? 'on' : ''}" data-v="운동만">
+            <button type="button" class="pick ${scope == 'EXERCISE' ? 'on' : ''}" data-v="EXERCISE">
               <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>
               <b>운동</b><span>운동만 코칭</span></button>
-            <button type="button" class="pick ${scope == '식단+운동' ? 'on' : ''}" data-v="식단+운동">
+            <button type="button" class="pick ${scope == 'BOTH' ? 'on' : ''}" data-v="BOTH">
               <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
               <b>식단 + 운동</b><span>둘 다 함께</span></button>
           </div>
