@@ -365,14 +365,14 @@ public class RecordService {
 
     /**
      * 관리자 답변 (customer_inquiry.answer, answered_by, answered_at, status).
-     * 답변은 문의마다 1건이라, 이미 답변이 달린 문의는 그대로 둔다.
+     * 답변은 문의마다 1건이다. 이미 답변이 있으면 새로 달지 않고 그 답변을 고친다(답변 관리자·일시도 갱신).
      */
     @Transactional
     public void answerInquiry(Long id, String answer, String adminId) {
         String text = trim(answer);
         if (id == null || text == null || adminId == null) return;
         CustomerInquiry q = inquiries.findById(id).orElse(null);
-        if (q == null || "ANSWERED".equals(q.getStatus())) return;
+        if (q == null) return;
         q.setAnswer(text);
         q.setAnsweredBy(members.getReferenceById(adminId));
         q.setAnsweredAt(LocalDateTime.now());
