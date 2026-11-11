@@ -33,8 +33,6 @@
         <p class="hint green mt8" data-panel-of="rx" data-panel="none" ${rx != 'NONE' ? 'hidden' : ''}>입력한 체성분과 식단에 맞춰 일반적인 맞춤 식단·운동을 추천해요.</p>
         <div class="stack mt8" data-panel-of="rx" data-panel="other" ${rx != 'OTHER' ? 'hidden' : ''}>
           <p class="hint amber"><b>반드시 담당 의사와 상의한 뒤 진행하세요.</b> 기본 식단·운동 추천은 제공하지만, 이 안내가 화면과 코치 답변에 항상 함께 보여요.</p>
-          <label class="label" for="cond">질환이나 약 이름 <span class="opt">(선택)</span></label>
-          <div class="field"><input id="cond" name="conditionName" placeholder="예: 고혈압약" value="${rx == 'OTHER' ? fn:escapeXml(me.medicationName) : ''}"></div>
         </div>
 
         <label class="check mt16" id="consentRow1" ${rx == 'DIET_DRUG' ? 'hidden' : ''}><input type="checkbox" id="consent1" name="sensitiveConsent" ${me != null and me.sensitiveConsent ? 'checked' : ''}><span><b>민감정보(건강 정보) 수집·이용 동의</b> · 약 정보를 입력하면 필수<br><span class="small muted">약 정보는 코칭 안내에만 쓰고, 동의를 철회하면 바로 삭제돼요.</span></span></label>

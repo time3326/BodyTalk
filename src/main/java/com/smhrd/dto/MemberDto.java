@@ -13,6 +13,7 @@ public class MemberDto {
     public LocalDate joinDate;
 
     public String medicationType;    // NONE / OBESITY / OTHER  (member.medication_type)
+    public String medicationStatus;  // USING / STOPPED (다이어트약일 때만, member.medication_status)
     public String medicationName;    // member.medication_name (11/06 추가 결정)
     public boolean sensitiveConsent; // 민감정보 동의 여부 (consent_history)
     public LocalDate consentDate;
@@ -36,6 +37,7 @@ public class MemberDto {
     public String getRole() { return role; }
     public LocalDate getJoinDate() { return joinDate; }
     public String getMedicationType() { return medicationType; }
+    public String getMedicationStatus() { return medicationStatus; }
     public String getMedicationName() { return medicationName; }
     public boolean isSensitiveConsent() { return sensitiveConsent; }
     public LocalDate getConsentDate() { return consentDate; }

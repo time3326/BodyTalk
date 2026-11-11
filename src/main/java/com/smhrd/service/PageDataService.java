@@ -2,11 +2,13 @@ package com.smhrd.service;
 
 import com.smhrd.dto.*;
 import com.smhrd.entity.BodyComposition;
+import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
 import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
+import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberProfileRepository;
@@ -34,14 +36,17 @@ public class PageDataService {
     private final MemberGoalRepository goals;
     private final CustomerInquiryRepository inquiries;
     private final MemberProfileRepository profiles;
+    private final ConsentHistoryRepository consents;
 
     public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals,
-                           CustomerInquiryRepository inquiries, MemberProfileRepository profiles) {
+                           CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
+                           ConsentHistoryRepository consents) {
         this.members = members;
         this.bodies = bodies;
         this.goals = goals;
         this.inquiries = inquiries;
         this.profiles = profiles;
+        this.consents = consents;
     }
 
     // ---------- 회원 ----------
@@ -63,6 +68,14 @@ public class PageDataService {
         d.role = m.getRole();
         d.joinDate = m.getJoinedAt() == null ? null : m.getJoinedAt().toLocalDate();
         d.medicationType = m.getMedicationType();
+        d.medicationStatus = m.getMedicationStatus();
+
+        // 민감정보 동의 (consent_history SENSITIVE, 철회 안 된 최신 1건)
+        ConsentHistory c = consents
+                .findFirstByMember_MemberIdAndConsentTypeAndWithdrawnAtIsNullOrderByAgreedAtDesc(memberId, "SENSITIVE")
+                .orElse(null);
+        d.sensitiveConsent = c != null && c.isAgreed();
+        d.consentDate = c == null || c.getAgreedAt() == null ? null : c.getAgreedAt().toLocalDate();
         return d;
     }
 

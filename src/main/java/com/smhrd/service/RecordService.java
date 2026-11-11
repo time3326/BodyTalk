@@ -170,8 +170,41 @@ public class RecordService {
         return s == null || s.isBlank();
     }
 
-    /** 복용 약 (member.medication_type, 약 이름, consent_history SENSITIVE). form: medicationType, medicationName, conditionName, sensitiveConsent */
-    public String saveHealth(String memberId, Map<String, String> form) { return null; }
+    /**
+     * 복용 약 (member.medication_type·medication_status, consent_history SENSITIVE).
+     * form: medicationType(NONE/DIET_DRUG/OTHER), medicationStatus(USING/STOPPED, 다이어트약일 때), sensitiveConsent(체크하면 값 있음)
+     * 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.
+     * TODO(백엔드): 약 이름(medicationName)은 member에 medication_name 칸이 생기면 저장
+     */
+    @Transactional
+    public String saveHealth(String memberId, Map<String, String> form) {
+        if (memberId == null) return "로그인이 필요해요";
+        String type = trim(form.get("medicationType"));
+        if (!"NONE".equals(type) && !"DIET_DRUG".equals(type) && !"OTHER".equals(type)) {
+            return "복용 중인 약을 골라 주세요";
+        }
+        String status = trim(form.get("medicationStatus"));
+        if ("DIET_DRUG".equals(type) && !"USING".equals(status) && !"STOPPED".equals(status)) {
+            return "지금 사용 중인지, 중단했는지 골라 주세요";
+        }
+        boolean agreed = form.get("sensitiveConsent") != null;   // 체크박스는 체크했을 때만 값이 온다
+        if (!"NONE".equals(type) && !agreed) {
+            return "약 정보를 저장하려면 민감정보 수집·이용에 동의해 주세요";
+        }
+
+        Member m = members.findById(memberId).orElse(null);
+        if (m == null) return "회원 정보를 찾을 수 없어요";
+        m.setMedicationType(type);
+        m.setMedicationStatus("DIET_DRUG".equals(type) ? status : null);
+        members.save(m);
+
+        // 민감정보 동의: 이미 유효한 동의가 있으면 새로 남기지 않는다
+        if (agreed && !"NONE".equals(type)
+                && consents.findFirstByMember_MemberIdAndConsentTypeAndWithdrawnAtIsNullOrderByAgreedAtDesc(memberId, "SENSITIVE").isEmpty()) {
+            consents.save(consent(m, "SENSITIVE"));
+        }
+        return null;
+    }
 
     /**
      * 목표 (member_goal). form: goalType, targetWeight, weeks
