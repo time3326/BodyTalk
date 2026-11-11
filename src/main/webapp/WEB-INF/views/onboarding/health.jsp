@@ -8,15 +8,17 @@
      11/09 팀장 안건: 다이어트약은 "사용 중이거나 최근 중단"으로 묻고, 2단계에서 사용 상태를 고른다.
      2단계는 같은 form 안에서 화면만 바꾼다(주소·컨트롤러 그대로). 새로 보내는 값: medicationStatus(USING/STOPPED) → 백엔드 저장 필요 --%>
 <c:set var="rx" value="${me.medicationType}"/>
+<c:set var="edit" value="${param.mode == 'edit'}"/>
 <div class="auth-bg">
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
   <main class="auth">
     <form class="auth-card w" id="healthForm" action="${ctx}/onboarding/health" method="post">
       <input type="hidden" name="medicationType" id="rxv" value="${fn:escapeXml(rx)}">
+      <input type="hidden" name="mode" value="${edit ? 'edit' : ''}">
 
       <%-- 1단계: 약 종류 --%>
       <div class="stack" id="step1" style="gap:10px">
-        <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/signup">‹ 이전</a><span class="small muted">선택 입력</span></div>
+        <div class="spread"><a class="back" style="margin-top:0" href="${ctx}${edit ? '/settings' : '/signup'}">‹ 이전</a><span class="small muted">선택 입력</span></div>
         <h1>지금 복용 중인 약이 있나요?</h1>
         <c:if test="${not empty error}"><p class="hint amber">${fn:escapeXml(error)}</p></c:if>
         <p class="lead">답에 따라 AI 코치가 추천하는 식단과 운동이 달라져요. 건너뛰면 "약 없음"으로 시작하고, 나중에 내 정보에서 바꿀 수 있어요.</p>
@@ -38,8 +40,8 @@
         <label class="check mt16" id="consentRow1" ${rx == 'DIET_DRUG' ? 'hidden' : ''}><input type="checkbox" id="consent1" name="sensitiveConsent" ${me != null and me.sensitiveConsent ? 'checked' : ''}><span><b>민감정보(건강 정보) 수집·이용 동의</b> · 약 정보를 입력하면 필수<br><span class="small muted">약 정보는 코칭 안내에만 쓰고, 동의를 철회하면 바로 삭제돼요.</span></span></label>
         <p class="note mt8">바디톡은 약의 처방·용량·중단을 판단하지 않아요.</p>
         <div class="row mt8">
-          <a class="btn" style="height:48px" href="${ctx}/onboarding/goal">건너뛰기</a>
-          <button class="btn dark" style="flex:1;height:48px" type="submit" id="next1">${rx == 'DIET_DRUG' ? '다음: 사용 상태' : '다음: 목표 설정'}</button>
+          <a class="btn" style="height:48px" href="${ctx}${edit ? '/settings' : '/onboarding/goal'}">${edit ? '취소' : '건너뛰기'}</a>
+          <button class="btn dark" style="flex:1;height:48px" type="submit" id="next1">${rx == 'DIET_DRUG' ? '다음: 사용 상태' : (edit ? '저장하기' : '다음: 목표 설정')}</button>
         </div>
       </div>
 
@@ -62,7 +64,7 @@
         <label class="check mt16"><input type="checkbox" id="consent2" name="sensitiveConsent" ${me != null and me.sensitiveConsent ? 'checked' : ''}><span><b>민감정보(건강 정보) 수집·이용 동의</b> · 필수<br><span class="small muted">약 정보는 코칭 안내에만 쓰고, 동의를 철회하면 바로 삭제돼요.</span></span></label>
         <p class="note mt8">바디톡은 약의 처방·용량·중단을 판단하지 않아요.</p>
         <div class="row mt8">
-          <button class="btn dark" style="flex:1;height:48px" type="submit" id="next2" disabled>다음: 목표 설정</button>
+          <button class="btn dark" style="flex:1;height:48px" type="submit" id="next2" disabled>${edit ? '저장하기' : '다음: 목표 설정'}</button>
         </div>
       </div>
     </form>
@@ -71,6 +73,7 @@
 <script>
 // 다이어트약이면 1단계 "다음"에서 2단계로 넘기고, 아니면 바로 저장한다.
 // 보이지 않는 단계의 동의 체크박스는 꺼서(disabled) 같은 이름 값이 두 번 가지 않게 한다.
+const EDIT = ${edit};   // 내 정보에서 수정하러 온 경우 true
 window.healthStep = (function () {
   const f = document.getElementById('healthForm'), rxv = document.getElementById('rxv');
   const s1 = document.getElementById('step1'), s2 = document.getElementById('step2');
@@ -89,7 +92,7 @@ window.healthStep = (function () {
   }
   function sync() {
     document.getElementById('consentRow1').hidden = isDiet();
-    next1.textContent = isDiet() ? '다음: 사용 상태' : '다음: 목표 설정';
+    next1.textContent = isDiet() ? '다음: 사용 상태' : (EDIT ? '저장하기' : '다음: 목표 설정');
   }
   f.addEventListener('submit', e => {
     if (!s1.hidden && isDiet()) { e.preventDefault(); show(2); return; }

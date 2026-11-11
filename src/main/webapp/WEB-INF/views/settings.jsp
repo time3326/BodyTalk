@@ -14,8 +14,8 @@
       <div class="box">
         <h2>목표와 생활 패턴</h2>
         <ul class="list">
-          <li><span class="grow"><span class="sub">목표</span><span><c:choose><c:when test="${goal != null}">${fn:escapeXml(goal.goalType)} · ${goal.targetWeight}kg · ${goal.totalWeeks()}주</c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/goal">변경</a></li>
-          <li><span class="grow"><span class="sub">생활 패턴</span><span><c:choose><c:when test="${profile != null}">${fn:escapeXml(profile.activityLevel)}<c:if test="${profile.coachingScope != null}"> · ${fn:escapeXml(profile.coachingScope)}</c:if><c:if test="${profile.dailyMealCount != null}"> · 하루 ${profile.dailyMealCount}끼</c:if></c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/routine">세부 조정</a></li>
+          <li><span class="grow"><span class="sub">목표</span><span><c:choose><c:when test="${goal != null}">${fn:escapeXml(goal.goalType)} · ${goal.targetWeight}kg · ${goal.totalWeeks()}주</c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/goal?mode=edit">변경</a></li>
+          <li><span class="grow"><span class="sub">생활 패턴</span><span><c:choose><c:when test="${profile != null}">${fn:escapeXml(profile.activityLevel)}<c:if test="${profile.coachingScope != null}"> · ${fn:escapeXml(profile.coachingScope)}</c:if><c:if test="${profile.dailyMealCount != null}"> · 하루 ${profile.dailyMealCount}끼</c:if></c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/routine?mode=edit">세부 조정</a></li>
         </ul>
       </div>
       <div class="box">
@@ -31,7 +31,7 @@
     </div>
     <div>
       <div class="box">
-        <div class="spread"><h2>건강 정보</h2><a class="btn sm" href="${ctx}/onboarding/health">변경</a></div>
+        <div class="spread"><h2>건강 정보</h2><a class="btn sm" href="${ctx}/onboarding/health?mode=edit">변경</a></div>
         <ul class="list">
           <li><span class="grow"><span class="sub">복용 중인 약</span>
             <span><c:choose><c:when test="${!onMed}">없음</c:when><c:otherwise>${me.medicationType == 'DIET_DRUG' ? '다이어트약 사용·중단' : '질환 약 복용 중'}<c:if test="${me.medicationName != null}"> · ${fn:escapeXml(me.medicationName)}</c:if></c:otherwise></c:choose></span></span></li>

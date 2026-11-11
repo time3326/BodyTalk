@@ -6,12 +6,21 @@
 <body>
 <%-- S-04 목표 설정 2/2 (goal_setup_02) · DB: member_profile(coaching_scope, weekly_workout_count, daily_meal_count). coaching_scope 값: BOTH(식단+운동)/DIET(식단만)/EXERCISE(운동만).
      11/10 개편: 가볍게/보통/집중 프리셋 삭제, 세부 조정 접기 삭제(항상 펼침). 하루 끼니 1~4 (4 = 3끼+야식) --%>
+<c:set var="edit" value="${param.mode == 'edit'}"/>
 <div class="auth-bg">
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
   <main class="auth">
     <form class="auth-card w" action="${ctx}/onboarding/routine" method="post">
-      <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/onboarding/goal">‹ 이전</a><span class="small muted num">2 / 2</span></div>
-      <div class="steps"><i class="on"></i><i class="on"></i></div>
+      <c:choose>
+        <c:when test="${edit}">
+          <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/settings">‹ 내 정보</a></div>
+        </c:when>
+        <c:otherwise>
+          <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/onboarding/goal">‹ 이전</a><span class="small muted num">2 / 2</span></div>
+          <div class="steps"><i class="on"></i><i class="on"></i></div>
+        </c:otherwise>
+      </c:choose>
+      <input type="hidden" name="mode" value="${edit ? 'edit' : ''}">
       <h1>어떻게 코칭해 드릴까요?</h1>
 
       <%-- 처음 화면의 선택값도 함께 보내도록 hidden을 미리 둔다 (app.js는 클릭할 때만 값을 넣음) --%>
@@ -49,7 +58,7 @@
         </div>
       </div>
 
-      <button class="btn dark full" type="submit" style="margin-top:18px">다음: 첫 체성분 기록하기</button>
+      <button class="btn dark full" type="submit" style="margin-top:18px">${edit ? '저장하기' : '다음: 첫 체성분 기록하기'}</button>
     </form>
   </main>
 </div>

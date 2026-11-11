@@ -5,12 +5,21 @@
 <head><bt:head title="목표 설정"/></head>
 <body>
 <%-- S-03 목표 설정 1/2 (goal_setup_01) · DB: member_goal(goal_type, target_weight, start_date, target_date, start_weight, goal_status) --%>
+<c:set var="edit" value="${param.mode == 'edit'}"/>
 <div class="auth-bg">
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
   <main class="auth">
     <form class="auth-card w" action="${ctx}/onboarding/goal" method="post">
-      <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/onboarding/health">‹ 이전</a><span class="small muted num">1 / 2</span></div>
-      <div class="steps"><i class="on"></i><i></i></div>
+      <c:choose>
+        <c:when test="${edit}">
+          <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/settings">‹ 내 정보</a></div>
+        </c:when>
+        <c:otherwise>
+          <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/onboarding/health">‹ 이전</a><span class="small muted num">1 / 2</span></div>
+          <div class="steps"><i class="on"></i><i></i></div>
+        </c:otherwise>
+      </c:choose>
+      <input type="hidden" name="mode" value="${edit ? 'edit' : ''}">
       <h1>어떤 목표로 시작할까요?</h1>
       <input type="hidden" name="goalType" id="gt" value="${fn:escapeXml(goal.goalType)}">
       <div class="grid3" data-single="goal" onclick="const b=event.target.closest('.pick');if(b)document.getElementById('gt').value=b.dataset.v">
@@ -25,7 +34,7 @@
         </select></div></div>
       </div>
       <c:if test="${goal != null and goal.currentWeight != null}"><p class="hint green mt8 num">현재 ${goal.currentWeight}kg 기준이에요.</p></c:if>
-      <button class="btn dark full" type="submit">다음</button>
+      <button class="btn dark full" type="submit">${edit ? '저장하기' : '다음'}</button>
     </form>
   </main>
 </div>
