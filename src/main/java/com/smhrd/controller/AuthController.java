@@ -26,7 +26,7 @@ public class AuthController {
         this.data = data;
     }
 
-    /** 첫 소개 화면 (로그인한 회원은 홈으로) */
+    /** 첫 소개 화면. 이미 로그인한 회원이 로고 등을 눌러 오면 소개 화면 대신 홈으로 보낸다 (로그인 유지) */
     @GetMapping("/")
     public String index(HttpSession session) {
         if (SessionKeys.loginId(session) != null) {
