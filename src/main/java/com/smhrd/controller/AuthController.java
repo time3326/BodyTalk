@@ -26,9 +26,14 @@ public class AuthController {
         this.data = data;
     }
 
-    /** 첫 소개 화면 */
+    /** 첫 소개 화면 (로그인한 회원은 홈으로) */
     @GetMapping("/")
-    public String index() { return "index"; }
+    public String index(HttpSession session) {
+        if (SessionKeys.loginId(session) != null) {
+            return SessionKeys.isAdmin(data, session) ? "redirect:/admin/inquiries" : "redirect:/home";
+        }
+        return "index";
+    }
 
     /** S-01 로그인 */
     @GetMapping("/login")
