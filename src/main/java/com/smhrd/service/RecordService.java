@@ -6,10 +6,12 @@ import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
+import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.MemberGoalRepository;
+import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -44,18 +46,21 @@ public class RecordService {
     private final BodyCompositionRepository bodies;
     private final MemberGoalRepository goals;
     private final CustomerInquiryRepository inquiries;
+    private final MemberProfileRepository profiles;
     private final PageDataService data;
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public RecordService(MemberRepository members, ConsentHistoryRepository consents,
                          BodyCompositionRepository bodies, MemberGoalRepository goals,
-                         CustomerInquiryRepository inquiries, PageDataService data) {
+                         CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
+                         PageDataService data) {
         this.members = members;
         this.consents = consents;
         this.bodies = bodies;
         this.goals = goals;
         this.inquiries = inquiries;
+        this.profiles = profiles;
         this.data = data;
     }
 
@@ -208,8 +213,47 @@ public class RecordService {
         goals.save(g);
     }
 
-    /** 생활 패턴 (member_profile). form: activityLevel, coachingScope, dailyMealCount, weeklyWorkout */
-    public void saveProfile(String memberId, Map<String, String> form) { }
+    /**
+     * 생활 패턴 (member_profile). form: coachingScope, dailyMealCount, weeklyWorkout
+     * 회원 1명당 1행이라 있으면 고치고, 없으면 새로 만든다.
+     * 화면(온보딩 2/2)에 활동량 입력 칸이 없어서 activity_level은 건드리지 않는다.
+     */
+    @Transactional
+    public void saveProfile(String memberId, Map<String, String> form) {
+        if (memberId == null) return;
+
+        MemberProfile p = profiles.findById(memberId).orElse(null);
+        if (p == null) {
+            p = new MemberProfile();
+            p.setMember(members.getReferenceById(memberId));   // @MapsId라 member_id는 member에서 채워진다
+        }
+
+        // 코칭 범위: 정해진 세 값만 저장
+        String scope = trim(form.get("coachingScope"));
+        if ("BOTH".equals(scope) || "DIET".equals(scope) || "EXERCISE".equals(scope)) {
+            p.setCoachingScope(scope);
+        }
+
+        // 하루 끼니: 1~4 (4 = 3끼+야식)
+        Integer meal = intInRange(form.get("dailyMealCount"), 1, 4);
+        if (meal != null) p.setDailyMealCount(meal.byteValue());
+
+        // 주당 운동 횟수: 0~7, 0이면 운동 안 함 → null
+        Integer workout = intInRange(form.get("weeklyWorkout"), 0, 7);
+        if (workout != null) p.setWeeklyWorkoutCount(workout == 0 ? null : workout.byteValue());
+
+        profiles.save(p);
+    }
+
+    /** 숫자로 바꿔서 min~max 안이면 그 값, 아니면 null */
+    private static Integer intInRange(String s, int min, int max) {
+        try {
+            int n = Integer.parseInt(trim(s));
+            return n >= min && n <= max ? n : null;
+        } catch (NumberFormatException | NullPointerException e) {
+            return null;
+        }
+    }
 
     /**
      * 체성분 (body_composition). form: inputDate, weight, skeletalMuscle, bodyFatMass, bodyFatRate, bmi, bmr
