@@ -4,8 +4,10 @@ import com.smhrd.dto.*;
 import com.smhrd.entity.BodyComposition;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
+import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.MemberGoalRepository;
+import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.stereotype.Service;
 
@@ -28,11 +30,14 @@ public class PageDataService {
     private final MemberRepository members;
     private final BodyCompositionRepository bodies;
     private final MemberGoalRepository goals;
+    private final MemberProfileRepository profiles;
 
-    public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals) {
+    public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals,
+                           MemberProfileRepository profiles) {
         this.members = members;
         this.bodies = bodies;
         this.goals = goals;
+        this.profiles = profiles;
     }
 
     // ---------- 회원 ----------
@@ -80,8 +85,22 @@ public class PageDataService {
         return d;
     }
 
-    /** 생활 패턴 (member_profile) + 못 먹는 음식 (member_preference) */
-    public ProfileDto profile(String memberId) { return null; }
+    /**
+     * 생활 패턴 (member_profile). 저장한 적 없으면 null → 화면은 "정하지 않음".
+     * TODO(백엔드): 못 먹는 음식(member_preference), 운동 환경·지금 하는 루틴은 아직 안 읽음 (DB 칸 미정)
+     */
+    public ProfileDto profile(String memberId) {
+        if (memberId == null) return null;
+        MemberProfile p = profiles.findById(memberId).orElse(null);
+        if (p == null) return null;
+
+        ProfileDto d = new ProfileDto();
+        d.activityLevel = p.getActivityLevel();
+        d.coachingScope = p.getCoachingScope();
+        d.dailyMealCount = p.getDailyMealCount() == null ? null : p.getDailyMealCount().intValue();
+        d.weeklyWorkout = p.getWeeklyWorkoutCount() == null ? 0 : p.getWeeklyWorkoutCount().intValue();   // null = 운동 안 함
+        return d;
+    }
 
     // ---------- 체성분 ----------
     /** 체성분 기록, 최신순 (body_composition) */
