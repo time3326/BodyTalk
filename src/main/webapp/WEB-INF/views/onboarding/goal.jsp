@@ -29,9 +29,14 @@
       </div>
       <div class="fgrid mt16">
         <div class="f"><label class="label" for="tw">목표 체중</label><div class="field"><input id="tw" name="targetWeight" inputmode="decimal" class="num" required value="${goal.targetWeight}"><span class="unit">kg</span></div></div>
-        <div class="f"><label class="label" for="per">기간</label><div class="field"><select id="per" name="weeks">
-          <c:forEach var="w" begin="4" end="16" step="4"><option value="${w}" ${goal != null and goal.totalWeeks() == w ? 'selected' : ''}>${w}주</option></c:forEach>
-        </select></div></div>
+        <%-- 기간: − / + 로 1~20주. 값은 hidden weeks로 보냄 (app.js 공통 스테퍼가 data-min/max/unit을 읽음) --%>
+        <c:set var="wk" value="${goal != null and goal.totalWeeks() >= 1 ? (goal.totalWeeks() > 20 ? 20 : goal.totalWeeks()) : 4}"/>
+        <div class="f"><span class="label">기간</span>
+          <input type="hidden" name="weeks" value="${wk}">
+          <div class="stepper wide" data-name="weeks" data-min="1" data-max="20" data-unit="주">
+            <button type="button" data-d="-" aria-label="1주 줄이기" ${wk <= 1 ? 'disabled' : ''}>−</button><span class="num">${wk}주</span><button type="button" data-d="+" aria-label="1주 늘리기" ${wk >= 20 ? 'disabled' : ''}>+</button>
+          </div>
+        </div>
       </div>
       <c:if test="${goal != null and goal.currentWeight != null}"><p class="hint green mt8 num">현재 ${goal.currentWeight}kg 기준이에요.</p></c:if>
       <button class="btn dark full" type="submit">${edit ? '저장하기' : '다음'}</button>

@@ -412,3 +412,15 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
   .scope .pick b{font-size:14px}
   .scope .pick span{font-size:11px}
 }
+/* ---- 11/11 회원가입 생년월일 8자리 칸 + 달력 아이콘 ---- */
+.birth .field{padding-right:6px}
+.birth .cal{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:6px;color:var(--ink-3);cursor:pointer}
+.birth .cal:hover{background:var(--bg-2);color:var(--ink)}
+.birth .cal input[type=date]{position:absolute;inset:0;opacity:0;pointer-events:none;width:100%;height:100%}
+.birth .check-msg{display:block;margin-top:4px}
+/* ---- 11/11 목표 기간 스테퍼 (넓은 형태) ---- */
+.stepper.wide{display:flex;width:100%;height:46px;justify-content:space-between;background:#fff}
+.stepper.wide button{width:46px;height:44px;border-radius:6px;color:var(--ink)}
+.stepper.wide button:hover{background:var(--bg-2)}
+.stepper.wide button:disabled{color:var(--ink-4);cursor:default;background:#fff}
+.stepper.wide span{flex:1;font-size:15px}

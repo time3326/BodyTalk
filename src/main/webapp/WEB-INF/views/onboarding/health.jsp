@@ -18,10 +18,10 @@
 
       <%-- 1단계: 약 종류 --%>
       <div class="stack" id="step1" style="gap:10px">
-        <div class="spread"><a class="back" style="margin-top:0" href="${ctx}${edit ? '/settings' : '/signup'}">‹ 이전</a><span class="small muted">선택 입력</span></div>
+        <div class="spread"><a class="back" style="margin-top:0" href="${ctx}${edit ? '/settings' : '/signup'}">‹ 이전</a></div>
         <h1>지금 복용 중인 약이 있나요?</h1>
         <c:if test="${not empty error}"><p class="hint amber">${fn:escapeXml(error)}</p></c:if>
-        <p class="lead">답에 따라 AI 코치가 추천하는 식단과 운동이 달라져요. 건너뛰면 "약 없음"으로 시작하고, 나중에 내 정보에서 바꿀 수 있어요.</p>
+        <p class="lead">답에 따라 AI 코치가 추천하는 식단과 운동이 달라져요. 나중에 내 정보에서 바꿀 수 있어요.</p>
 
         <div class="stack" data-single="rx" onclick="const b=event.target.closest('.pick');if(b){document.getElementById('rxv').value=b.dataset.v;healthStep.sync()}">
           <button type="button" class="pick ${rx == 'NONE' ? 'on' : ''}" data-show="none" data-v="NONE"><span class="radio"></span><b>복용 중인 약이 없어요</b><span>체성분과 식단에 맞춘 일반 맞춤 추천을 받아요</span></button>
@@ -29,16 +29,16 @@
           <button type="button" class="pick ${rx == 'OTHER' ? 'on' : ''}" data-show="other" data-v="OTHER"><span class="radio"></span><b>다른 질환으로 진단받고 약을 먹고 있어요</b><span>고혈압·당뇨·갑상선 질환 등. 진통제·소화제처럼 잠깐 먹는 약은 빼 주세요.</span></button>
         </div>
 
-        <p class="hint mt8" data-panel-of="rx" data-panel="obesity" ${rx != 'DIET_DRUG' ? 'hidden' : ''}>약 이름과 지금 사용 상태는 다음 화면에서 물어볼게요.</p>
+        <p class="hint green mt8" data-panel-of="rx" data-panel="obesity" ${rx != 'DIET_DRUG' ? 'hidden' : ''}>약 이름과 지금 사용 상태는 다음 화면에서 물어볼게요.</p>
         <p class="hint green mt8" data-panel-of="rx" data-panel="none" ${rx != 'NONE' ? 'hidden' : ''}>입력한 체성분과 식단에 맞춰 일반적인 맞춤 식단·운동을 추천해요.</p>
         <div class="stack mt8" data-panel-of="rx" data-panel="other" ${rx != 'OTHER' ? 'hidden' : ''}>
           <p class="hint amber"><b>반드시 담당 의사와 상의한 뒤 진행하세요.</b> 기본 식단·운동 추천은 제공하지만, 이 안내가 화면과 코치 답변에 항상 함께 보여요.</p>
         </div>
 
-        <label class="check mt16" id="consentRow1" ${rx == 'DIET_DRUG' ? 'hidden' : ''}><input type="checkbox" id="consent1" name="sensitiveConsent" ${me != null and me.sensitiveConsent ? 'checked' : ''}><span><b>민감정보(건강 정보) 수집·이용 동의</b> · 약 정보를 입력하면 필수<br><span class="small muted">약 정보는 코칭 안내에만 쓰고, 동의를 철회하면 바로 삭제돼요.</span></span></label>
+        <label class="check mt16" id="consentRow1" ${rx != 'OTHER' ? 'hidden' : ''}><input type="checkbox" id="consent1" name="sensitiveConsent" ${me != null and me.sensitiveConsent ? 'checked' : ''}><span><b>민감정보(건강 정보) 수집·이용 동의</b> · 약 정보를 입력하면 필수<br><span class="small muted">약 정보는 코칭 안내에만 쓰고, 동의를 철회하면 바로 삭제돼요.</span></span></label>
         <p class="note mt8">바디톡은 약의 처방·용량·중단을 판단하지 않아요.</p>
         <div class="row mt8">
-          <a class="btn" style="height:48px" href="${ctx}${edit ? '/settings' : '/onboarding/goal'}">${edit ? '취소' : '건너뛰기'}</a>
+          <c:if test="${edit}"><a class="btn" style="height:48px" href="${ctx}/settings">취소</a></c:if>
           <button class="btn dark" style="flex:1;height:48px" type="submit" id="next1">${rx == 'DIET_DRUG' ? '다음: 사용 상태' : (edit ? '저장하기' : '다음: 목표 설정')}</button>
         </div>
       </div>
@@ -89,7 +89,8 @@ window.healthStep = (function () {
     window.scrollTo(0, 0);
   }
   function sync() {
-    document.getElementById('consentRow1').hidden = isDiet();
+    // 동의 체크는 "다른 질환 약"일 때만 (약 없음은 필요 없음, 다이어트약은 다음 화면에서 받음)
+    document.getElementById('consentRow1').hidden = rxv.value !== 'OTHER';
     next1.textContent = isDiet() ? '다음: 사용 상태' : (EDIT ? '저장하기' : '다음: 목표 설정');
   }
   f.addEventListener('submit', e => {

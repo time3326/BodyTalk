@@ -95,11 +95,11 @@ public class RecordService {
 
         LocalDate birthDate;
         try {
-            birthDate = LocalDate.parse(trim(form.get("birthDate")));   // input type=date → 2000-01-31 형식
+            birthDate = parseBirthDate(trim(form.get("birthDate")));   // 20051010 (8자리) 또는 2005-10-10
         } catch (DateTimeParseException | NullPointerException e) {
             return "생년월일을 확인해 주세요";
         }
-        if (birthDate.isAfter(LocalDate.now())) return "생년월일을 확인해 주세요";
+        if (birthDate.isAfter(LocalDate.now()) || birthDate.getYear() < 1900) return "생년월일을 확인해 주세요";
 
         BigDecimal height;
         try {
@@ -111,6 +111,7 @@ public class RecordService {
             return "키를 확인해 주세요 (cm)";
         }
 
+        // 의료 판단 안내 확인 + [필수] 이용약관 동의, 둘 다 체크해야 가입
         if (form.get("agreeTerms") == null || form.get("agreeNotice") == null) return "필수 항목에 동의해 주세요";
 
         // 2) 아이디 중복 확인 (가입 화면 "중복 확인" 버튼과 같은 검사). 닉네임은 중복 허용(11/10 팀 결정)
@@ -160,6 +161,15 @@ public class RecordService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** 생년월일 글자 → 날짜. 20051010(8자리)와 2005-10-10 둘 다 받는다. 없는 날짜(20050231)는 예외 */
+    private static LocalDate parseBirthDate(String s) {
+        if (s != null && s.matches("\\d{8}")) {
+            return LocalDate.parse(s, java.time.format.DateTimeFormatter.ofPattern("uuuuMMdd")
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+        }
+        return LocalDate.parse(s);
     }
 
     private static String trim(String s) {
@@ -220,6 +230,7 @@ public class RecordService {
         int weeks;
         try {
             weeks = Integer.parseInt(trim(form.get("weeks")));
+            weeks = Math.max(1, Math.min(20, weeks));   // 화면 스테퍼 범위 1~20주
         } catch (NumberFormatException | NullPointerException e) {
             weeks = 8;
         }

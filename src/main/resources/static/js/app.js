@@ -38,9 +38,16 @@
     // 숫자 증감
     const st = e.target.closest('.stepper button');
     if (st) {
-      const span = st.parentElement.querySelector('span');
-      const n = Math.max(0, Math.min(7, parseInt(span.textContent) + (st.dataset.d === '+' ? 1 : -1)));
-      span.textContent = n + '회';
+      const box = st.parentElement, span = box.querySelector('span');
+      // 범위·단위는 칸마다 data-min/data-max/data-unit (없으면 0~7회: 생활 패턴 운동 횟수)
+      const min = box.dataset.min ? +box.dataset.min : 0, max = box.dataset.max ? +box.dataset.max : 7;
+      const unit = box.dataset.unit || '회';
+      const n = Math.max(min, Math.min(max, parseInt(span.textContent) + (st.dataset.d === '+' ? 1 : -1)));
+      span.textContent = n + unit;
+      if (box.dataset.max) {   // 끝에 닿으면 버튼을 흐리게
+        box.querySelector('[data-d="-"]').disabled = n <= min;
+        box.querySelector('[data-d="+"]').disabled = n >= max;
+      }
     }
   });
 
