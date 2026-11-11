@@ -424,3 +424,13 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .stepper.wide button:hover{background:var(--bg-2)}
 .stepper.wide button:disabled{color:var(--ink-4);cursor:default;background:#fff}
 .stepper.wide span{flex:1;font-size:15px}
+/* ---- 11/11 회원가입 완료 화면 (onboarding/done.jsp) ---- */
+.done-card{align-items:center;text-align:center;gap:6px}
+.done-card .done-ic{width:56px;height:56px;border-radius:50%;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;margin:4px 0 10px}
+.done-card h1{margin:0}
+.done-card .lead{margin:0 0 14px}
+.done-card .sum{list-style:none;width:100%;text-align:left;border-top:1px solid var(--line);margin:4px 0 6px;padding:0}
+.done-card .sum li{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line-2);font-size:14px}
+.done-card .sum li span:first-child{color:var(--ink-3);flex-shrink:0}
+.done-card .sum li span:last-child{text-align:right}
+.done-card .sub-link{font-size:13px;color:var(--ink-3);text-decoration:underline;margin-top:4px}

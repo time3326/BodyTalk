@@ -90,6 +90,15 @@ public class OnboardingController {
             ra.addAttribute("msg", "생활 패턴을 저장했어요");
             return "redirect:/settings";
         }
-        return "redirect:/record/body";
+        return "redirect:/onboarding/done";
+    }
+
+    /** 회원가입 완료 (11/11 추가): 입력한 목표·생활 패턴·복용 약을 보여 주고 홈으로 보냄. me는 GlobalModel이 넣음 */
+    @GetMapping("/done")
+    public String done(HttpSession session, Model model) {
+        String id = loginId(session);
+        model.addAttribute("goal", data.goal(id));
+        model.addAttribute("profile", data.profile(id));
+        return "onboarding/done";
     }
 }

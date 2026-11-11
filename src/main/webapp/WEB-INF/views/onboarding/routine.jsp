@@ -58,7 +58,7 @@
         </div>
       </div>
 
-      <button class="btn dark full" type="submit" style="margin-top:18px">${edit ? '저장하기' : '다음: 첫 체성분 기록하기'}</button>
+      <button class="btn dark full" type="submit" style="margin-top:18px">${edit ? '저장하기' : '가입 완료'}</button>
     </form>
   </main>
 </div>
