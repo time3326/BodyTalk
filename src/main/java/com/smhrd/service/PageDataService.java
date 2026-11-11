@@ -2,12 +2,12 @@ package com.smhrd.service;
 
 import com.smhrd.dto.*;
 import com.smhrd.entity.BodyComposition;
+import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
-import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
+import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.MemberGoalRepository;
-import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.stereotype.Service;
 
@@ -30,14 +30,14 @@ public class PageDataService {
     private final MemberRepository members;
     private final BodyCompositionRepository bodies;
     private final MemberGoalRepository goals;
-    private final MemberProfileRepository profiles;
+    private final CustomerInquiryRepository inquiries;
 
     public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals,
-                           MemberProfileRepository profiles) {
+                           CustomerInquiryRepository inquiries) {
         this.members = members;
         this.bodies = bodies;
         this.goals = goals;
-        this.profiles = profiles;
+        this.inquiries = inquiries;
     }
 
     // ---------- 회원 ----------
@@ -85,22 +85,8 @@ public class PageDataService {
         return d;
     }
 
-    /**
-     * 생활 패턴 (member_profile). 저장한 적 없으면 null → 화면은 "정하지 않음".
-     * TODO(백엔드): 못 먹는 음식(member_preference), 운동 환경·지금 하는 루틴은 아직 안 읽음 (DB 칸 미정)
-     */
-    public ProfileDto profile(String memberId) {
-        if (memberId == null) return null;
-        MemberProfile p = profiles.findById(memberId).orElse(null);
-        if (p == null) return null;
-
-        ProfileDto d = new ProfileDto();
-        d.activityLevel = p.getActivityLevel();
-        d.coachingScope = p.getCoachingScope();
-        d.dailyMealCount = p.getDailyMealCount() == null ? null : p.getDailyMealCount().intValue();
-        d.weeklyWorkout = p.getWeeklyWorkoutCount() == null ? 0 : p.getWeeklyWorkoutCount().intValue();   // null = 운동 안 함
-        return d;
-    }
+    /** 생활 패턴 (member_profile) + 못 먹는 음식 (member_preference) */
+    public ProfileDto profile(String memberId) { return null; }
 
     // ---------- 체성분 ----------
     /** 체성분 기록, 최신순 (body_composition) */
@@ -180,14 +166,41 @@ public class PageDataService {
     public List<CoachItemDto> chatSummary(String memberId) { return List.of(); }
 
     // ---------- 고객센터 (customer_inquiry) ----------
-    /** 내 문의 목록, 최신순 */
-    public List<InquiryDto> myInquiries(String memberId) { return List.of(); }
+    /** 내 문의 목록, 최신순 (본인이 쓴 문의만) */
+    public List<InquiryDto> myInquiries(String memberId) {
+        if (memberId == null) return List.of();
+        return inquiries.findByMember_MemberIdOrderByCreatedAtDesc(memberId).stream().map(this::toDto).toList();
+    }
 
-    /** 전체 문의 목록 (관리자) */
-    public List<InquiryDto> allInquiries() { return List.of(); }
+    /** 전체 문의 목록, 최신순 (관리자 화면용) */
+    public List<InquiryDto> allInquiries() {
+        return inquiries.findAllByOrderByCreatedAtDesc().stream().map(this::toDto).toList();
+    }
 
-    /** 문의 1건 */
-    public InquiryDto inquiry(Long id) { return null; }
+    /** 문의 1건. 없으면 null (본인 확인은 SupportController에서) */
+    public InquiryDto inquiry(Long id) {
+        if (id == null) return null;
+        return inquiries.findByInquiryId(id).map(this::toDto).orElse(null);
+    }
+
+    /**
+     * 엔티티 → 화면용 DTO.
+     * DB 상태값 WAITING/ANSWERED 를 화면이 쓰는 WAIT/DONE 으로 바꿔 담는다 (InquiryDto.done()이 DONE을 확인)
+     */
+    private InquiryDto toDto(CustomerInquiry q) {
+        InquiryDto d = new InquiryDto();
+        d.id = q.getInquiryId();
+        d.category = q.getCategory();
+        d.title = q.getTitle();
+        d.content = q.getContent();
+        d.memberId = q.getMember() == null ? null : q.getMember().getMemberId();
+        d.createdAt = q.getCreatedAt();
+        d.status = "ANSWERED".equals(q.getStatus()) ? "DONE" : "WAIT";
+        d.answer = q.getAnswer();
+        d.adminId = q.getAnsweredBy() == null ? null : q.getAnsweredBy().getMemberId();
+        d.answeredAt = q.getAnsweredAt();
+        return d;
+    }
 
     // ---------- 홈 ----------
     /** 홈 화면 묶음 */

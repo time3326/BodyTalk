@@ -12,7 +12,7 @@
     <c:choose>
     <c:when test="${q != null}">
       <div class="qbox">
-        <div class="spread"><span class="small muted num">${fn:escapeXml(q.category)} · <bt:date value="${q.createdAt}" pattern="M/d"/> 작성</span><span class="st ${q.done() ? 'done' : ''}">${q.done() ? '답변 완료' : '대기'}</span></div>
+        <div class="spread"><span class="small muted num">${fn:escapeXml(q.category)} · <bt:date value="${q.createdAt}" pattern="M/d"/> 작성</span><span class="st ${q.done() ? 'done' : ''}">${q.done() ? '답변 완료' : '답변 대기중'}</span></div>
         <b class="t">${fn:escapeXml(q.title)}</b>
         <span style="white-space:pre-line">${fn:escapeXml(q.content)}</span>
       </div>

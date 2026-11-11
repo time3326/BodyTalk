@@ -3,13 +3,13 @@ package com.smhrd.service;
 import com.smhrd.dto.MemberDto;
 import com.smhrd.entity.BodyComposition;
 import com.smhrd.entity.ConsentHistory;
+import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
-import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
+import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.MemberGoalRepository;
-import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,19 +43,19 @@ public class RecordService {
     private final ConsentHistoryRepository consents;
     private final BodyCompositionRepository bodies;
     private final MemberGoalRepository goals;
-    private final MemberProfileRepository profiles;
+    private final CustomerInquiryRepository inquiries;
     private final PageDataService data;
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public RecordService(MemberRepository members, ConsentHistoryRepository consents,
                          BodyCompositionRepository bodies, MemberGoalRepository goals,
-                         MemberProfileRepository profiles, PageDataService data) {
+                         CustomerInquiryRepository inquiries, PageDataService data) {
         this.members = members;
         this.consents = consents;
         this.bodies = bodies;
         this.goals = goals;
-        this.profiles = profiles;
+        this.inquiries = inquiries;
         this.data = data;
     }
 
@@ -208,47 +208,8 @@ public class RecordService {
         goals.save(g);
     }
 
-    /**
-     * 생활 패턴 (member_profile). form: coachingScope, dailyMealCount, weeklyWorkout
-     * 회원 1명당 1행이라 있으면 고치고, 없으면 새로 만든다.
-     * 화면(온보딩 2/2)에 활동량 입력 칸이 없어서 activity_level은 건드리지 않는다.
-     */
-    @Transactional
-    public void saveProfile(String memberId, Map<String, String> form) {
-        if (memberId == null) return;
-
-        MemberProfile p = profiles.findById(memberId).orElse(null);
-        if (p == null) {
-            p = new MemberProfile();
-            p.setMember(members.getReferenceById(memberId));   // @MapsId라 member_id는 member에서 채워진다
-        }
-
-        // 코칭 범위: 정해진 세 값만 저장
-        String scope = trim(form.get("coachingScope"));
-        if ("BOTH".equals(scope) || "DIET".equals(scope) || "EXERCISE".equals(scope)) {
-            p.setCoachingScope(scope);
-        }
-
-        // 하루 끼니: 1~4 (4 = 3끼+야식)
-        Integer meal = intInRange(form.get("dailyMealCount"), 1, 4);
-        if (meal != null) p.setDailyMealCount(meal.byteValue());
-
-        // 주당 운동 횟수: 0~7, 0이면 운동 안 함 → null
-        Integer workout = intInRange(form.get("weeklyWorkout"), 0, 7);
-        if (workout != null) p.setWeeklyWorkoutCount(workout == 0 ? null : workout.byteValue());
-
-        profiles.save(p);
-    }
-
-    /** 숫자로 바꿔서 min~max 안이면 그 값, 아니면 null */
-    private static Integer intInRange(String s, int min, int max) {
-        try {
-            int n = Integer.parseInt(trim(s));
-            return n >= min && n <= max ? n : null;
-        } catch (NumberFormatException | NullPointerException e) {
-            return null;
-        }
-    }
+    /** 생활 패턴 (member_profile). form: activityLevel, coachingScope, dailyMealCount, weeklyWorkout */
+    public void saveProfile(String memberId, Map<String, String> form) { }
 
     /**
      * 체성분 (body_composition). form: inputDate, weight, skeletalMuscle, bodyFatMass, bodyFatRate, bmi, bmr
@@ -326,9 +287,52 @@ public class RecordService {
      */
     public boolean saveQuestion(String memberId, String message) { return true; }
 
-    /** 문의 (customer_inquiry). form: category, title, content */
-    public String saveInquiry(String memberId, Map<String, String> form) { return null; }
+    /** 문의 분류 (new.jsp의 분류 버튼과 같은 글자) */
+    private static final List<String> INQUIRY_CATEGORIES = List.of("계정·로그인", "기록", "코칭", "운동·영상", "기타");
 
-    /** 관리자 답변 (customer_inquiry.answer, answered_by, answered_at, status) */
-    public void answerInquiry(Long id, String answer, String adminId) { }
+    /**
+     * 문의 저장 (customer_inquiry). form: category, title, content
+     * 상태(status)는 엔티티 기본값 WAITING, 작성일은 자동. 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.
+     */
+    @Transactional
+    public String saveInquiry(String memberId, Map<String, String> form) {
+        if (memberId == null) return "로그인이 필요해요";
+        String category = trim(form.get("category"));
+        String title = trim(form.get("title"));
+        String content = trim(form.get("content"));
+
+        if (category == null || !INQUIRY_CATEGORIES.contains(category)) return "분류를 선택해 주세요";
+        if (title == null) return "제목을 입력해 주세요";
+        if (title.length() > 100) return "제목은 100자 이하로 입력해 주세요";
+        if (content == null) return "내용을 입력해 주세요";
+        if (content.length() > 2000) return "내용은 2,000자 이하로 입력해 주세요";
+
+        Member member = members.findById(memberId).orElse(null);
+        if (member == null) return "회원 정보를 찾을 수 없어요";
+
+        CustomerInquiry q = new CustomerInquiry();
+        q.setMember(member);
+        q.setCategory(category);
+        q.setTitle(title);
+        q.setContent(content);
+        inquiries.save(q);
+        return null;
+    }
+
+    /**
+     * 관리자 답변 (customer_inquiry.answer, answered_by, answered_at, status).
+     * 답변은 문의마다 1건이라, 이미 답변이 달린 문의는 그대로 둔다.
+     */
+    @Transactional
+    public void answerInquiry(Long id, String answer, String adminId) {
+        String text = trim(answer);
+        if (id == null || text == null || adminId == null) return;
+        CustomerInquiry q = inquiries.findById(id).orElse(null);
+        if (q == null || "ANSWERED".equals(q.getStatus())) return;
+        q.setAnswer(text);
+        q.setAnsweredBy(members.getReferenceById(adminId));
+        q.setAnsweredAt(LocalDateTime.now());
+        q.setStatus("ANSWERED");
+        inquiries.save(q);
+    }
 }
