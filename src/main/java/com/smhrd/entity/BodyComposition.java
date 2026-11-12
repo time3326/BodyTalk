@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -61,7 +60,12 @@ public class BodyComposition {
     @Column(name = "input_date", nullable = false)
     private LocalDate inputDate;                 // 입력일
 
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;             // 저장 시각 (지난 날짜 입력 판별, 옛 데이터는 NULL)
+
+    /** 처음 저장할 때 저장 시각을 넣는다. (@CreationTimestamp를 쓰면 Hibernate가 칸을 NOT NULL로 만들어서 기존 행이 있는 표에 칸 추가가 실패함) */
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+    }
 }
