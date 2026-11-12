@@ -63,6 +63,8 @@ public class HomeController {
         model.addAttribute("goal", data.goal(id));
         model.addAttribute("profile", data.profile(id));
         model.addAttribute("inquiries", data.myInquiries(id));
+        List<BodyCompDto> body = data.bodyHistory(id);   // 최신순 → 첫 번째가 최근 측정
+        model.addAttribute("lastBody", body.isEmpty() ? null : body.get(0));
         return "settings";
     }
 

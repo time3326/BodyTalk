@@ -24,9 +24,10 @@
         <div class="chips">
           <c:forEach var="f" items="${profile.avoidFoods}"><button class="chip x" type="button" data-remove=".chip">${fn:escapeXml(f)}</button></c:forEach>
           <button class="chip" type="button" data-toast="음식 추가 창이 열려요">+ 추가</button></div>
-        <p class="label">운동 환경</p>
-        <div class="seg"><c:forEach var="env" items="집,헬스장,야외"><button type="button" class="${profile.environment == env ? 'on' : ''}">${env}</button></c:forEach></div>
-        <div class="spread mt16"><span><span class="small muted">지금 하는 식단·운동 루틴</span><br><span>${profile == null or profile.hasRoutine == null ? '정하지 않음' : (profile.hasRoutine ? '있음 · 보완 추천 받는 중' : '없음 · 기본 추천 받는 중')}</span></span><a class="btn sm" href="${ctx}/coach/start">다시 고르기</a></div>
+        <p class="label">못 하는 운동</p>
+        <div class="chips">
+          <c:forEach var="x" items="${profile.avoidExercises}"><button class="chip x" type="button" data-remove=".chip">${fn:escapeXml(x)}</button></c:forEach>
+          <button class="chip" type="button" data-toast="운동 추가 창이 열려요">+ 추가</button></div>
       </div>
     </div>
     <div>
@@ -41,11 +42,23 @@
             <c:if test="${me.sensitiveConsent}"><button class="link gray" type="button" data-toast="철회하면 약 정보가 삭제되고 일반 코칭으로 바뀌어요">동의 철회</button></c:if></li>
           </c:if>
         </ul>
-        <c:if test="${onMed}"><a class="btn mt8" href="${ctx}/coach/medication">약 복용 중 AI 코칭 받기</a></c:if>
       </div>
       <div class="box">
-        <h2>알림</h2>
-        <p class="note">체성분 측정 후 7일이 지나면 홈 배너로 알려드려요. 푸시 알림은 앱 개발 때 추가할 기능이에요.</p>
+        <div class="spread"><h2>최근 체성분</h2><a class="btn sm" href="${ctx}/record/body">기록하기</a></div>
+        <c:choose>
+          <c:when test="${lastBody != null}">
+          <p class="sub num ${lastBody.expired() ? 'warn' : ''}">측정일 <bt:date value="${lastBody.inputDate}" pattern="yyyy.MM.dd"/> · ${lastBody.daysAgo()}일 전</p>
+          <ul class="list num">
+            <li><span class="grow"><span class="sub">체중</span><span>${lastBody.weight}kg</span></span></li>
+            <li><span class="grow"><span class="sub">골격근량</span><span>${lastBody.skeletalMuscle}kg</span></span></li>
+            <li><span class="grow"><span class="sub">체지방량</span><span>${lastBody.bodyFatMass}kg<c:if test="${lastBody.bodyFatRate != null}"> · 체지방률 ${lastBody.bodyFatRate}%</c:if></span></span></li>
+            <c:if test="${lastBody.bmi != null}"><li><span class="grow"><span class="sub">BMI</span><span>${lastBody.bmi}</span></span></li></c:if>
+            <li><span class="grow"><span class="sub">기초대사량</span><span><fmt:formatNumber value="${lastBody.bmr}" pattern="#,##0"/>kcal</span></span></li>
+          </ul>
+          <c:if test="${lastBody.expired()}"><p class="note mt8">측정한 지 7일이 지났어요. 새로 측정해 보세요.</p></c:if>
+          </c:when>
+          <c:otherwise><p class="first-empty">아직 측정 기록이 없어요.</p></c:otherwise>
+        </c:choose>
       </div>
       <div class="box">
         <div class="spread" style="margin:0"><span><b>이용 플랜</b><br><span class="small muted"><c:choose><c:when test="${me != null and me.plan == 'PAID'}">유료</c:when><c:otherwise>무료<c:if test="${me != null and me.chatLimit != null}"> · AI 코치 하루 ${me.chatLimit}회</c:if></c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/plan">플랜 보기</a></div>
