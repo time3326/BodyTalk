@@ -20,4 +20,8 @@ public interface MealLogRepository extends JpaRepository<MealLog, Long> {
          + "where m.member.memberId in :ids and m.logDate between :from and :to")
     List<Object[]> findDays(@Param("ids") Collection<String> memberIds,
                             @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** 데일리 챌린지: 그날 식단 기록의 끼니 종류 (아침·점심·저녁·간식, 중복 없이) */
+    @Query("select distinct m.mealType from MealLog m where m.member.memberId = :id and m.logDate = :day")
+    List<String> findMealTypes(@Param("id") String memberId, @Param("day") LocalDate day);
 }

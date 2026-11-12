@@ -17,4 +17,11 @@ public interface ExerciseLogRepository extends JpaRepository<ExerciseLog, Long> 
          + "where e.member.memberId in :ids and e.logDate between :from and :to")
     List<Object[]> findDays(@Param("ids") Collection<String> memberIds,
                             @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** 데일리 챌린지: 그날 운동 기록 건수 */
+    long countByMember_MemberIdAndLogDate(String memberId, LocalDate logDate);
+
+    /** 데일리 챌린지: 그날 운동 시간(분) 합. 시간 안 적은 기록은 0으로 셈 */
+    @Query("select coalesce(sum(e.durationMin), 0) from ExerciseLog e where e.member.memberId = :id and e.logDate = :day")
+    Long sumMinutes(@Param("id") String memberId, @Param("day") LocalDate day);
 }

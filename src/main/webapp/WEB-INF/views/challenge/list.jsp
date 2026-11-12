@@ -4,13 +4,39 @@
 <html lang="ko">
 <head><bt:head title="챌린지"/></head>
 <body>
-<%-- 챌린지 목록 · 값: joined(참여 중), open(참여할 수 있는 챌린지), done(완료한 챌린지) --%>
+<%-- 챌린지 목록 · 값: daily(데일리 기록 챌린지, 맨 앞 카드), joined(참여 중), open(참여할 수 있는 챌린지), done(완료한 챌린지) --%>
 <bt:gnb active="challenge"/>
 <main class="wrap page">
-  <div class="phead"><div><h1>챌린지</h1><p class="sub">운영자가 연 챌린지에 참여하세요. 평소처럼 기록만 하면 자동으로 인증돼요.</p></div></div>
+  <div class="phead"><div><h1>챌린지</h1><p class="sub">데일리는 하루 한 번 직접 인증하고, 운영자 챌린지는 평소처럼 기록만 하면 자동으로 인증돼요.</p></div></div>
+
+  <div class="sec-h"><h2>참여 중</h2></div>
+
+  <%-- 데일리 기록 챌린지: 상시, 참여하기 없음 → 참여 중 맨 위에 항상 --%>
+  <div class="daily">
+    <div>
+      <span class="src">매일 · 기간 없음</span><span class="new-flag">NEW</span>
+      <h3><a href="${ctx}/challenge/daily">데일리 기록 챌린지</a></h3>
+      <p>식단·운동·체성분 중 하나만 기록해도 돼요. 하루 한 번 인증하면 오늘의 인증 카드를 받아요.</p>
+    </div>
+    <div class="streak-box">
+      <div class="streak-n"><b class="num">${daily.streak}일</b><span>연속 인증 중</span></div>
+      <div class="wk num">
+        <c:forEach var="w" items="${daily.week}">
+          <div><i class="${w.checked ? (w.today ? 'y now' : 'y') : (w.today ? 'now' : '')}"><c:choose><c:when test="${w.checked}">✓</c:when><c:when test="${w.today}">${w.date.dayOfMonth}</c:when><c:otherwise>&nbsp;</c:otherwise></c:choose></i><c:choose><c:when test="${w.today}">오늘</c:when><c:otherwise><bt:date value="${w.date}" pattern="E"/></c:otherwise></c:choose></div>
+        </c:forEach>
+      </div>
+    </div>
+    <div class="act">
+      <c:choose>
+        <c:when test="${daily.checkedToday}"><a class="btn" href="${ctx}/challenge/daily">오늘 인증 완료 ✓</a></c:when>
+        <c:when test="${daily.canCheck}"><form method="post" action="${ctx}/challenge/daily/check"><button class="btn dark">오늘 인증하기</button></form></c:when>
+        <c:otherwise><a class="btn" href="${ctx}/challenge/daily">오늘 기록하러 가기</a></c:otherwise>
+      </c:choose>
+      <small>${daily.todaySummary}</small>
+    </div>
+  </div>
 
   <c:if test="${not empty joined}">
-  <div class="sec-h"><h2>참여 중</h2></div>
   <div class="stack">
   <c:forEach var="c" items="${joined}">
     <a class="joined" href="${ctx}/challenge/detail?id=${c.id}">
@@ -33,6 +59,7 @@
   </c:if>
 
   <div class="sec-h" style="margin-top:44px"><h2>참여할 수 있는 챌린지 <span class="muted" style="font-weight:400">· 운영자 개설 ${open.size()}개</span></h2></div>
+
   <c:choose>
   <c:when test="${not empty open}">
   <div class="ccards">

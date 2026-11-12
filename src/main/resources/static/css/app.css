@@ -520,9 +520,6 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .inout ul{margin:6px 0 0;padding-left:16px;color:var(--ink-2);line-height:1.8}
 .inout .no{background:var(--bg-2);border-color:var(--bg-2)}
 
-@media (max-width:900px){
-  .ccards{grid-template-columns:1fr}
-  .card-wrap{grid-template-columns:1fr;gap:32px}
 .done-list li .medal.x{background:var(--bg-2);color:var(--ink-4)}
 .acard .chg.only{grid-template-columns:1fr}
 .ccard h3 a:hover{text-decoration:underline}
@@ -542,4 +539,77 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
   .acard{padding:26px 22px 22px}
   .acard h2{font-size:23px}
   .acard .chg b{font-size:20px}
+}
+/* ===== 데일리 기록 챌린지 (11/12) ===== */
+.new-flag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:#E8590C;border-radius:4px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.daily{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:28px;align-items:center;padding:26px 28px;border:1.5px solid var(--green);border-radius:12px;background:#fff;margin-bottom:16px}
+.daily .src{display:inline-flex;font-size:12px;font-weight:600;color:#fff;background:var(--green);padding:3px 8px;border-radius:4px}
+.daily h3{margin:8px 0 4px;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.daily h3 a:hover{text-decoration:underline}
+.daily p{margin:0;font-size:14px;color:var(--ink-2)}
+.daily form{margin:0}
+.daily .act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.daily .act small{font-size:12px;color:var(--ink-3)}
+.streak-box{display:flex;align-items:center;gap:18px}
+.streak-n{display:flex;flex-direction:column;align-items:flex-start}
+.streak-n b{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-0.03em}
+.streak-n span{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.wk{display:flex;gap:6px}
+.wk div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--ink-3)}
+.wk i{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff}
+.wk i.y{background:var(--green);border-color:var(--green)}
+.wk i.now{border:2px solid var(--ink);color:var(--ink)}
+.wk i.y.now{color:#fff}
+.today3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.today3 a{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:4px;background:#fff}
+.today3 a:hover{border-color:var(--ink-4)}
+.today3 a .k{font-size:13px;color:var(--ink-3);display:flex;justify-content:space-between}
+.today3 a .v{font-size:20px;font-weight:700}
+.today3 a .v small{font-size:12px;font-weight:500;color:var(--ink-3);margin-left:2px}
+.today3 a .v.off{color:var(--ink-4)}
+.today3 a .s{font-size:12px;color:var(--ink-3)}
+.today3 a.done-t{border-color:var(--green);background:var(--green-soft)}
+.today3 a.done-t .k b{color:var(--green-d)}
+.big-act{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:20px;padding:18px 20px;border-radius:10px;background:var(--bg-2)}
+.big-act p{margin:0;font-size:14px;color:var(--ink-2)}
+.big-act form{margin:0}
+.big-act .btn{height:46px;padding:0 22px;white-space:nowrap;flex-shrink:0}
+.btn.off{background:var(--line);color:var(--ink-4);border-color:var(--line);cursor:not-allowed}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}
+.month .h{font-size:11px;color:var(--ink-4)}
+.month .d{height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-3)}
+.month .d.y{background:var(--green);color:#fff;font-weight:600}
+.month .d.now{border:2px solid var(--ink);color:var(--ink);font-weight:600}
+.month .d.y.now{color:#fff}
+.month .d.f{color:var(--ink-4)}
+.month .d.e{visibility:hidden}
+.badges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.badges div{border:1px solid var(--line);border-radius:10px;padding:14px 6px;text-align:center;font-size:12px;color:var(--ink-4);display:flex;flex-direction:column;gap:2px}
+.badges div b{font-size:18px;color:var(--ink-4)}
+.badges div.got{border-color:var(--green);background:var(--green-soft);color:var(--green-d)}
+.badges div.got b{color:var(--green-d)}
+.badges div.next{color:var(--ink-3)}
+.badges div.next b{color:var(--ink-2)}
+.streak-card{margin-top:4px}
+.streak-card .rng{font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:8px}
+.streak-card .sc{border-radius:12px;background:var(--green-ink);color:#CDEBDF;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
+.streak-card .sc .t{display:flex;justify-content:space-between;font-size:11px;margin-bottom:14px}
+.streak-card .sc b{color:#fff;font-size:30px;line-height:1.1;letter-spacing:-0.02em}
+.streak-card .sc small{font-size:13px}
+.streak-card .bar{display:flex;gap:5px;margin-top:16px}
+.streak-card .bar i{flex:1;height:6px;border-radius:3px;background:#3FBF94}
+.streak-card .cap{margin:8px 0 0;font-size:12px;color:var(--ink-3)}
+@media (max-width:900px){
+  .daily{grid-template-columns:1fr;gap:18px}
+  .daily .act{align-items:stretch}
+  .daily .act .btn{width:100%;justify-content:center}
+}
+@media (max-width:640px){
+  .daily{padding:22px 20px}
+  .streak-box{gap:12px;justify-content:space-between}
+  .wk{gap:4px}
+  .today3{grid-template-columns:1fr}
+  .big-act{flex-direction:column;align-items:stretch}
+  .big-act .btn{width:100%;justify-content:center}
+  .badges{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

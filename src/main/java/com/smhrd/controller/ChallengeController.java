@@ -5,7 +5,9 @@ import static com.smhrd.controller.SessionKeys.loginId;
 import com.smhrd.dto.ChallengeCardDto;
 import com.smhrd.dto.ChallengeDto;
 import com.smhrd.service.ChallengeService;
+import com.smhrd.service.DailyService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 챌린지: 목록 · 상세 · 참여/그만두기 · 한마디 · 달성 카드
+ * 챌린지: 목록 · 상세 · 참여/그만두기 · 한마디 · 달성 카드 · 데일리 기록 챌린지
  * 화면: views/challenge/*.jsp
  */
 @Controller
@@ -23,8 +25,12 @@ import java.util.Map;
 public class ChallengeController {
 
     private final ChallengeService challenge;
+    private final DailyService daily;
 
-    public ChallengeController(ChallengeService challenge) { this.challenge = challenge; }
+    public ChallengeController(ChallengeService challenge, DailyService daily) {
+        this.challenge = challenge;
+        this.daily = daily;
+    }
 
     /** 챌린지 목록 */
     @GetMapping
@@ -33,6 +39,7 @@ public class ChallengeController {
         model.addAttribute("joined", r.get("joined"));
         model.addAttribute("open", r.get("open"));
         model.addAttribute("done", r.get("done"));
+        model.addAttribute("daily", daily.view(loginId(session)));
         return "challenge/list";
     }
 
@@ -80,5 +87,28 @@ public class ChallengeController {
         if (card == null) return "redirect:/challenge";
         model.addAttribute("card", card);
         return "challenge/card";
+    }
+
+    // ---------- 데일리 기록 챌린지 ----------
+
+    /** 데일리 상세 */
+    @GetMapping("/daily")
+    public String daily(HttpSession session, Model model) {
+        model.addAttribute("d", daily.view(loginId(session)));
+        return "challenge/daily";
+    }
+
+    /** 오늘 인증하기 (TODO 다음 단계: 인증 카드 화면으로 보내기) */
+    @PostMapping("/daily/check")
+    public String dailyCheck(HttpSession session, RedirectAttributes ra) {
+        String error;
+        try {
+            error = daily.check(loginId(session));
+        } catch (DataIntegrityViolationException e) { // 같은 날 두 번 눌림
+            error = "오늘은 이미 인증했어요";
+        }
+        if (error != null) ra.addFlashAttribute("error", error);
+        else ra.addAttribute("msg", "오늘 인증했어요");
+        return "redirect:/challenge/daily";
     }
 }
