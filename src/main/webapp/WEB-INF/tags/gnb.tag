@@ -14,6 +14,7 @@
       <a href="${ctx}/home" class="${active == 'home' ? 'on' : ''}">홈</a>
       <a href="${ctx}/record/body" class="${active == 'record' ? 'on' : ''}">기록</a>
       <a href="${ctx}/coach" class="${active == 'coach' ? 'on' : ''}">AI 코치</a>
+      <a href="${ctx}/challenge" class="${active == 'challenge' ? 'on' : ''}">챌린지</a>
       <a href="${ctx}/report" class="${active == 'report' ? 'on' : ''}">목표 리포트</a>
       <a href="${ctx}/settings" class="${active == 'settings' ? 'on' : ''}">내 정보</a>
       <c:if test="${!isAdmin}"><a href="${ctx}/support" class="${active == 'support' ? 'on' : ''}">고객센터</a></c:if>

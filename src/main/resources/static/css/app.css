@@ -434,3 +434,112 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .done-card .sum li span:first-child{color:var(--ink-3);flex-shrink:0}
 .done-card .sum li span:last-child{text-align:right}
 .done-card .sub-link{font-size:13px;color:var(--ink-3);text-decoration:underline;margin-top:4px}
+
+/* ===== 챌린지 (11/12) ===== */
+/* 목록 */
+.joined{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;padding:24px 28px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.joined h3{margin:4px 0 2px;font-size:19px;font-weight:700;letter-spacing:-0.02em}
+.joined .meta{font-size:13px;color:var(--ink-3)}
+.joined .prog{grid-column:1/-1}
+.prog .row-n{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-3);margin-bottom:8px}
+.prog .row-n b{font-size:22px;color:var(--ink);font-weight:700;letter-spacing:-0.02em}
+.bar{height:8px;background:var(--line-2);border-radius:4px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--green);border-radius:4px}
+.bar .goal{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.ccards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ccard{border:1px solid var(--line);border-radius:10px;padding:22px 22px 20px;display:flex;flex-direction:column;gap:10px;background:#fff;cursor:pointer;transition:border-color .15s}
+.ccard:hover{border-color:var(--ink-4)}
+.ccard .src{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--green-d);background:var(--green-soft);padding:3px 8px;border-radius:4px;align-self:flex-start}
+.ccard .src.bl{color:var(--blue);background:#EAF0FC}
+.ccard .src.am{color:var(--amber);background:var(--amber-soft)}
+.ccard h3{margin:2px 0 0;font-size:18px;font-weight:700;letter-spacing:-0.02em;line-height:1.4}
+.ccard p{margin:0;font-size:14px;color:var(--ink-2)}
+.ccard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:6px 0 0;font-size:13px}
+.ccard dt{color:var(--ink-3)}.ccard dd{margin:0;color:var(--ink)}
+.ccard .end{margin-top:auto;padding-top:14px;border-top:1px solid var(--line-2);display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink-3)}
+.done-list li .medal{width:28px;height:28px;border-radius:50%;background:var(--green-soft);color:var(--green-d);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+
+/* 상세 */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:18px}
+.day{aspect-ratio:1/1;border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--ink-3);background:#fff}
+.day b{font-size:15px;color:var(--ink);font-weight:600}
+.day.y{background:var(--green);border-color:var(--green);color:#CDEBDF}
+.day.y b{color:#fff}
+.day.miss{background:var(--bg-2);border-style:dashed}
+.day.miss b{color:var(--ink-4);text-decoration:line-through}
+.day.now{border:2px solid var(--ink)}
+.day.future{color:var(--ink-4)}.day.future b{color:var(--ink-4);font-weight:500}
+.leg{display:flex;gap:16px;font-size:12px;color:var(--ink-3);margin-top:12px;flex-wrap:wrap}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
+.leg i.y{background:var(--green);border-color:var(--green)}
+.leg i.miss{background:var(--bg-2);border-style:dashed}
+.leg i.now{border:2px solid var(--ink)}
+.rule{display:grid;grid-template-columns:110px 1fr;gap:10px 16px;font-size:14px;margin:0}
+.rule dt{color:var(--ink-3)}.rule dd{margin:0}
+.autolog{list-style:none;margin:0;padding:0;font-size:13px}
+.autolog li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-2);align-items:baseline}
+.autolog li:last-child{border-bottom:0}
+.autolog time{color:var(--ink-4);width:64px;flex-shrink:0}
+.autolog .tick{color:var(--green);font-weight:700}
+
+/* 댓글(선택) */
+.cmt-form{display:flex;gap:8px;margin-top:4px}
+.cmt-form .field{flex:1;min-width:0}
+.cmts{list-style:none;margin:16px 0 0;padding:0}
+.cmts li{padding:14px 0;border-bottom:1px solid var(--line-2);font-size:14px}
+.cmts .who{font-size:12px;color:var(--ink-3);display:flex;gap:8px;margin-bottom:2px}
+.cmts .who b{color:var(--ink);font-weight:600}
+.cmts li.held{color:var(--ink-4);font-size:13px}
+.cmt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+
+/* 달성 카드 */
+.card-wrap{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:48px;align-items:start}
+.acard{aspect-ratio:4/5;background:var(--green-ink);color:#fff;border-radius:16px;padding:34px 32px 28px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.acard::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;border:40px solid rgba(95,211,168,.12)}
+.acard .top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#A9C9BD;position:relative;z-index:1}
+.acard .top .lg{display:flex;align-items:center;gap:7px;color:#fff;font-weight:700;font-size:15px}
+.acard .top .lg span{width:22px;height:22px;border-radius:6px;background:#0B7A5F;display:flex;align-items:center;justify-content:center}
+.acard .badge{margin-top:34px;display:inline-flex;align-self:flex-start;font-size:12px;font-weight:700;color:var(--green-ink);background:#9FE0C8;border-radius:999px;padding:4px 10px}
+.acard h2{margin:12px 0 4px;font-size:27px;line-height:1.35;letter-spacing:-0.03em;font-weight:700}
+.acard .per{font-size:13px;color:#A9C9BD}
+.acard .streak{margin-top:22px;display:grid;grid-template-columns:repeat(14,1fr);gap:4px}
+.acard .streak i{height:18px;border-radius:3px;background:#5FD3A8}
+.acard .streak i.x{background:rgba(255,255,255,.14)}
+.acard .streak-l{font-size:12px;color:#A9C9BD;margin-top:8px}
+.acard .chg{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(255,255,255,.18);padding-top:18px}
+.acard .chg div{display:flex;flex-direction:column;gap:2px}
+.acard .chg div + div{border-left:1px solid rgba(255,255,255,.12);padding-left:16px}
+.acard .chg span{font-size:12px;color:#A9C9BD}
+.acard .chg b{font-size:24px;font-weight:700;letter-spacing:-0.02em}
+.acard .chg b.up{color:#9FE0C8}
+.acard .nick{margin-top:16px;font-size:12px;color:#A9C9BD}
+.side-note h3{margin:0 0 8px;font-size:15px}
+.inout{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px}
+.inout div{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.inout ul{margin:6px 0 0;padding-left:16px;color:var(--ink-2);line-height:1.8}
+.inout .no{background:var(--bg-2);border-color:var(--bg-2)}
+
+@media (max-width:900px){
+  .ccards{grid-template-columns:1fr}
+  .card-wrap{grid-template-columns:1fr;gap:32px}
+.done-list li .medal.x{background:var(--bg-2);color:var(--ink-4)}
+.acard .chg.only{grid-template-columns:1fr}
+.ccard h3 a:hover{text-decoration:underline}
+.ccard form{margin:0}
+@media (max-width:900px){
+  .ccards{grid-template-columns:1fr}
+  .card-wrap{grid-template-columns:1fr;gap:32px}
+  .acard{max-width:440px}
+}
+@media (max-width:640px){
+  .joined{grid-template-columns:1fr;padding:20px}
+  .prog .row-n{flex-direction:column;align-items:flex-start;gap:2px}
+  .days{gap:5px}
+  .day{font-size:10px}.day b{font-size:13px}
+  .rule{grid-template-columns:90px 1fr}
+  .inout{grid-template-columns:1fr}
+  .acard{padding:26px 22px 22px}
+  .acard h2{font-size:23px}
+  .acard .chg b{font-size:20px}
+}
