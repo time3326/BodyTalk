@@ -2,7 +2,9 @@ package com.smhrd.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -58,4 +60,8 @@ public class BodyComposition {
 
     @Column(name = "input_date", nullable = false)
     private LocalDate inputDate;                 // 입력일
+
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;             // 저장 시각 (지난 날짜 입력 판별, 옛 데이터는 NULL)
 }
