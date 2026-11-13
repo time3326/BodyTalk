@@ -14,22 +14,22 @@
   <%-- 데일리 기록 챌린지: 상시, 참여하기 없음 → 참여 중 맨 위에 항상 --%>
   <div class="daily">
     <div>
-      <span class="src">매일 · 기간 없음</span><span class="new-flag">NEW</span>
+      <span class="src">매일 · 30일 한 판</span><span class="new-flag">NEW</span>
       <h3><a href="${ctx}/challenge/daily">데일리 기록 챌린지</a></h3>
-      <p>식단·운동·체성분 중 하나만 기록해도 돼요. 하루 한 번 인증하면 오늘의 인증 카드를 받아요.</p>
+      <p>내 칼로리 범위 안으로 먹은 날이 초록 인증이에요. 7일·14일 배지, 30일 모두 초록이면 스페셜 만두.</p>
     </div>
     <div class="streak-box">
-      <div class="streak-n"><b class="num">${daily.streak}일</b><span>연속 인증 중</span></div>
+      <div class="streak-n"><b class="num">${daily.streak}일</b><span>연속 초록</span></div>
       <div class="wk num">
         <c:forEach var="w" items="${daily.week}">
-          <div><i class="${w.checked ? (w.today ? 'y now' : 'y') : (w.today ? 'now' : '')}"><c:choose><c:when test="${w.checked}">✓</c:when><c:when test="${w.today}">${w.date.dayOfMonth}</c:when><c:otherwise>&nbsp;</c:otherwise></c:choose></i><c:choose><c:when test="${w.today}">오늘</c:when><c:otherwise><bt:date value="${w.date}" pattern="E"/></c:otherwise></c:choose></div>
+          <div><i class="${w.css}"><c:choose><c:when test="${not empty w.mark}">${w.mark}</c:when><c:when test="${w.today}">${w.date.dayOfMonth}</c:when><c:otherwise>&nbsp;</c:otherwise></c:choose></i><c:choose><c:when test="${w.today}">오늘</c:when><c:otherwise><bt:date value="${w.date}" pattern="E"/></c:otherwise></c:choose></div>
         </c:forEach>
       </div>
     </div>
     <div class="act">
       <c:choose>
-        <c:when test="${daily.checkedToday}"><a class="btn" href="${ctx}/challenge/daily">오늘 인증 완료 ✓</a></c:when>
-        <c:when test="${daily.canCheck}"><form method="post" action="${ctx}/challenge/daily/check"><button class="btn dark">오늘 인증하기</button></form></c:when>
+        <c:when test="${daily.checkedToday}"><a class="btn" href="${ctx}/challenge/daily">${daily.todayTone == 'g' ? '오늘 초록 인증 ✓' : '오늘 주황 기록함'}</a></c:when>
+        <c:when test="${daily.canCheck}"><a class="btn dark" href="${ctx}/challenge/daily">오늘 판정 보고 인증하기</a></c:when>
         <c:otherwise><a class="btn" href="${ctx}/challenge/daily">오늘 기록하러 가기</a></c:otherwise>
       </c:choose>
       <small>${daily.todaySummary}</small>

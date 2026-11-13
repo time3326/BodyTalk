@@ -6,10 +6,12 @@ import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
+import com.smhrd.entity.MealLog;
 import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
+import com.smhrd.repository.MealLogRepository;
 import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
@@ -48,13 +50,14 @@ public class RecordService {
     private final CustomerInquiryRepository inquiries;
     private final MemberProfileRepository profiles;
     private final PageDataService data;
+    private final MealLogRepository meals;
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public RecordService(MemberRepository members, ConsentHistoryRepository consents,
                          BodyCompositionRepository bodies, MemberGoalRepository goals,
                          CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
-                         PageDataService data) {
+                         PageDataService data, MealLogRepository meals) {
         this.members = members;
         this.consents = consents;
         this.bodies = bodies;
@@ -62,6 +65,7 @@ public class RecordService {
         this.inquiries = inquiries;
         this.profiles = profiles;
         this.data = data;
+        this.meals = meals;
     }
 
     /**
@@ -358,8 +362,40 @@ public class RecordService {
         return null;
     }
 
-    /** 식단 (meal_log, 음식 1개 = 1줄). form: mealType, foodName_1, foodKcal_1, foodName_2 … */
-    public boolean saveMeal(String memberId, Map<String, String> form) { return true; }
+    /** 식단 (meal_log, 음식 1개 = 1줄). form: mealType(아침·점심·저녁·간식), foodName_1, foodKcal_1, foodName_2 … 저장한 게 있으면 true */
+    @Transactional
+    public boolean saveMeal(String memberId, Map<String, String> form) {
+        String type = switch (form.getOrDefault("mealType", "").trim()) {
+            case "아침" -> "BREAKFAST";
+            case "점심" -> "LUNCH";
+            case "저녁" -> "DINNER";
+            case "간식", "야식" -> "SNACK";
+            default -> mealTypeByTime();          // 끼니를 안 골랐으면 지금 시각으로
+        };
+        Member m = members.getReferenceById(memberId);
+        int saved = 0;
+        for (int i = 1; i <= 30; i++) {
+            String name = form.get("foodName_" + i);
+            if (isBlank(name)) continue;          // 화면에서 지운 음식은 번호가 비어 있을 수 있음
+            MealLog log = new MealLog();
+            log.setMember(m);
+            log.setFoodName(name.trim().length() > 150 ? name.trim().substring(0, 150) : name.trim());
+            log.setMealType(type);
+            log.setCalories(decimal(form.get("foodKcal_" + i))); // 칼로리를 모르면 NULL
+            log.setLogDate(LocalDate.now());
+            log.setInputMethod("PHOTO");
+            meals.save(log);
+            saved++;
+        }
+        return saved > 0;
+    }
+
+    /** 끼니를 안 골랐을 때: 4~10시 아침, 10~15시 점심, 15~21시 저녁, 그 밖 간식 */
+    private static String mealTypeByTime() {
+        int h = LocalDateTime.now().getHour();
+        return h >= 4 && h < 10 ? "BREAKFAST" : h < 15 && h >= 10 ? "LUNCH" : h < 21 && h >= 15 ? "DINNER" : "SNACK";
+    }
+
 
     /** 운동 (exercise_log). 소모 칼로리 = MET × 체중 × 시간. 저장한 개수를 돌려준다 */
     public int saveExercises(String memberId, List<Long> exerciseIds) {

@@ -24,4 +24,10 @@ public interface MealLogRepository extends JpaRepository<MealLog, Long> {
     /** 데일리 챌린지: 그날 식단 기록의 끼니 종류 (아침·점심·저녁·간식, 중복 없이) */
     @Query("select distinct m.mealType from MealLog m where m.member.memberId = :id and m.logDate = :day")
     List<String> findMealTypes(@Param("id") String memberId, @Param("day") LocalDate day);
+
+    /** 데일리 챌린지 판정: 기간 안 식단 [식사일, 끼니 종류, 칼로리, 저장 시각] (칼로리 NULL은 0으로 셈) */
+    @Query("select m.logDate, m.mealType, m.calories, m.createdAt from MealLog m "
+         + "where m.member.memberId = :id and m.logDate between :from and :to")
+    List<Object[]> findKcalRows(@Param("id") String memberId,
+                                @Param("from") LocalDate from, @Param("to") LocalDate to);
 }
