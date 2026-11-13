@@ -9,6 +9,7 @@
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
   <main class="auth">
     <form class="auth-card w" action="${ctx}/signup" method="post">
+      <bt:joinSteps current="1"/>
       <a class="back" style="margin-top:0" href="${ctx}/login">‹ 로그인</a>
       <h1>회원가입</h1>
       <c:if test="${not empty error}"><p class="hint amber">${fn:escapeXml(error)}</p></c:if>

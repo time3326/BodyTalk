@@ -15,6 +15,7 @@
     <form class="auth-card w" id="healthForm" action="${ctx}/onboarding/health" method="post">
       <input type="hidden" name="medicationType" id="rxv" value="${fn:escapeXml(rx)}">
       <input type="hidden" name="mode" value="${edit ? 'edit' : ''}">
+      <c:if test="${!edit}"><bt:joinSteps current="2"/></c:if>
 
       <%-- 1단계: 약 종류 --%>
       <div class="stack" id="step1" style="gap:10px">

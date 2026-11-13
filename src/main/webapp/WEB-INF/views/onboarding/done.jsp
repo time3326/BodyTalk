@@ -10,6 +10,7 @@
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
   <main class="auth">
     <div class="auth-card done-card">
+      <bt:joinSteps current="5"/>
       <div class="done-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h1>회원가입이 완료되었어요</h1>
       <p class="lead"><c:if test="${me != null}">${fn:escapeXml(me.nickname)}님, </c:if>이제 바디톡과 함께 시작해요.</p>

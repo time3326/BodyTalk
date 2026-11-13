@@ -15,8 +15,8 @@
           <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/settings">‹ 내 정보</a></div>
         </c:when>
         <c:otherwise>
-          <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/onboarding/health">‹ 이전</a><span class="small muted num">1 / 2</span></div>
-          <div class="steps"><i class="on"></i><i></i></div>
+          <bt:joinSteps current="3"/>
+          <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/onboarding/health">‹ 이전</a></div>
         </c:otherwise>
       </c:choose>
       <input type="hidden" name="mode" value="${edit ? 'edit' : ''}">
