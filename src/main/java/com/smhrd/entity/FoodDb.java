@@ -46,11 +46,14 @@ public class FoodDb {
     private BigDecimal sodium;                   // 나트륨
 
     @Column(name = "serving_size_g", nullable = false, precision = 7, scale = 1)
-    private BigDecimal servingSizeG;             // 1회 제공량
+    private BigDecimal servingSizeG;             // 영양성분 기준량 (100g/100ml 기준)
 
     @Column(name = "serving_unit", nullable = false, length = 10)
-    @ColumnDefault("'인분'")
-    private String servingUnit = "인분";          // 제공 단위
+    @ColumnDefault("'g'")
+    private String servingUnit = "g";            // 기준량 단위 (g / ml)
+
+    @Column(name = "portion_size", precision = 7, scale = 1)
+    private BigDecimal portionSize;              // 1인분 용량 (기준량 단위와 동일, 예: 150 → 150g)
 
     @Column(name = "food_category", nullable = false, length = 30)
     private String foodCategory;                 // 음식 분류
