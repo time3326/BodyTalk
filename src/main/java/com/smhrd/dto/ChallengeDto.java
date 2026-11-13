@@ -19,13 +19,14 @@ public class ChallengeDto {
     public String verifyType;        // DIET / EXERCISE / BODY
     public String ruleType;          // TOTAL_DAYS / WEEKLY
     public int requiredCount;        // TOTAL_DAYS: 일수, WEEKLY: 주당 횟수
+    public LocalDate recruitStartDate; // 모집 시작일 (없으면 null)
     public LocalDate startDate;
     public LocalDate endDate;
 
     // ---- 계산 값 ----
     public int totalDays;            // 기간 일수 (시작~종료 포함)
     public int totalWeeks;           // 기간 주 수 (7일 단위, 올림)
-    public String phase;             // READY(시작 전) / RUNNING(진행 중) / ENDED(끝남)
+    public String phase;             // BEFORE(모집 전, 목록에 안 보임) / RECRUIT(모집중) / RUNNING(진행중) / ENDED(종료)
     public long participants;        // 참여 인원 (그만둔 사람 제외)
 
     // ---- 내 참여 ----
@@ -67,12 +68,19 @@ public class ChallengeDto {
         public String content;
         public String ago;           // "10분 전"
         public int dayCount;         // 작성자의 인증 일수 ("7일째")
-        public boolean hidden;
         public boolean mine;
     }
 
     // ---- 화면 글자 ----
     public boolean isJoined() { return "JOINED".equals(myStatus); }
+    /** 참여(신청)한 상태인지: 참여 중·달성·미달성 (그만둔 건 아님) */
+    public boolean isMine() { return myStatus != null && !"QUIT".equals(myStatus); }
+    public boolean isRecruit() { return "RECRUIT".equals(phase); }
+    /** 참여하기 버튼을 보여 줄지: 모집중 + 아직 신청 안 함 */
+    public boolean isCanJoin() { return isRecruit() && !isMine(); }
+
+    /** 모집 마감일 = 시작 전날 */
+    public LocalDate getRecruitEndDate() { return startDate == null ? null : startDate.minusDays(1); }
     public boolean isWeekly() { return "WEEKLY".equals(ruleType); }
 
     public String getVerifyLabel() {
@@ -114,11 +122,45 @@ public class ChallengeDto {
     /** 달성까지 남은 것: "5일" (TOTAL_DAYS만) */
     public int getRemainDays() { return Math.max(0, requiredCount - verifiedDays); }
 
-    /** 상태 배지: "D-6 · 진행 중" / "11월 17일 시작" / "종료" */
+    /** 상태 배지: "모집중 · 마감 D-3" / "모집중 · 시작 D-4"(신청함) / "진행중 · D-3" / "종료 · 달성" */
     public String getBadge() {
         LocalDate today = LocalDate.now();
-        if ("READY".equals(phase)) return "D-" + (startDate.toEpochDay() - today.toEpochDay()) + " · 시작 전";
-        if ("RUNNING".equals(phase)) return "D-" + (endDate.toEpochDay() - today.toEpochDay()) + " · 진행 중";
+        if ("BEFORE".equals(phase)) return "모집 전";
+        if (isRecruit()) {
+            if (isMine()) return "모집중 · 시작 D-" + (startDate.toEpochDay() - today.toEpochDay());
+            long d = getRecruitEndDate().toEpochDay() - today.toEpochDay();
+            return "모집중 · " + (d == 0 ? "오늘 마감" : "마감 D-" + d);
+        }
+        if ("RUNNING".equals(phase)) return "진행중 · D-" + (endDate.toEpochDay() - today.toEpochDay());
+        if ("ACHIEVED".equals(myStatus)) return "종료 · 달성";
+        if ("FAILED".equals(myStatus)) return "종료 · 미달성";
         return "종료";
     }
+
+    /** 배지 색: 모집중 파랑(recruit) / 진행중·달성 초록(done) / 그 밖 회색 */
+    public String getBadgeCss() {
+        if (isRecruit()) return "recruit";
+        if ("RUNNING".equals(phase) || "ACHIEVED".equals(myStatus)) return "done";
+        return "";
+    }
+
+    /** 짧은 상태 글자 (목록 카드 아래): 모집중 / 진행중 / 종료 */
+    public String getPhaseLabel() {
+        return switch (phase == null ? "" : phase) {
+            case "RECRUIT" -> "모집중";
+            case "RUNNING" -> "진행중";
+            case "BEFORE" -> "모집 전";
+            default -> "종료";
+        };
+    }
+
+    /** 모집 마감까지 남은 날 (모집중일 때) */
+    public long getRecruitDaysLeft() {
+        return startDate == null ? 0 : Math.max(0, getRecruitEndDate().toEpochDay() - LocalDate.now().toEpochDay());
+    }
+
+    /** 기간 3칸 CSS: 모집/진행/종료 칸이 지난 칸(done)인지 지금 칸(now)인지 */
+    public String getRecruitCss() { return isRecruit() ? "now" : "BEFORE".equals(phase) ? "" : "done"; }
+    public String getRunCss() { return "RUNNING".equals(phase) ? "now" : "ENDED".equals(phase) ? "done" : ""; }
+    public String getEndCss() { return "ENDED".equals(phase) ? "now" : ""; }
 }

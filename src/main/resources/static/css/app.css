@@ -635,3 +635,23 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
   .join-steps .n{width:26px;height:26px}
   .join-steps li + li::before{top:12px;right:calc(50% + 16px);width:calc(100% - 32px)}
 }
+
+/* ===== 챌린지 모집 기간 · 한마디 금지어 (11/13) · challenge/list.jsp, detail.jsp ===== */
+.st.recruit{background:#EAF0FC;color:var(--blue)}
+.ccard .end .st{margin-right:6px}
+.period{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.period li{padding:12px 14px;display:flex;flex-direction:column;gap:2px;color:var(--ink-4);font-size:13px}
+.period li + li{border-left:1px solid var(--line)}
+.period li b{font-size:13px;font-weight:700}
+.period li.done{color:var(--ink-3)}
+.period li.now{background:var(--green-soft);color:var(--green-d)}
+.period li.now b::after{content:" · 지금";font-weight:600}
+.bw-head{display:flex;align-items:center;gap:8px}
+.bw-btn{font:inherit;font-size:12px;color:var(--ink-3);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer}
+.bw-btn:hover,.bw-btn.on{color:var(--ink);border-color:var(--ink-3)}
+.bw{display:none;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px;background:var(--bg-2)}
+.bw.on{display:block}
+.bw dl{display:grid;grid-template-columns:72px 1fr;gap:6px 10px;margin:0}
+.bw dt{color:var(--ink-3)}
+.bw dd{margin:0;color:var(--ink-2)}
+.bw p{margin:8px 0 0;font-size:12px;color:var(--ink-4)}

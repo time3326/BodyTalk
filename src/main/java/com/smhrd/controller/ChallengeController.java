@@ -38,6 +38,8 @@ public class ChallengeController {
         Map<String, List<ChallengeDto>> r = challenge.list(loginId(session));
         model.addAttribute("joined", r.get("joined"));
         model.addAttribute("open", r.get("open"));
+        model.addAttribute("recruitCount", r.get("open").stream().filter(ChallengeDto::isRecruit).count());
+        model.addAttribute("runningCount", r.get("open").stream().filter(c -> "RUNNING".equals(c.phase)).count());
         model.addAttribute("done", r.get("done"));
         model.addAttribute("daily", daily.view(loginId(session)));
         return "challenge/list";
@@ -52,17 +54,17 @@ public class ChallengeController {
         return "challenge/detail";
     }
 
-    /** 참여하기 */
+    /** 참여 신청 (모집중일 때만) */
     @PostMapping("/join")
     public String join(@RequestParam Long id, HttpSession session, RedirectAttributes ra) {
         String error = challenge.join(id, loginId(session));
         if (error != null) ra.addFlashAttribute("error", error);
-        else ra.addAttribute("msg", "챌린지에 참여했어요");
+        else ra.addAttribute("msg", "참여 신청이 완료됐어요");
         ra.addAttribute("id", id);
         return "redirect:/challenge/detail";
     }
 
-    /** 그만두기 */
+    /** 그만두기 (모집중이면 '참여 신청 취소') */
     @PostMapping("/quit")
     public String quit(@RequestParam Long id, HttpSession session, RedirectAttributes ra) {
         challenge.quit(id, loginId(session));
@@ -70,12 +72,15 @@ public class ChallengeController {
         return "redirect:/challenge";
     }
 
-    /** 한마디 남기기 */
+    /** 한마디 남기기. 금지어에 걸리면 저장하지 않고, 쓴 글과 걸린 항목을 한마디 칸 아래에 보여 줌 */
     @PostMapping("/comment")
     public String comment(@RequestParam Long id, @RequestParam(required = false) String content,
                           HttpSession session, RedirectAttributes ra) {
-        String error = challenge.comment(id, loginId(session), content);
-        if (error != null) ra.addFlashAttribute("error", error);
+        List<String> errors = challenge.comment(id, loginId(session), content);
+        if (!errors.isEmpty()) {
+            ra.addFlashAttribute("commentErrors", errors);
+            ra.addFlashAttribute("commentText", content);
+        }
         ra.addAttribute("id", id);
         return "redirect:/challenge/detail";
     }

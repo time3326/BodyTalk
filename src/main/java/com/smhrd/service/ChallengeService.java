@@ -23,6 +23,10 @@ import java.util.*;
  *  - 저장 시각(created_at) 날짜가 기록 날짜보다 늦으면 '지난 날짜에 넣은 기록' → 인증 안 됨
  *  - created_at이 비어 있는 옛 기록은 인정
  * 달성 판정은 종료일 다음 날부터, 그 회원이 화면을 열 때 한다 (JOINED → ACHIEVED/FAILED).
+ *
+ * 기간 단계 (phase): 모집 전(BEFORE, 목록에 안 보임) → 모집중(RECRUIT, 이때만 참여 신청) → 진행중(RUNNING) → 종료(ENDED)
+ *  - 모집 기간 = recruit_start_date ~ start_date 전날. recruit_start_date가 비어 있으면 시작 전까지 모집중
+ * 한마디는 저장 전에 BannedWords로 금지어(욕설·연락처·링크·약 이름)를 검사해서, 걸리면 저장하지 않는다.
  */
 @Service
 public class ChallengeService {
@@ -65,11 +69,13 @@ public class ChallengeService {
 
         List<ChallengeDto> joined = new ArrayList<>(), open = new ArrayList<>(), done = new ArrayList<>();
         for (Challenge c : challenges.findByEndDateGreaterThanEqualOrderByStartDateAsc(today)) {
+            if ("BEFORE".equals(phase(c, today))) continue; // 모집 시작 전 챌린지는 목록에 안 보임
             ChallengeMember cm = mineById.get(c.getChallengeId());
             ChallengeDto d = toDto(c, cm, memberId, today);
             if (cm != null && JOINED.equals(cm.getStatus())) joined.add(d);
             open.add(d); // 참여 중인 것도 카드에 '참여 중'으로 같이 보여 줌 (목업과 같음)
         }
+        open.sort(Comparator.comparing((ChallengeDto d) -> !d.isRecruit())); // 모집중 먼저
         mine.stream()
             .filter(cm -> ACHIEVED.equals(cm.getStatus()) || FAILED.equals(cm.getStatus()))
             .sorted(Comparator.comparing((ChallengeMember cm) -> cm.getChallenge().getEndDate()).reversed())
@@ -92,6 +98,7 @@ public class ChallengeService {
         LocalDate today = LocalDate.now();
         ChallengeMember cm = joins.findByChallenge_ChallengeIdAndMember_MemberId(challengeId, memberId).orElse(null);
         if (cm != null) settle(cm, today);
+        if ("BEFORE".equals(phase(c, today)) && cm == null) return null; // 모집 전에는 상세도 열지 않음
         ChallengeDto d = toDto(c, cm, memberId, today);
 
         // 날짜 칸 + 최근 자동 인증
@@ -112,13 +119,12 @@ public class ChallengeService {
         d.avgVerifiedDays = String.format("%.1f", avg);
 
         // 한마디
-        d.commentCount = comments.countByChallenge_ChallengeIdAndHiddenFalse(challengeId);
+        d.commentCount = comments.countByChallenge_ChallengeId(challengeId);
         LocalDateTime now = LocalDateTime.now();
         for (ChallengeComment cc : comments.findTop30ByChallenge_ChallengeIdOrderByCreatedAtDesc(challengeId)) {
             CommentDto x = new CommentDto();
             x.nickname = cc.getMember().getNickname();
             x.content = cc.getContent();
-            x.hidden = Boolean.TRUE.equals(cc.getHidden());
             x.mine = cc.getMember().getMemberId().equals(memberId);
             x.ago = ago(cc.getCreatedAt(), now);
             x.dayCount = all.getOrDefault(cc.getMember().getMemberId(), Set.of()).size();
@@ -129,12 +135,17 @@ public class ChallengeService {
 
     // ================= 참여 · 그만두기 · 한마디 =================
 
-    /** 참여하기. 안 되면 이유(글자), 되면 null */
+    /** 참여 신청 (모집중일 때만). 안 되면 이유(글자), 되면 null */
     @Transactional
     public String join(Long challengeId, String memberId) {
         Challenge c = challenges.findById(challengeId).orElse(null);
         if (c == null) return "없는 챌린지예요";
-        if (c.getEndDate().isBefore(LocalDate.now())) return "이미 끝난 챌린지예요";
+        switch (phase(c, LocalDate.now())) {
+            case "BEFORE" -> { return "아직 모집 전이에요"; }
+            case "RUNNING" -> { return "모집이 끝난 챌린지예요. 이미 시작해서 지금은 참여할 수 없어요"; }
+            case "ENDED" -> { return "이미 끝난 챌린지예요"; }
+            default -> { }
+        }
         ChallengeMember cm = joins.findByChallenge_ChallengeIdAndMember_MemberId(challengeId, memberId).orElse(null);
         if (cm == null) {
             cm = new ChallengeMember();
@@ -145,7 +156,7 @@ public class ChallengeService {
         } else if (!QUIT.equals(cm.getStatus())) {
             return "이미 끝낸 챌린지예요";
         }
-        cm.setStatus(JOINED);   // 그만뒀다가 다시 참여하면 기록은 처음부터가 아니라 기간 전체로 다시 셈
+        cm.setStatus(JOINED);   // 신청을 취소했다가 모집 기간에 다시 신청하는 경우
         cm.setEndedAt(null);
         joins.save(cm);
         return null;
@@ -162,22 +173,26 @@ public class ChallengeService {
         });
     }
 
-    /** 한마디 남기기 (참여한 사람만, 40자). 안 되면 이유, 되면 null */
+    /**
+     * 한마디 남기기 (참여한 사람만, 40자).
+     * 안 되면 화면에 보여 줄 줄 목록, 되면 빈 목록.
+     * 금지어에 걸리면 걸린 항목만 한 줄씩: "약 이름) 마운자로 사용 불가"
+     */
     @Transactional
-    public String comment(Long challengeId, String memberId, String content) {
+    public List<String> comment(Long challengeId, String memberId, String content) {
         String text = content == null ? "" : content.strip();
-        if (text.isEmpty()) return "한마디를 적어 주세요";
-        if (text.length() > 40) return "40자 안으로 적어 주세요";
+        if (text.isEmpty()) return List.of("한마디를 적어 주세요");
+        if (text.length() > 40) return List.of("40자 안으로 적어 주세요");
         ChallengeMember cm = joins.findByChallenge_ChallengeIdAndMember_MemberId(challengeId, memberId).orElse(null);
-        if (cm == null || QUIT.equals(cm.getStatus())) return "참여한 사람만 남길 수 있어요";
+        if (cm == null || QUIT.equals(cm.getStatus())) return List.of("참여한 사람만 남길 수 있어요");
+        List<String> banned = BannedWords.check(text);
+        if (!banned.isEmpty()) return banned;
         ChallengeComment cc = new ChallengeComment();
         cc.setChallenge(cm.getChallenge());
         cc.setMember(cm.getMember());
         cc.setContent(text);
-        // TODO(AI): 저장 전 비방·광고·개인정보 검토 → 걸리면 hidden=true, hiddenReason=ABUSE/AD/PERSONAL_INFO
-        cc.setHidden(false);
         comments.save(cc);
-        return null;
+        return List.of();
     }
 
     // ================= 달성 카드 =================
@@ -228,11 +243,12 @@ public class ChallengeService {
         d.verifyType = c.getVerifyType();
         d.ruleType = c.getRuleType();
         d.requiredCount = c.getRequiredCount();
+        d.recruitStartDate = c.getRecruitStartDate();
         d.startDate = c.getStartDate();
         d.endDate = c.getEndDate();
         d.totalDays = totalDays(c);
         d.totalWeeks = (d.totalDays + 6) / 7;
-        d.phase = today.isBefore(c.getStartDate()) ? "READY" : today.isAfter(c.getEndDate()) ? "ENDED" : "RUNNING";
+        d.phase = phase(c, today);
         d.participants = joins.countByChallenge_ChallengeIdAndStatusNot(c.getChallengeId(), QUIT);
         if (cm != null) {
             d.myStatus = cm.getStatus();
@@ -244,6 +260,14 @@ public class ChallengeService {
             d.thisWeekCount = (int) my.stream().filter(x -> (x.toEpochDay() - c.getStartDate().toEpochDay()) / 7 == week).count();
         }
         return d;
+    }
+
+    /** 기간 단계: BEFORE(모집 전) / RECRUIT(모집중) / RUNNING(진행중) / ENDED(종료) */
+    private static String phase(Challenge c, LocalDate today) {
+        if (today.isAfter(c.getEndDate())) return "ENDED";
+        if (!today.isBefore(c.getStartDate())) return "RUNNING";
+        if (c.getRecruitStartDate() != null && today.isBefore(c.getRecruitStartDate())) return "BEFORE";
+        return "RECRUIT";
     }
 
     /** 종료일이 지났고 아직 JOINED면 달성/실패로 정한다 */

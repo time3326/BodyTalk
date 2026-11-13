@@ -13,6 +13,6 @@ public interface ChallengeCommentRepository extends JpaRepository<ChallengeComme
     @EntityGraph(attributePaths = {"member"})
     List<ChallengeComment> findTop30ByChallenge_ChallengeIdOrderByCreatedAtDesc(Long challengeId);
 
-    /** 보이는 한마디 개수 */
-    long countByChallenge_ChallengeIdAndHiddenFalse(Long challengeId);
+    /** 한마디 개수 */
+    long countByChallenge_ChallengeId(Long challengeId);
 }

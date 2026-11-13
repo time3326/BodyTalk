@@ -2,7 +2,6 @@ package com.smhrd.entity;
 
 import java.time.LocalDateTime;
 
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
@@ -37,14 +36,7 @@ public class ChallengeComment {
     private Member member;                       // 작성 회원
 
     @Column(nullable = false, length = 40)
-    private String content;                      // 내용 (40자)
-
-    @Column(name = "is_hidden", nullable = false, columnDefinition = "TINYINT(1)")
-    @ColumnDefault("0")
-    private Boolean hidden = false;              // AI 검토로 숨김
-
-    @Column(name = "hidden_reason", length = 30)
-    private String hiddenReason;                 // ABUSE/AD/PERSONAL_INFO
+    private String content;                      // 내용 (40자). 금지어가 있으면 저장 전에 막음 (BannedWords)
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

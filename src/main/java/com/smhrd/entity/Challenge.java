@@ -12,7 +12,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-// 운영자가 여는 챌린지. 모집 중/진행 중/종료는 start_date·end_date로 계산 (상태 칸 따로 안 둠)
+// 운영자가 여는 챌린지. 모집 전/모집중/진행중/종료는 recruit_start_date·start_date·end_date로 계산 (상태 칸 따로 안 둠)
+// 모집 기간 = recruit_start_date ~ start_date 전날. 모집중일 때만 참여 신청 가능
 @Entity
 @Getter
 @Setter
@@ -41,8 +42,11 @@ public class Challenge {
     @Column(name = "required_count", nullable = false)
     private Integer requiredCount;               // TOTAL_DAYS면 12(일), WEEKLY면 3(회/주)
 
+    @Column(name = "recruit_start_date")
+    private LocalDate recruitStartDate;          // 모집 시작일 (비어 있으면 시작 전까지 언제든 모집중)
+
     @Column(name = "start_date", nullable = false)
-    private LocalDate startDate;                 // 시작일
+    private LocalDate startDate;                 // 시작일 (진행 시작, 이 전날 모집 마감)
 
     @Column(name = "end_date", nullable = false)
     private LocalDate endDate;                   // 종료일
