@@ -3,6 +3,7 @@ package com.smhrd.controller;
 import static com.smhrd.controller.SessionKeys.loginId;
 
 import com.smhrd.dto.BodyCompDto;
+import com.smhrd.dto.GoalDto;
 import com.smhrd.service.AiServerException;
 import com.smhrd.service.CoachingService;
 import com.smhrd.service.PageDataService;
@@ -97,12 +98,14 @@ public class RecordController {
                            @RequestParam(required = false) String copied,   // 최근 값 불러오기 버튼을 눌렀으면 값이 옴
                            HttpSession session, RedirectAttributes ra) {
         String id = loginId(session);
+        GoalDto goalBefore = data.goal(id);   // 11/16 비만두 단계가 올랐는지 비교하려고 저장 전 단계를 기억
         String error = record.saveBody(id, form, copied != null ? "COPY" : "MANUAL"); // TODO(AI): OCR 결과를 고친 값이면 OCR
         if (error != null) {
             ra.addFlashAttribute("error", error);
             ra.addFlashAttribute("form", form);   // 입력했던 값을 칸에 다시 채움 (body.jsp)
             return "redirect:/record/body";
         }
+        stageUp(id, goalBefore, ra);
         // 추천은 오늘 날짜로 저장했을 때만 만든다 (지난 날짜 기록은 저장만)
         String d = form.get("inputDate");   // saveBody에서 형식 확인을 마친 값
         boolean savedToday = d == null || d.isBlank() || java.time.LocalDate.parse(d.trim()).equals(java.time.LocalDate.now());
@@ -119,6 +122,26 @@ public class RecordController {
             ra.addAttribute("msg", "체성분은 저장했어요. 추천은 만들지 못했어요: " + e.getMessage());
         }
         return "redirect:/home";
+    }
+
+    /**
+     * 11/16 비만두: 체성분 저장 뒤 단계가 올라갔으면 홈에서 축하 팝업을 한 번 띄운다 (flash "stageUp").
+     * 같은 목표 안에서 단계 숫자가 커졌을 때만. 식단 관리(6단계 고정)나 목표가 없으면 띄우지 않는다.
+     */
+    private void stageUp(String id, GoalDto before, RedirectAttributes ra) {
+        if (before == null || before.fixedStage()) return;
+        GoalDto after = data.goal(id);
+        if (after == null || !before.charTrack().equals(after.charTrack())) return;
+        int from = before.charStage(), to = after.charStage();
+        if (to <= from) return;
+        Map<String, Object> up = new java.util.HashMap<>();
+        up.put("track", after.charTrack());
+        up.put("trackName", after.charTrackName());
+        up.put("from", from);
+        up.put("to", to);
+        up.put("say", after.charSay(to));
+        up.put("percent", after.charPercent());
+        ra.addFlashAttribute("stageUp", up);
     }
 
     // ---------- 식단 ----------

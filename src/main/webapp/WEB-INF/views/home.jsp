@@ -129,6 +129,13 @@
     <aside class="side">
       <section class="block" aria-labelledby="goal-h">
         <div class="sec-h"><h2 id="goal-h">목표 진행</h2><a href="${ctx}/report">목표 리포트 ›</a></div>
+        <%-- 11/16 내 비만두 (단계 계산은 GoalDto.charStage) --%>
+        <c:if test="${g != null}">
+        <c:set var="cs" value="${g.charStage()}"/>
+        <div class="ch-me"><img src="${ctx}/img/char/${g.charTrack()}-${cs}.png" alt="${g.charTrackName() += ' ' += cs}단계 비만두">
+          <div><span class="t">내 비만두 · ${g.charTrackName() += ' ' += cs}단계</span><b>${g.charSay(cs)}</b>
+            <p><c:choose><c:when test="${cs < 6}">목표의 ${g.charPercent() != null ? g.charPercent() : 0}%까지 왔어요. ${g.charAt(cs + 1)}%가 되면 ${g.charTrackName() += ' ' += (cs + 1)}단계로 올라가요.</c:when><c:otherwise>${g.fixedStage() ? '지금 몸을 건강하게 지켜요.' : '목표 비만두가 됐어요!'}</c:otherwise></c:choose></p></div></div>
+        </c:if>
         <c:choose>
           <c:when test="${g != null and g.currentWeight != null}">
           <div class="goal-nums num">
@@ -179,5 +186,15 @@
 
   <footer class="disclaimer">바디톡은 생활습관 코칭 서비스이며, 의료적 진단·처방을 대신하지 않아요.</footer>
 </main>
+<%-- 11/16 체성분 저장 후 비만두 단계가 올랐을 때만 (RecordController.stageUp, flash) --%>
+<c:if test="${not empty stageUp}">
+<div class="ch-pop" id="chPop" role="dialog" aria-modal="true" aria-labelledby="chPopH"><div class="card">
+  <span class="lv">${stageUp.trackName += ' ' += stageUp.from}단계 → ${stageUp.to}단계</span>
+  <div class="from"><img class="a" src="${ctx}/img/char/${stageUp.track}-${stageUp.from}.png" alt=""><span>→</span><img class="b" src="${ctx}/img/char/${stageUp.track}-${stageUp.to}.png" alt="${stageUp.trackName += ' ' += stageUp.to}단계 비만두"></div>
+  <h2 id="chPopH">비만두가 ${stageUp.trackName += ' ' += stageUp.to}단계가 됐어요!</h2>
+  <p>${stageUp.say} 체성분을 저장해서 목표의 ${stageUp.percent}%까지 왔어요.</p>
+  <button class="btn dark full" type="button" onclick="document.getElementById('chPop').remove()">좋아요</button>
+</div></div>
+</c:if>
 </body>
-</html>
+</html>
