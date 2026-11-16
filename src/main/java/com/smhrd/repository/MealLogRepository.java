@@ -30,4 +30,7 @@ public interface MealLogRepository extends JpaRepository<MealLog, Long> {
          + "where m.member.memberId = :id and m.logDate between :from and :to")
     List<Object[]> findKcalRows(@Param("id") String memberId,
                                 @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** AI 추천용: 기간 안 식단 기록 (날짜 오름차순) */
+    List<MealLog> findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(String memberId, LocalDate from, LocalDate to);
 }

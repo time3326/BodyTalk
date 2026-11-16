@@ -6,9 +6,13 @@ import com.smhrd.dto.GoalDto;
 import com.smhrd.dto.MemberDto;
 import com.smhrd.dto.ProfileDto;
 import com.smhrd.entity.ExerciseDb;
+import com.smhrd.entity.ExerciseLog;
 import com.smhrd.entity.FoodDb;
+import com.smhrd.entity.MealLog;
 import com.smhrd.repository.ExerciseDbRepository;
+import com.smhrd.repository.ExerciseLogRepository;
 import com.smhrd.repository.FoodDbRepository;
+import com.smhrd.repository.MealLogRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -26,37 +30,47 @@ import java.util.Set;
 
 /**
  * 식단·운동 추천 (스프링 → AI 서버).
- * 스프링이 하는 일: 회원·목표·체성분·목표 칼로리 모으기, DB에서 후보 음식·운동 고르기(약 복용자 금지 음식 제외),
+ * 스프링이 하는 일: 회원·목표·체성분·목표 칼로리·최근 7일 식단/운동 기록 모으기,
+ *                  DB에서 후보 음식·운동 고르기(약 복용자 금지 음식 제외),
  *                  AI 응답이 후보 안에서만 나왔는지 확인하고 이름·칼로리 채우기
  * AI 서버가 하는 일: 후보 중에서 골라 하루 식단·운동 구성 + 이유 설명
+ * 개인정보 최소화: 아이디·닉네임·복용 약 정보는 AI 서버로 보내지 않는다.
  */
 @Service
 public class RecommendService {
 
     // ---- 후보 고르는 기준 (필요하면 숫자만 바꾸면 됨) ----
-    private static final int MAX_FOODS = 40;             // AI에게 보낼 후보 음식 수 (많을수록 느리고 비용이 늘어남)
-    private static final int FOODS_PER_CATEGORY = 5;     // 한 분류에서 최대 몇 개까지
+    private static final int MAX_FOODS = 90;             // AI에게 보낼 후보 음식 수 (많을수록 느리고 비용이 늘어남)
+    private static final int FOODS_PER_CATEGORY = 10;    // 한 분류에서 최대 몇 개까지
     private static final int MIN_FOOD_KCAL = 30;         // 1인분 칼로리가 이 범위 밖이면 후보에서 뺌
     private static final int MAX_FOOD_KCAL = 800;
     /** 식사 추천에서 뺄 음식 분류 (예: 과자, 주류). food_category 값과 똑같이 적기. 분류를 확인한 뒤 채우면 됨 */
     private static final Set<String> EXCLUDE_FOOD_CATEGORIES = Set.of();
 
-    private static final int MAX_EXERCISES = 20;
-    private static final int EXERCISES_PER_CATEGORY = 5;
+    private static final int MAX_EXERCISES = 40;
+    private static final int EXERCISES_PER_CATEGORY = 10;
+
+    /** AI에게 알려 줄 최근 기록 기간(일) */
+    private static final int RECENT_DAYS = 7;
 
     private final PageDataService data;
     private final DailyService daily;
     private final AiServerClient ai;
     private final FoodDbRepository foods;
     private final ExerciseDbRepository exercises;
+    private final MealLogRepository mealLogs;
+    private final ExerciseLogRepository exerciseLogs;
 
     public RecommendService(PageDataService data, DailyService daily, AiServerClient ai,
-                            FoodDbRepository foods, ExerciseDbRepository exercises) {
+                            FoodDbRepository foods, ExerciseDbRepository exercises,
+                            MealLogRepository mealLogs, ExerciseLogRepository exerciseLogs) {
         this.data = data;
         this.daily = daily;
         this.ai = ai;
         this.foods = foods;
         this.exercises = exercises;
+        this.mealLogs = mealLogs;
+        this.exerciseLogs = exerciseLogs;
     }
 
     /**
@@ -81,7 +95,8 @@ public class RecommendService {
         List<ExerciseDb> exerciseList = pickExercises(p);
 
         AiRecommendDto res = ai.recommend(buildRequest(m, data.goal(memberId), bodies.get(0), p, target,
-                foodList, toExerciseMaps(exerciseList)));
+                foodList, toExerciseMaps(exerciseList),
+                recentMeals(memberId), recentExercises(memberId)));
         verifyAndFill(res, foodList, exerciseList, excludeDietDrug);
         return res;
     }
@@ -95,7 +110,9 @@ public class RecommendService {
     /** AI 서버로 보낼 JSON (키 이름은 FastAPI 쪽 RecommendRequest와 같게) */
     private Map<String, Object> buildRequest(MemberDto m, GoalDto g, BodyCompDto b, ProfileDto p, int target,
                                              List<Map<String, Object>> foodList,
-                                             List<Map<String, Object>> exerciseList) {
+                                             List<Map<String, Object>> exerciseList,
+                                             List<Map<String, Object>> recentMeals,
+                                             List<Map<String, Object>> recentExercises) {
         Map<String, Object> req = new LinkedHashMap<>();
 
         // 개인정보 최소화: 아이디·닉네임·복용 약 정보는 AI에게 보내지 않음 (약 복용자 처리는 스프링이 후보에서 끝냄)
@@ -124,6 +141,8 @@ public class RecommendService {
         }
 
         req.put("target_kcal", target);
+        req.put("recent_meals", recentMeals);            // 최근 7일 식단 (없으면 빈 목록)
+        req.put("recent_exercises", recentExercises);    // 최근 7일 운동 (없으면 빈 목록)
         req.put("candidate_foods", foodList);
         req.put("candidate_exercises", exerciseList);
         return req;
@@ -136,6 +155,39 @@ public class RecommendService {
         if (t.contains("다이어트") || t.contains("감량")) return "감량";
         if (t.contains("벌크업") || t.contains("근육")) return "증량";
         return "유지";
+    }
+
+    // ───────────── 최근 7일 기록 요약 (meal_log, exercise_log) ─────────────
+
+    /** 최근 7일 식단: 날짜·끼니·음식 이름·kcal (아이디 등 개인정보 없음) */
+    private List<Map<String, Object>> recentMeals(String memberId) {
+        LocalDate to = LocalDate.now();
+        LocalDate from = to.minusDays(RECENT_DAYS - 1);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (MealLog m : mealLogs.findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(memberId, from, to)) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("date", m.getLogDate().toString());
+            row.put("meal_type", m.getMealType());
+            row.put("name", m.getFoodName());
+            if (m.getCalories() != null) row.put("kcal", m.getCalories().intValue());
+            out.add(row);
+        }
+        return out;
+    }
+
+    /** 최근 7일 운동: 날짜·운동 이름·분 */
+    private List<Map<String, Object>> recentExercises(String memberId) {
+        LocalDate to = LocalDate.now();
+        LocalDate from = to.minusDays(RECENT_DAYS - 1);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (ExerciseLog e : exerciseLogs.findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(memberId, from, to)) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("date", e.getLogDate().toString());
+            row.put("name", e.getExerciseName());
+            if (e.getDurationMin() != null) row.put("minutes", e.getDurationMin().intValue());
+            out.add(row);
+        }
+        return out;
     }
 
     // ───────────── 후보 음식 (food_db) ─────────────

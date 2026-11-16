@@ -6,7 +6,8 @@
 <body>
 <%-- S-05 홈 (main_home_01) · 값: PageDataService.home()
      마지막 측정일 body_composition.input_date, 오늘 기록 meal_log·exercise_log,
-     최근 대화 chatbot_log, 근손실 체크 body_composition.skeletal_muscle 최근 2건 비교 --%>
+     최근 대화 chatbot_log, 근손실 체크 body_composition.skeletal_muscle 최근 2건 비교
+     오늘의 코칭 카드: rec (AiRecommendDto, HomeCoachingAdvice가 넣음. 없으면 null) --%>
 <bt:gnb active="home"/>
 <c:set var="g" value="${h.goal}"/>
 <c:set var="b" value="${h.lastBody}"/>
@@ -57,13 +58,30 @@
       <div class="coach">
         <div class="who" id="coach-h"><i></i>오늘의 코칭</div>
         <c:choose>
-          <c:when test="${h.todayCoaching != null}">
-            <blockquote>${fn:escapeXml(h.todayCoaching.content)}</blockquote>
-            <c:if test="${not empty h.todayCoaching.note}"><p class="why">${fn:escapeXml(h.todayCoaching.note)}</p></c:if>
+          <c:when test="${rec != null}">
+            <blockquote>${fn:escapeXml(rec.summary)}</blockquote>
+            <p class="why num">추천 식단 합계 ${rec.totalKcal} kcal</p>
+            <ul class="list">
+              <c:forEach var="m" items="${rec.meals}">
+  				<li><b>${fn:escapeXml(m.type)}</b> <c:if test="${m.kcal != null}"><span class="num">${m.kcal} kcal</span></c:if><br>
+   			  <c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach>
+  				</li>
+			  </c:forEach>
+              <c:forEach var="e" items="${rec.exercises}">
+                <li><b>${fn:escapeXml(e.exerciseName)}</b> <span class="num">${e.minutes}분</span>
+                  <c:if test="${not empty e.videoUrl}"> · <a class="link" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if></li>
+              </c:forEach>
+            </ul>
           </c:when>
-          <c:otherwise><blockquote style="font-size:18px;color:#CFE3DB">기록이 쌓이면 오늘 할 일을 여기에 알려드려요.</blockquote></c:otherwise>
+          <c:otherwise>
+            <blockquote style="font-size:18px;color:#CFE3DB">오늘의 식단·운동 추천을 받아보세요.</blockquote>
+          </c:otherwise>
         </c:choose>
         <div class="acts">
+          <form action="${ctx}/coaching/recommend" method="post" style="display:inline"
+                onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요…';">
+            <button class="btn on-green" type="submit">${rec == null ? '추천 받기' : '다시 추천 받기'}</button>
+          </form>
           <a class="btn on-green" href="${ctx}/coach">코치와 이야기하기</a>
         </div>
       </div>
