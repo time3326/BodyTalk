@@ -16,7 +16,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "member", uniqueConstraints = @UniqueConstraint(name = "uk_member_nickname", columnNames = "nickname"))
+@Table(name = "member")   // 닉네임 중복 허용 (11/16 팀 결정, uk_member_nickname 제거)
 public class Member {
 
     @Id
