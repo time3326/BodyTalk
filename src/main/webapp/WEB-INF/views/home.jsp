@@ -35,10 +35,10 @@
   </div>
 
   <%-- 측정 7일 경과 --%>
-  <c:if test="${b != null and b.expired()}">
+  <c:if test="${h.remeasureDue()}">
   <div class="notice">
-    <p><b>체성분을 새로 측정할 때가 됐어요.</b>
-      마지막 측정이 <span class="num"><bt:date value="${b.inputDate}" pattern="M/d"/> (${b.daysAgo()}일 전)</span>이라 지금은 그 값으로 코칭하고 있어요. 식단·운동 기록은 그대로 할 수 있어요.</p>
+    <p><b>체성분을 새로 측정해서 업데이트해 주세요.</b>
+      마지막 직접 측정이 <span class="num"><bt:date value="${h.lastReal.inputDate}" pattern="M/d"/> (${h.lastReal.daysAgo()}일 전)</span>이에요. 식단·운동 기록은 그대로 할 수 있어요.</p>
     <a class="btn dark sm" href="${ctx}/record/body">인바디 올리기</a>
     <button class="btn sm" type="button" onclick="this.closest('.notice').remove()">나중에</button>
   </div>
@@ -74,14 +74,17 @@
             </ul>
           </c:when>
           <c:otherwise>
-            <blockquote style="font-size:18px;color:#CFE3DB">오늘의 식단·운동 추천을 받아보세요.</blockquote>
+            <blockquote style="font-size:18px;color:#CFE3DB">${h.bodyToday() ? '오늘의 식단·운동 추천을 받아보세요.' : '오늘 체성분을 입력하면 추천을 만들어 드려요.'}</blockquote>
           </c:otherwise>
         </c:choose>
         <div class="acts">
+          <c:if test="${!h.bodyToday()}"><a class="btn on-green" href="${ctx}/record/body">체성분 입력하고 추천 받기</a></c:if>
+          <c:if test="${h.bodyToday()}">
           <form action="${ctx}/coaching/recommend" method="post" style="display:inline"
                 onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요…';">
             <button class="btn on-green" type="submit">${rec == null ? '추천 받기' : '다시 추천 받기'}</button>
           </form>
+          </c:if>
           <a class="btn on-green" href="${ctx}/coach">코치와 이야기하기</a>
         </div>
       </div>

@@ -41,7 +41,10 @@ public class RecordController {
     /** S-06 체성분 기록 */
     @GetMapping("/body")
     public String body(HttpSession session, Model model) {
-        model.addAttribute("history", data.bodyHistory(loginId(session)));
+        List<BodyCompDto> history = data.bodyHistory(loginId(session));
+        model.addAttribute("history", history);
+        // 7일 알림은 불러오기(COPY)가 아닌 가장 최근 직접 측정 기준
+        model.addAttribute("lastReal", history.stream().filter(b -> !b.copied()).findFirst().orElse(null));
         return "record/body";
     }
 
@@ -90,17 +93,28 @@ public class RecordController {
      * 추천은 10초 정도 걸릴 수 있다.
      */
     @PostMapping("/body/save")
-    public String bodySave(@RequestParam Map<String, String> form, HttpSession session, RedirectAttributes ra) {
+    public String bodySave(@RequestParam Map<String, String> form,
+                           @RequestParam(required = false) String copied,   // 최근 값 불러오기 버튼을 눌렀으면 값이 옴
+                           HttpSession session, RedirectAttributes ra) {
         String id = loginId(session);
-        String error = record.saveBody(id, form, "MANUAL"); // TODO(AI): OCR 결과를 고친 값이면 OCR
+        String error = record.saveBody(id, form, copied != null ? "COPY" : "MANUAL"); // TODO(AI): OCR 결과를 고친 값이면 OCR
         if (error != null) {
             ra.addFlashAttribute("error", error);
             ra.addFlashAttribute("form", form);   // 입력했던 값을 칸에 다시 채움 (body.jsp)
             return "redirect:/record/body";
         }
+        // 추천은 오늘 날짜로 저장했을 때만 만든다 (지난 날짜 기록은 저장만)
+        String d = form.get("inputDate");   // saveBody에서 형식 확인을 마친 값
+        boolean savedToday = d == null || d.isBlank() || java.time.LocalDate.parse(d.trim()).equals(java.time.LocalDate.now());
+        if (!savedToday) {
+            ra.addAttribute("msg", "지난 날짜 체성분을 저장했어요. 오늘의 추천은 오늘 날짜로 저장할 때 만들어져요");
+            return "redirect:/home";
+        }
         try {
             coaching.recommendAndSave(id);
-            ra.addAttribute("msg", "체성분을 저장하고 오늘의 추천을 만들었어요 · 다음 측정은 7일 뒤");
+            ra.addAttribute("msg", copied != null
+                    ? "불러온 값으로 저장하고 오늘의 추천을 만들었어요"
+                    : "체성분을 저장하고 오늘의 추천을 만들었어요 · 다음 측정은 7일 뒤");
         } catch (IllegalStateException | AiServerException e) {
             ra.addAttribute("msg", "체성분은 저장했어요. 추천은 만들지 못했어요: " + e.getMessage());
         }

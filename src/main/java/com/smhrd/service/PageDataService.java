@@ -143,6 +143,7 @@ public class PageDataService {
         d.bodyFatMass = b.getBodyFatMass() == null ? null : b.getBodyFatMass().doubleValue();
         d.bmi = b.getBmi() == null ? null : b.getBmi().doubleValue();
         d.bmr = b.getBasalMetabolicRate();
+        d.inputMethod = b.getInputMethod();
         // 체지방률은 테이블에 칸이 없어서 체지방량 ÷ 체중 × 100 으로 계산 (소수 1자리)
         if (d.weight != null && d.bodyFatMass != null && d.weight > 0) {
             d.bodyFatRate = Math.round(d.bodyFatMass / d.weight * 1000) / 10.0;
@@ -276,6 +277,7 @@ public class PageDataService {
         List<BodyCompDto> body = bodyHistory(memberId);
         h.lastBody = body.isEmpty() ? null : body.get(0);
         h.prevBody = body.size() < 2 ? null : body.get(1);
+        h.lastReal = body.stream().filter(x -> !x.copied()).findFirst().orElse(null);   // 7일 알림 기준
         h.nutrition = nutritionToday(memberId);
         h.mealsToday = mealsToday(memberId).size();
         h.exerciseMinToday = exercisesToday(memberId).stream()

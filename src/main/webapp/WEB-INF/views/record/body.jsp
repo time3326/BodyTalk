@@ -13,15 +13,15 @@
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
   <c:set var="last" value="${empty history ? null : history[0]}"/>
 
-  <%-- 마지막 측정 후 7일이 지나면 알림 띠 --%>
-  <c:if test="${last != null and last.expired()}">
+  <%-- 직접 측정한 지 7일이 지나면 알림 띠 (최근 값 불러오기로 저장한 기록은 세지 않음) --%>
+  <c:if test="${lastReal != null and lastReal.expired()}">
   <div class="notice" role="alert">
-    <p><b>마지막 측정 후 7일이 지났어요.</b>
-      <span class="num"><bt:date value="${last.inputDate}" pattern="M/d (E)"/></span> 측정 이후 새 기록이 없어요. 새로운 측정 결과를 올려 주세요.</p>
+    <p><b>직접 측정한 지 7일이 지났어요.</b>
+      <span class="num"><bt:date value="${lastReal.inputDate}" pattern="M/d (E)"/></span> 이후 새 측정이 없어요. 새로 측정한 결과로 업데이트해 주세요.</p>
   </div>
   </c:if>
   <c:if test="${not empty error}"><p class="hint amber" style="margin-bottom:16px">${fn:escapeXml(error)}</p></c:if>
-  <p class="note">체성분은 7일마다 새로 올려 주세요. 새로 저장하면 그날부터 다시 7일을 세요.</p>
+  <p class="note">체성분은 7일마다 새로 측정해 올려 주세요. 오늘의 추천은 오늘 날짜 체성분을 저장하면 만들어져요. 최근 값 불러오기로 저장해도 되지만, 7일마다 새로 측정한 값으로 업데이트해 주세요.</p>
 
   <div class="grid-main mt24">
     <form class="stack" action="${ctx}/record/body/upload" method="post" enctype="multipart/form-data">
@@ -47,6 +47,7 @@
     <form class="box" id="bodyForm" action="${ctx}/record/body/save" method="post">
       <div class="spread"><h2>체성분 입력</h2><a class="link gray" href="${ctx}/report">지난 기록 보기 ›</a></div>
       <p class="hint green" id="loadedMsg" style="margin-bottom:14px" hidden></p>
+      <input type="hidden" name="copied" id="copied" value="1" disabled>
       <div class="fgrid">
         <div class="f" style="grid-column:1/-1"><label class="lbl" for="d">측정일</label><div class="field"><input id="d" type="date" name="inputDate" value="${not empty form.inputDate ? fn:escapeXml(form.inputDate) : today}" max="${today}"></div></div>
         <div class="f"><label class="lbl" for="w">체중</label><div class="field"><input id="w" class="num" name="weight" inputmode="decimal" value="${fn:escapeXml(form.weight)}" required><span class="unit">kg</span></div></div>
@@ -57,7 +58,7 @@
         <div class="f"><label class="lbl" for="bmr">기초대사량</label><div class="field"><input id="bmr" class="num" name="bmr" inputmode="numeric" value="${fn:escapeXml(form.bmr)}" required><span class="unit">kcal</span></div></div>
       </div>
       <button class="btn dark mt16" id="saveBtn" style="width:100%;height:48px" type="submit">저장하고 오늘의 추천 받기</button>
-      <p class="note mt16">저장하면 마지막 측정일이 바뀌고 7일을 다시 세요. 저장한 값으로 오늘의 식단·운동 추천을 만들어 홈으로 넘어가요. (10~30초 걸려요)</p>
+      <p class="note mt16">직접 새로 측정해 저장했을 때만 7일을 다시 세요. 저장한 값으로 오늘의 식단·운동 추천을 만들어 홈으로 넘어가요. (10~30초 걸려요)</p>
     </form>
   </div>
 </main>
@@ -78,6 +79,7 @@
     $('w').value = d.weight || ''; $('sm').value = d.muscle || ''; $('fm').value = d.fatMass || '';
     $('fr').value = d.fatRate || ''; $('bmr').value = d.bmr || '';
     calcBmi();
+    $('copied').disabled = false;   // 불러오기로 시작한 저장 → 서버에서 COPY로 기록
     var msg = $('loadedMsg');
     msg.textContent = d.date + ' 측정값을 불러왔어요. 바뀐 값만 고쳐서 저장하세요.';
     msg.hidden = false;

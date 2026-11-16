@@ -359,7 +359,9 @@ public class RecordService {
         b.setBodyFatMass(fat.setScale(1, RoundingMode.HALF_UP));
         b.setBasalMetabolicRate(bmr.setScale(0, RoundingMode.HALF_UP).intValue());
         b.setBmi(bmi == null ? null : bmi.setScale(1, RoundingMode.HALF_UP));
-        b.setInputMethod(inputMethod == null ? "MANUAL" : inputMethod);
+        // 같은 날 직접 측정한 기록 위에 '불러오기'로 다시 저장해도 직접 측정 표시는 그대로 둔다
+        boolean keepReal = "COPY".equals(inputMethod) && b.getBodyId() != null && !"COPY".equals(b.getInputMethod());
+        if (!keepReal) b.setInputMethod(inputMethod == null ? "MANUAL" : inputMethod);
         bodies.save(b);
         for (MemberGoal g : goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS")) {
             if (g.getStartWeight() == null) {
