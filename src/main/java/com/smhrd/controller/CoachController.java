@@ -3,6 +3,8 @@ package com.smhrd.controller;
 import static com.smhrd.controller.SessionKeys.loginId;
 
 import com.smhrd.dto.CoachItemDto;
+import com.smhrd.service.AiServerException;
+import com.smhrd.service.CoachingService;
 import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
@@ -24,10 +26,12 @@ public class CoachController {
 
     private final PageDataService data;
     private final RecordService record;
+    private final CoachingService coaching;
 
-    public CoachController(PageDataService data, RecordService record) {
+    public CoachController(PageDataService data, RecordService record, CoachingService coaching) {
         this.data = data;
         this.record = record;
+        this.coaching = coaching;
     }
 
     private static <T> T first(List<T> list) { return list.isEmpty() ? null : list.get(0); }
@@ -98,6 +102,9 @@ public class CoachController {
         model.addAttribute("chats", data.chatToday(id));
         model.addAttribute("plan", data.todayPlan(id));
         model.addAttribute("memory", data.coachMemory(id));
+        // 추천에 반영할 제약(못 먹는 음식·못 하는 운동): 홈의 '다시 추천 받기'와 AI 코치 메뉴 모두 이 화면
+        model.addAttribute("avoidFoods", data.avoidFoods(id));
+        model.addAttribute("avoidExercises", data.avoidExercises(id));
         return "coach/chat";
     }
 
@@ -108,6 +115,38 @@ public class CoachController {
             ra.addAttribute("msg", "오늘 질문을 모두 썼어요. 내일 다시 물어봐 주세요");
         }
         return "medication".equals(mode) ? "redirect:/coach/medication" : "redirect:/coach";
+    }
+
+    // ---------- 다시 추천 받기: 홈 → AI 코치(제약 저장) → 이대로 추천 받기 → 홈 ----------
+
+    /** 못 먹는 음식·못 하는 운동 추가 (type=AVOID_FOOD / AVOID_EXERCISE, 쉼표로 여러 개 가능) */
+    @PostMapping("/preference/add")
+    public String preferenceAdd(@RequestParam String type, @RequestParam String item,
+                                HttpSession session, RedirectAttributes ra) {
+        String error = record.addPreference(loginId(session), type, item);
+        if (error != null) ra.addAttribute("msg", error);
+        return "redirect:/coach";
+    }
+
+    /** 저장한 제약 하나 삭제 */
+    @PostMapping("/preference/remove")
+    public String preferenceRemove(@RequestParam String type, @RequestParam String item,
+                                   HttpSession session, RedirectAttributes ra) {
+        record.removePreference(loginId(session), type, item);
+        return "redirect:/coach";
+    }
+
+    /** '이대로 추천 받기': 저장된 제약을 반영해 추천을 다시 만들어 저장하고 홈으로 (10~30초 걸림) */
+    @PostMapping("/regenerate")
+    public String regenerate(HttpSession session, RedirectAttributes ra) {
+        try {
+            coaching.recommendAndSave(loginId(session));
+            ra.addAttribute("msg", "바뀐 조건으로 오늘의 추천을 다시 만들었어요");
+            return "redirect:/home";
+        } catch (IllegalStateException | AiServerException e) {
+            ra.addAttribute("msg", e.getMessage());
+            return "redirect:/coach";
+        }
     }
 
     /** S-21 약 복용 중 AI 코칭 */

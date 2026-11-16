@@ -9,6 +9,7 @@ import com.smhrd.entity.ExerciseLog;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
 import com.smhrd.entity.MealLog;
+import com.smhrd.entity.MemberPreference;
 import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
@@ -17,6 +18,7 @@ import com.smhrd.repository.ExerciseDbRepository;
 import com.smhrd.repository.ExerciseLogRepository;
 import com.smhrd.repository.MealLogRepository;
 import com.smhrd.repository.MemberGoalRepository;
+import com.smhrd.repository.MemberPreferenceRepository;
 import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -57,6 +59,7 @@ public class RecordService {
     private final MealLogRepository meals;
     private final ExerciseDbRepository exerciseDb;
     private final ExerciseLogRepository exerciseLogs;
+    private final MemberPreferenceRepository prefs;
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -64,7 +67,8 @@ public class RecordService {
                          BodyCompositionRepository bodies, MemberGoalRepository goals,
                          CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
                          PageDataService data, MealLogRepository meals,
-                         ExerciseDbRepository exerciseDb, ExerciseLogRepository exerciseLogs) {
+                         ExerciseDbRepository exerciseDb, ExerciseLogRepository exerciseLogs,
+                         MemberPreferenceRepository prefs) {
         this.members = members;
         this.consents = consents;
         this.bodies = bodies;
@@ -75,6 +79,7 @@ public class RecordService {
         this.meals = meals;
         this.exerciseDb = exerciseDb;
         this.exerciseLogs = exerciseLogs;
+        this.prefs = prefs;
     }
 
     /**
@@ -359,7 +364,9 @@ public class RecordService {
         b.setBodyFatMass(fat.setScale(1, RoundingMode.HALF_UP));
         b.setBasalMetabolicRate(bmr.setScale(0, RoundingMode.HALF_UP).intValue());
         b.setBmi(bmi == null ? null : bmi.setScale(1, RoundingMode.HALF_UP));
-        b.setInputMethod(inputMethod == null ? "MANUAL" : inputMethod);
+        // 같은 날 직접 측정한 기록 위에 '불러오기'로 다시 저장해도 직접 측정 표시는 그대로 둔다
+        boolean keepReal = "COPY".equals(inputMethod) && b.getBodyId() != null && !"COPY".equals(b.getInputMethod());
+        if (!keepReal) b.setInputMethod(inputMethod == null ? "MANUAL" : inputMethod);
         bodies.save(b);
         for (MemberGoal g : goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS")) {
             if (g.getStartWeight() == null) {
@@ -462,6 +469,38 @@ public class RecordService {
      * TODO(AI): FastAPI(LLM+RAG)에 질문을 보내고 답을 저장
      */
     public boolean saveQuestion(String memberId, String message) { return true; }
+
+    /**
+     * 추천에 반영할 제약 저장 (member_preference). type: AVOID_FOOD(못 먹는 음식) / AVOID_EXERCISE(못 하는 운동)
+     * 쉼표로 여러 개를 한 번에 넣을 수 있고, 이미 있는 건 건너뛴다. 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.
+     * AI 코치 대화에서 뽑아낸 값도 이 메서드로 저장하면 된다.
+     */
+    @Transactional
+    public String addPreference(String memberId, String type, String item) {
+        if (memberId == null) return "로그인이 필요해요";
+        if (!"AVOID_FOOD".equals(type) && !"AVOID_EXERCISE".equals(type)) return "구분을 확인해 주세요";
+        if (isBlank(item)) return "내용을 입력해 주세요";
+        for (String raw : item.split("[,，]")) {
+            String name = trim(raw);
+            if (name == null) continue;
+            if (name.length() > 100) return "항목은 100자 이하로 입력해 주세요";
+            if (prefs.existsByMember_MemberIdAndPrefTypeAndItemName(memberId, type, name)) continue;
+            MemberPreference pref = new MemberPreference();
+            pref.setMember(members.getReferenceById(memberId));
+            pref.setPrefType(type);
+            pref.setItemName(name);
+            prefs.save(pref);
+        }
+        return null;
+    }
+
+    /** 저장한 제약 하나 지우기 */
+    @Transactional
+    public void removePreference(String memberId, String type, String item) {
+        String name = trim(item);
+        if (memberId == null || name == null) return;
+        prefs.deleteByMember_MemberIdAndPrefTypeAndItemName(memberId, type, name);
+    }
 
     /** 문의 분류 (new.jsp의 분류 버튼과 같은 글자) */
     private static final List<String> INQUIRY_CATEGORIES = List.of("계정·로그인", "기록", "코칭", "운동·영상", "기타");

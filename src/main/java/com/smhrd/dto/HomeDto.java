@@ -9,6 +9,7 @@ public class HomeDto {
     public GoalDto goal;
     public BodyCompDto lastBody;     // 가장 최근 측정
     public BodyCompDto prevBody;     // 그 직전 측정 (근손실 비교)
+    public BodyCompDto lastReal;     // 불러오기(COPY)가 아닌 가장 최근 직접 측정 (7일 알림 기준)
     public NutritionDto nutrition;   // 오늘 식단 합계
     public int mealsToday;
     public int exerciseMinToday;
@@ -18,6 +19,11 @@ public class HomeDto {
     public List<CoachItemDto> todayPlan = new ArrayList<>();
 
     public boolean firstUse() { return lastBody == null && mealsToday == 0 && exerciseMinToday == 0; }
+
+    /** 오늘 날짜 체성분이 있는지 (홈 추천 조건) */
+    public boolean bodyToday() { return lastBody != null && lastBody.measuredToday(); }
+    /** 직접 측정한 지 7일이 지나 새로 측정해야 하는지 */
+    public boolean remeasureDue() { return lastReal != null && lastReal.expired(); }
 
     public Double muscleDiff() {
         if (lastBody == null || prevBody == null || lastBody.skeletalMuscle == null || prevBody.skeletalMuscle == null) return null;
@@ -32,6 +38,7 @@ public class HomeDto {
     public GoalDto getGoal() { return goal; }
     public BodyCompDto getLastBody() { return lastBody; }
     public BodyCompDto getPrevBody() { return prevBody; }
+    public BodyCompDto getLastReal() { return lastReal; }
     public NutritionDto getNutrition() { return nutrition; }
     public int getMealsToday() { return mealsToday; }
     public int getExerciseMinToday() { return exerciseMinToday; }

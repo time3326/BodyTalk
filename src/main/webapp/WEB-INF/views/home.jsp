@@ -35,10 +35,10 @@
   </div>
 
   <%-- 측정 7일 경과 --%>
-  <c:if test="${b != null and b.expired()}">
+  <c:if test="${h.remeasureDue()}">
   <div class="notice">
-    <p><b>체성분을 새로 측정할 때가 됐어요.</b>
-      마지막 측정이 <span class="num"><bt:date value="${b.inputDate}" pattern="M/d"/> (${b.daysAgo()}일 전)</span>이라 지금은 그 값으로 코칭하고 있어요. 식단·운동 기록은 그대로 할 수 있어요.</p>
+    <p><b>체성분을 새로 측정해서 업데이트해 주세요.</b>
+      마지막 직접 측정이 <span class="num"><bt:date value="${h.lastReal.inputDate}" pattern="M/d"/> (${h.lastReal.daysAgo()}일 전)</span>이에요. 식단·운동 기록은 그대로 할 수 있어요.</p>
     <a class="btn dark sm" href="${ctx}/record/body">인바디 올리기</a>
     <button class="btn sm" type="button" onclick="this.closest('.notice').remove()">나중에</button>
   </div>
@@ -58,9 +58,9 @@
       <div class="coach">
         <div class="who" id="coach-h"><i></i>오늘의 코칭</div>
         <c:choose>
-          <c:when test="${rec != null}">
+          <c:when test="${rec != null and h.bodyToday()}">
             <blockquote>${fn:escapeXml(rec.summary)}</blockquote>
-            <p class="why num">추천 식단 합계 ${rec.totalKcal} kcal</p>
+            <p class="why num">하루 총 권장 섭취량 <fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal · 하루 운동 ${rec.exerciseMinutes}분 (${rec.exercises.size()}가지)</p>
             <ul class="list">
               <c:forEach var="m" items="${rec.meals}">
   				<li><b>${fn:escapeXml(m.type)}</b> <c:if test="${m.kcal != null}"><span class="num">${m.kcal} kcal</span></c:if><br>
@@ -74,15 +74,19 @@
             </ul>
           </c:when>
           <c:otherwise>
-            <blockquote style="font-size:18px;color:#CFE3DB">오늘의 식단·운동 추천을 받아보세요.</blockquote>
+            <blockquote style="font-size:18px;color:#CFE3DB">${h.bodyToday() ? '오늘의 식단·운동 추천을 받아보세요.' : '오늘 체성분을 입력하면 추천을 만들어 드려요.'}</blockquote>
           </c:otherwise>
         </c:choose>
         <div class="acts">
+          <%-- 오늘 체성분 없음 → 입력 / 있고 추천 없음 → 바로 추천 / 있고 추천 있음 → AI 코치에서 조건 정하고 다시 추천 --%>
+          <c:if test="${!h.bodyToday()}"><a class="btn on-green" href="${ctx}/record/body">체성분 입력하기</a></c:if>
+          <c:if test="${h.bodyToday() and rec == null}">
           <form action="${ctx}/coaching/recommend" method="post" style="display:inline"
                 onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요…';">
-            <button class="btn on-green" type="submit">${rec == null ? '추천 받기' : '다시 추천 받기'}</button>
+            <button class="btn on-green" type="submit">추천 받기</button>
           </form>
-          <a class="btn on-green" href="${ctx}/coach">코치와 이야기하기</a>
+          </c:if>
+          <c:if test="${h.bodyToday() and rec != null}"><a class="btn on-green" href="${ctx}/coach">다시 추천 받기</a></c:if>
         </div>
       </div>
 
