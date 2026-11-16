@@ -93,9 +93,11 @@ public class RecommendService {
 
         ProfileDto p = data.profile(memberId);
         boolean excludeDietDrug = avoidDietDrugFoods(m);
+        List<String> avoidFoods = data.avoidFoods(memberId);           // AI 코치 화면에서 저장한 못 먹는 음식
+        List<String> avoidExercises = data.avoidExercises(memberId);   // 못 하는 운동
 
-        List<Map<String, Object>> foodList = pickFoods(excludeDietDrug, p);
-        List<ExerciseDb> exerciseList = pickExercises(p);
+        List<Map<String, Object>> foodList = pickFoods(excludeDietDrug, avoidFoods);
+        List<ExerciseDb> exerciseList = pickExercises(avoidExercises);
 
         AiRecommendDto res = ai.recommend(buildRequest(m, data.goal(memberId), bodies.get(0), p, target,
                 foodList, toExerciseMaps(exerciseList),
@@ -199,10 +201,9 @@ public class RecommendService {
      * 후보 음식 고르기. 약 복용자면 금지 음식(avoid_for_diet_drug=1)을 DB에서부터 뺀다.
      * 매번 섞어서 고르고, 분류별로 개수를 제한해 한 분류로 쏠리지 않게 한다.
      */
-    private List<Map<String, Object>> pickFoods(boolean excludeDietDrug, ProfileDto p) {
+    private List<Map<String, Object>> pickFoods(boolean excludeDietDrug, List<String> avoid) {
         List<FoodDb> all = new ArrayList<>(excludeDietDrug ? foods.findByAvoidForDietDrugFalse() : foods.findAll());
         Collections.shuffle(all);
-        List<String> avoid = p == null ? List.of() : p.avoidFoods;   // 못 먹는 음식 (member_preference)
 
         List<Map<String, Object>> picked = new ArrayList<>();
         Map<String, Integer> perCategory = new HashMap<>();
@@ -258,10 +259,9 @@ public class RecommendService {
 
     // ───────────── 후보 운동 (exercise_db) ─────────────
 
-    private List<ExerciseDb> pickExercises(ProfileDto p) {
+    private List<ExerciseDb> pickExercises(List<String> avoid) {
         List<ExerciseDb> all = new ArrayList<>(exercises.findAll());
         Collections.shuffle(all);
-        List<String> avoid = p == null ? List.of() : p.avoidExercises;   // 못 하는 운동 (member_preference)
 
         List<ExerciseDb> picked = new ArrayList<>();
         Map<String, Integer> perCategory = new HashMap<>();

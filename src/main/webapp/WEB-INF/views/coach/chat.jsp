@@ -15,6 +15,7 @@
     <section class="chat" aria-label="코치 대화">
       <div class="msgs">
         <c:if test="${onMed}"><span class="sys">복용 중인 약과 관련된 결정은 꼭 의사와 상의해 주세요</span></c:if>
+        <c:if test="${reroll}"><span class="sys">다시 추천 받기 · 못 먹는 음식이나 못 하는 운동을 알려 주세요. 오른쪽에 저장하면 추천에 반영돼요</span></c:if>
         <bt:chat chats="${chats}"/>
         <div class="chips">
           <button class="chip" type="button" data-ask="메스꺼워요">메스꺼워요</button>
@@ -23,12 +24,54 @@
         </div>
       </div>
       <form class="composer" action="${ctx}/coach/send" method="post">
+        <c:if test="${reroll}"><input type="hidden" name="mode" value="reroll"></c:if>
         <a class="sq" href="${ctx}/record/meal/upload" aria-label="사진 첨부">+</a>
         <div class="field"><input name="message" placeholder="코치에게 물어보기" required></div>
         <button class="sq dark" type="submit" aria-label="보내기">↑</button>
       </form>
     </section>
     <aside>
+      <c:if test="${reroll}">
+      <div class="box">
+        <h2>추천에 반영할 내용</h2>
+        <p class="note">저장한 내용은 이번 추천과 다음 추천에 계속 반영돼요. 쉼표(,)로 여러 개를 한 번에 넣을 수 있어요.</p>
+        <p class="label" style="margin-top:0">못 먹는 음식</p>
+        <div class="chips">
+          <c:forEach var="f" items="${avoidFoods}">
+          <form action="${ctx}/coach/preference/remove" method="post" style="display:inline">
+            <input type="hidden" name="type" value="AVOID_FOOD"><input type="hidden" name="item" value="${fn:escapeXml(f)}">
+            <button class="chip x" type="submit" aria-label="${fn:escapeXml(f)} 삭제">${fn:escapeXml(f)}</button>
+          </form>
+          </c:forEach>
+          <c:if test="${empty avoidFoods}"><span class="small muted">아직 없어요</span></c:if>
+        </div>
+        <form class="row mt8" action="${ctx}/coach/preference/add" method="post">
+          <input type="hidden" name="type" value="AVOID_FOOD">
+          <div class="field" style="flex:1"><input name="item" placeholder="예: 우유, 새우" maxlength="100" required></div>
+          <button class="btn sm" type="submit">추가</button>
+        </form>
+        <p class="label">못 하는 운동</p>
+        <div class="chips">
+          <c:forEach var="x" items="${avoidExercises}">
+          <form action="${ctx}/coach/preference/remove" method="post" style="display:inline">
+            <input type="hidden" name="type" value="AVOID_EXERCISE"><input type="hidden" name="item" value="${fn:escapeXml(x)}">
+            <button class="chip x" type="submit" aria-label="${fn:escapeXml(x)} 삭제">${fn:escapeXml(x)}</button>
+          </form>
+          </c:forEach>
+          <c:if test="${empty avoidExercises}"><span class="small muted">아직 없어요</span></c:if>
+        </div>
+        <form class="row mt8" action="${ctx}/coach/preference/add" method="post">
+          <input type="hidden" name="type" value="AVOID_EXERCISE">
+          <div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div>
+          <button class="btn sm" type="submit">추가</button>
+        </form>
+        <form action="${ctx}/coach/regenerate" method="post"
+              onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요… (10~30초)';">
+          <button class="btn dark full mt16" type="submit">이대로 추천 받기</button>
+        </form>
+        <p class="note mt8">누르면 바뀐 추천이 홈 화면에 나와요.</p>
+      </div>
+      </c:if>
       <div class="box"><h2>오늘 계획</h2><bt:list items="${plan}" emptyText="오늘 계획이 아직 없어요."/></div>
       <div class="box">
         <div class="spread"><h2>코치가 기억하는 것</h2><a class="link gray" href="${ctx}/settings">내 정보에서 수정</a></div>

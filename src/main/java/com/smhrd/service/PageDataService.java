@@ -8,6 +8,7 @@ import com.smhrd.entity.ExerciseDb;
 import com.smhrd.entity.ExerciseLog;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
+import com.smhrd.entity.MemberPreference;
 import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
@@ -15,6 +16,7 @@ import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.ExerciseDbRepository;
 import com.smhrd.repository.ExerciseLogRepository;
 import com.smhrd.repository.MemberGoalRepository;
+import com.smhrd.repository.MemberPreferenceRepository;
 import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.stereotype.Service;
@@ -43,11 +45,12 @@ public class PageDataService {
     private final ConsentHistoryRepository consents;
     private final ExerciseDbRepository exerciseDb;
     private final ExerciseLogRepository exerciseLogs;
+    private final MemberPreferenceRepository prefs;
 
     public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals,
                            CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
                            ConsentHistoryRepository consents, ExerciseDbRepository exerciseDb,
-                           ExerciseLogRepository exerciseLogs) {
+                           ExerciseLogRepository exerciseLogs, MemberPreferenceRepository prefs) {
         this.members = members;
         this.bodies = bodies;
         this.goals = goals;
@@ -56,6 +59,7 @@ public class PageDataService {
         this.consents = consents;
         this.exerciseDb = exerciseDb;
         this.exerciseLogs = exerciseLogs;
+        this.prefs = prefs;
     }
 
     // ---------- 회원 ----------
@@ -125,7 +129,21 @@ public class PageDataService {
         d.coachingScope = p.getCoachingScope();
         d.dailyMealCount = p.getDailyMealCount() == null ? null : p.getDailyMealCount().intValue();
         d.weeklyWorkout = p.getWeeklyWorkoutCount() == null ? 0 : p.getWeeklyWorkoutCount().intValue();   // null = 운동 안 함
+        d.avoidFoods = avoidFoods(memberId);
+        d.avoidExercises = avoidExercises(memberId);
         return d;
+    }
+
+    /** 못 먹는 음식 (member_preference, AVOID_FOOD). 없으면 빈 목록. 생활 패턴(member_profile)이 없는 회원도 읽을 수 있게 따로 둠 */
+    public List<String> avoidFoods(String memberId) { return prefNames(memberId, "AVOID_FOOD"); }
+
+    /** 못 하는 운동 (member_preference, AVOID_EXERCISE) */
+    public List<String> avoidExercises(String memberId) { return prefNames(memberId, "AVOID_EXERCISE"); }
+
+    private List<String> prefNames(String memberId, String type) {
+        if (memberId == null) return List.of();
+        return prefs.findByMember_MemberIdAndPrefTypeOrderByPrefIdAsc(memberId, type).stream()
+                .map(MemberPreference::getItemName).toList();
     }
 
     // ---------- 체성분 ----------

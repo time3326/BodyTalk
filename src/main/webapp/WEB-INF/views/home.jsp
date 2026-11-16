@@ -58,7 +58,7 @@
       <div class="coach">
         <div class="who" id="coach-h"><i></i>오늘의 코칭</div>
         <c:choose>
-          <c:when test="${rec != null}">
+          <c:when test="${rec != null and h.bodyToday()}">
             <blockquote>${fn:escapeXml(rec.summary)}</blockquote>
             <p class="why num">추천 식단 합계 ${rec.totalKcal} kcal</p>
             <ul class="list">
@@ -78,13 +78,15 @@
           </c:otherwise>
         </c:choose>
         <div class="acts">
-          <c:if test="${!h.bodyToday()}"><a class="btn on-green" href="${ctx}/record/body">체성분 입력하고 추천 받기</a></c:if>
-          <c:if test="${h.bodyToday()}">
+          <%-- 오늘 체성분 없음 → 입력 / 있고 추천 없음 → 바로 추천 / 있고 추천 있음 → AI 코치에서 조건 정하고 다시 추천 --%>
+          <c:if test="${!h.bodyToday()}"><a class="btn on-green" href="${ctx}/record/body">체성분 입력하기</a></c:if>
+          <c:if test="${h.bodyToday() and rec == null}">
           <form action="${ctx}/coaching/recommend" method="post" style="display:inline"
                 onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요…';">
-            <button class="btn on-green" type="submit">${rec == null ? '추천 받기' : '다시 추천 받기'}</button>
+            <button class="btn on-green" type="submit">추천 받기</button>
           </form>
           </c:if>
+          <c:if test="${h.bodyToday() and rec != null}"><a class="btn on-green" href="${ctx}/coach?mode=reroll">다시 추천 받기</a></c:if>
           <a class="btn on-green" href="${ctx}/coach">코치와 이야기하기</a>
         </div>
       </div>
