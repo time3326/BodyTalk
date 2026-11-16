@@ -60,7 +60,7 @@
         <c:choose>
           <c:when test="${rec != null and h.bodyToday()}">
             <blockquote>${fn:escapeXml(rec.summary)}</blockquote>
-            <p class="why num">추천 식단 합계 ${rec.totalKcal} kcal</p>
+            <p class="why num">하루 총 권장 섭취량 <fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal · 하루 운동 ${rec.exerciseMinutes}분 (${rec.exercises.size()}가지)</p>
             <ul class="list">
               <c:forEach var="m" items="${rec.meals}">
   				<li><b>${fn:escapeXml(m.type)}</b> <c:if test="${m.kcal != null}"><span class="num">${m.kcal} kcal</span></c:if><br>
@@ -86,8 +86,7 @@
             <button class="btn on-green" type="submit">추천 받기</button>
           </form>
           </c:if>
-          <c:if test="${h.bodyToday() and rec != null}"><a class="btn on-green" href="${ctx}/coach?mode=reroll">다시 추천 받기</a></c:if>
-          <a class="btn on-green" href="${ctx}/coach">코치와 이야기하기</a>
+          <c:if test="${h.bodyToday() and rec != null}"><a class="btn on-green" href="${ctx}/coach">다시 추천 받기</a></c:if>
         </div>
       </div>
 

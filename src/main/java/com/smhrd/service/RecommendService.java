@@ -50,6 +50,10 @@ public class RecommendService {
     private static final int MAX_EXERCISES = 40;
     private static final int EXERCISES_PER_CATEGORY = 10;
 
+    /** 하루 운동 총 시간(분)과 최소 운동 개수. AI 서버에도 보내고, 어긋나면 스프링에서 맞춘다 */
+    private static final int DAILY_EXERCISE_MINUTES = 60;
+    private static final int MIN_EXERCISES = 3;
+
     /** AI에게 알려 줄 최근 기록 기간(일) */
     private static final int RECENT_DAYS = 7;
 
@@ -103,6 +107,7 @@ public class RecommendService {
                 foodList, toExerciseMaps(exerciseList),
                 recentMeals(memberId), recentExercises(memberId)));
         verifyAndFill(res, foodList, exerciseList, excludeDietDrug);
+        if (!isDietOnly(p)) fitExercises(res, exerciseList);   // 코칭 범위가 '식단만'이면 운동은 건드리지 않음
         return res;
     }
 
@@ -146,6 +151,10 @@ public class RecommendService {
         }
 
         req.put("target_kcal", target);
+        if (!isDietOnly(p)) {
+            req.put("exercise_total_minutes", DAILY_EXERCISE_MINUTES);   // 하루 운동 합계 1시간
+            req.put("min_exercises", MIN_EXERCISES);                     // 3가지 이상
+        }
         req.put("recent_meals", recentMeals);            // 최근 7일 식단 (없으면 빈 목록)
         req.put("recent_exercises", recentExercises);    // 최근 7일 운동 (없으면 빈 목록)
         req.put("candidate_foods", foodList);
@@ -323,6 +332,9 @@ public class RecommendService {
             meal.kcal = sum;
         }
 
+        // 하루 총 권장 섭취량 = 추천한 끼니 칼로리를 다 더한 값 (AI 값 대신 후보 음식 칼로리로 직접 계산)
+        res.totalKcal = res.meals.stream().mapToInt(x -> x.kcal == null ? 0 : x.kcal).sum();
+
         if (excludeDietDrug && !usedFoodIds.isEmpty()) {
             for (FoodDb f : foods.findAllById(usedFoodIds)) {
                 if (f.isAvoidForDietDrug()) {
@@ -339,6 +351,51 @@ public class RecommendService {
             ex.exerciseName = e.getExerciseName();
             ex.videoUrl = e.getVideoUrl();
         }
+    }
+
+    // ───────────── 하루 운동 1시간 · 3가지 이상 맞추기 ─────────────
+
+    private static boolean isDietOnly(ProfileDto p) {
+        return p != null && "DIET".equals(p.coachingScope);
+    }
+
+    /**
+     * 운동 추천을 '3가지 이상, 합계 60분'으로 맞춘다.
+     * 1) 3가지 미만이면 후보(못 하는 운동은 이미 뺀 목록)에서 더한다
+     * 2) 합계가 60분이 아니면 비율대로 5분 단위로 조정하고, 남는 차이는 가장 긴 운동에 얹는다
+     */
+    private void fitExercises(AiRecommendDto res, List<ExerciseDb> candidates) {
+        Set<Long> used = new HashSet<>();
+        for (AiRecommendDto.Exercise ex : res.exercises) used.add(ex.exerciseId);
+        for (ExerciseDb e : candidates) {
+            if (res.exercises.size() >= MIN_EXERCISES) break;
+            if (!used.add(e.getExerciseId().longValue())) continue;
+            AiRecommendDto.Exercise ex = new AiRecommendDto.Exercise();
+            ex.exerciseId = e.getExerciseId().longValue();
+            ex.exerciseName = e.getExerciseName();
+            ex.videoUrl = e.getVideoUrl();
+            ex.minutes = RecordService.defaultMinutes(e);
+            ex.reason = "하루 운동 3가지, 총 1시간을 채우기 위해 더했어요";
+            res.exercises.add(ex);
+        }
+        if (res.exercises.isEmpty()) return;
+
+        int sum = 0;
+        for (AiRecommendDto.Exercise ex : res.exercises) {
+            if (ex.minutes == null || ex.minutes <= 0) ex.minutes = 10;
+            sum += ex.minutes;
+        }
+        if (sum == DAILY_EXERCISE_MINUTES) return;
+
+        int newSum = 0;
+        AiRecommendDto.Exercise longest = null;
+        for (AiRecommendDto.Exercise ex : res.exercises) {
+            int m = (int) Math.round(ex.minutes * (double) DAILY_EXERCISE_MINUTES / sum / 5.0) * 5;
+            ex.minutes = Math.max(5, m);
+            newSum += ex.minutes;
+            if (longest == null || ex.minutes > longest.minutes) longest = ex;
+        }
+        longest.minutes = Math.max(5, longest.minutes + (DAILY_EXERCISE_MINUTES - newSum));
     }
 
     // ───────────── 작은 도구 ─────────────

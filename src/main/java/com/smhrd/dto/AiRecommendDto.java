@@ -1,5 +1,6 @@
 package com.smhrd.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -57,4 +58,10 @@ public class AiRecommendDto {
     public List<Exercise> getExercises() { return exercises; }
     public String getSummary() { return summary; }
     public Integer getTotalKcal() { return totalKcal; }
+
+    /** 추천 운동 시간의 합(분). 홈 화면용이라 저장하는 JSON에는 넣지 않는다 */
+    @JsonIgnore
+    public int getExerciseMinutes() {
+        return exercises.stream().mapToInt(e -> e.minutes == null ? 0 : e.minutes).sum();
+    }
 }

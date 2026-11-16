@@ -97,18 +97,14 @@ public class CoachController {
 
     /** S-12 AI 코치 */
     @GetMapping
-    public String chat(@RequestParam(required = false) String mode, HttpSession session, Model model) {
+    public String chat(HttpSession session, Model model) {
         String id = loginId(session);
         model.addAttribute("chats", data.chatToday(id));
         model.addAttribute("plan", data.todayPlan(id));
         model.addAttribute("memory", data.coachMemory(id));
-        // 홈의 '다시 추천 받기'로 들어온 경우(?mode=reroll): 추천에 반영할 제약 입력 칸과 '이대로 추천 받기' 버튼을 보여 준다
-        boolean reroll = "reroll".equals(mode);
-        model.addAttribute("reroll", reroll);
-        if (reroll) {
-            model.addAttribute("avoidFoods", data.avoidFoods(id));
-            model.addAttribute("avoidExercises", data.avoidExercises(id));
-        }
+        // 추천에 반영할 제약(못 먹는 음식·못 하는 운동): 홈의 '다시 추천 받기'와 AI 코치 메뉴 모두 이 화면
+        model.addAttribute("avoidFoods", data.avoidFoods(id));
+        model.addAttribute("avoidExercises", data.avoidExercises(id));
         return "coach/chat";
     }
 
@@ -117,10 +113,6 @@ public class CoachController {
                        HttpSession session, RedirectAttributes ra) {
         if (!message.isBlank() && !record.saveQuestion(loginId(session), message.trim())) {
             ra.addAttribute("msg", "오늘 질문을 모두 썼어요. 내일 다시 물어봐 주세요");
-        }
-        if ("reroll".equals(mode)) {            // 다시 추천 받기 중이면 그 화면 그대로
-            ra.addAttribute("mode", "reroll");
-            return "redirect:/coach";
         }
         return "medication".equals(mode) ? "redirect:/coach/medication" : "redirect:/coach";
     }
@@ -133,7 +125,6 @@ public class CoachController {
                                 HttpSession session, RedirectAttributes ra) {
         String error = record.addPreference(loginId(session), type, item);
         if (error != null) ra.addAttribute("msg", error);
-        ra.addAttribute("mode", "reroll");
         return "redirect:/coach";
     }
 
@@ -142,7 +133,6 @@ public class CoachController {
     public String preferenceRemove(@RequestParam String type, @RequestParam String item,
                                    HttpSession session, RedirectAttributes ra) {
         record.removePreference(loginId(session), type, item);
-        ra.addAttribute("mode", "reroll");
         return "redirect:/coach";
     }
 
@@ -155,7 +145,6 @@ public class CoachController {
             return "redirect:/home";
         } catch (IllegalStateException | AiServerException e) {
             ra.addAttribute("msg", e.getMessage());
-            ra.addAttribute("mode", "reroll");
             return "redirect:/coach";
         }
     }
