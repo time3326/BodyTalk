@@ -17,10 +17,21 @@
   </c:when>
   <c:otherwise>
   <div class="grid3" style="gap:32px">
+    <c:choose>
+    <c:when test="${goal.muscleGoal()}">
+    <%-- 11/16 벌크업은 골격근 기준 --%>
+    <div class="stat"><span class="k">진행률</span><span class="v num">${goal.musclePercent() != null ? goal.musclePercent() += '%' : '—'}</span>
+      <c:if test="${goal.currentMuscle != null and goal.startMuscle != null}"><span class="s num">골격근 시작 ${goal.startMuscle} → 현재 ${goal.currentMuscle}kg</span></c:if></div>
+    <div class="stat"><span class="k">남은 골격근</span><span class="v num">${goal.muscleRemaining() != null ? goal.muscleRemaining() += 'kg' : '—'}</span>
+      <span class="s num"><c:choose><c:when test="${goal.targetMuscle != null}">목표 골격근 ${goal.targetMuscle}kg</c:when><c:otherwise>목표 골격근을 정하지 않았어요</c:otherwise></c:choose></span></div>
+    </c:when>
+    <c:otherwise>
     <div class="stat"><span class="k">진행률</span><span class="v num">${goal.progressPercent() != null ? goal.progressPercent() += '%' : '—'}</span>
       <c:if test="${goal.currentWeight != null}"><span class="s num">시작 ${goal.startWeight} → 현재 ${goal.currentWeight}kg</span></c:if></div>
     <div class="stat"><span class="k">남은 체중</span><span class="v num">${goal.remaining() != null ? goal.remaining() += 'kg' : '—'}</span>
       <span class="s num">목표 ${goal.targetWeight}kg</span></div>
+    </c:otherwise>
+    </c:choose>
     <div class="stat"><span class="k">예상 도달일</span><span class="v num"><c:choose><c:when test="${goal.expectedDate != null}"><bt:date value="${goal.expectedDate}" pattern="M/d"/></c:when><c:otherwise>—</c:otherwise></c:choose></span>
       <span class="s ${goal.late() ? 'warn' : ''}">목표일 <bt:date value="${goal.targetDate}" pattern="M/d"/><c:if test="${goal.late()}">보다 늦어요</c:if></span></div>
   </div>
@@ -32,6 +43,16 @@
     <a class="btn dark sm" href="${ctx}/coach">코치와 상담</a>
   </div>
   </c:if>
+  <%-- 11/16 비만두 변화: 지난 단계 흐리게, 지금 단계 테두리, 다음 단계 회색 --%>
+  <div class="box mt32">
+    <c:set var="cs" value="${goal.charStage()}"/>
+    <div class="spread"><h2>비만두 변화 · ${goal.charTrackName()}</h2><span class="small muted">목표 진행률에 따라 바뀌어요</span></div>
+    <div class="ch-road">
+      <c:forEach var="n" begin="1" end="6">
+      <figure class="${n < cs ? 'past' : (n == cs ? 'now' : 'next')}"><img src="${ctx}/img/char/${goal.charTrack()}-${n}.png" alt="${goal.charTrackName() += " " += n}단계 비만두"><figcaption><b>${goal.charTrackName() += " " += n}단계<c:if test="${n == cs}"> · 지금</c:if></b><c:choose><c:when test="${n == 1}">시작 · 0%</c:when><c:when test="${n == 6}">${goal.charName(6)} · 100%</c:when><c:otherwise>${goal.charAt(n)}%~</c:otherwise></c:choose></figcaption></figure>
+      </c:forEach>
+    </div>
+  </div>
   </c:otherwise>
   </c:choose>
 
@@ -62,7 +83,11 @@
           <c:otherwise><p class="first-empty">두 번 이상 측정하면 시작과 비교해 드려요.</p></c:otherwise>
         </c:choose>
       </div>
-      <div class="box"><h2>목표 체크</h2><bt:list items="${checks}" emptyText="기록이 쌓이면 목표 체크가 채워져요."/></div>
+      <div class="box"><h2>목표 체크</h2>
+        <c:choose>
+          <c:when test="${empty checks}"><div class="ch-empty"><img src="${ctx}/img/char/diet-6.png" alt=""><p>기록이 쌓이면 목표 체크가 채워져요.<br>비만두가 기다리고 있어요.</p></div></c:when>
+          <c:otherwise><bt:list items="${checks}" emptyText="기록이 쌓이면 목표 체크가 채워져요."/></c:otherwise>
+        </c:choose></div>
     </div>
     <div>
       <div class="box">

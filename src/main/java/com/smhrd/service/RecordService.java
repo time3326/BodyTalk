@@ -265,6 +265,7 @@ public class RecordService {
         g.setMember(members.getReferenceById(memberId));
         g.setGoalType(goalType);
         g.setTargetWeight(targetWeight);
+        if ("벌크업".equals(goalType)) g.setTargetMuscleMass(decimal(form.get("targetMuscle")));   // 11/16 목표 골격근 (근육 비만두 단계용)
         g.setStartDate(today);
         g.setTargetDate(today.plusWeeks(weeks));
         if (last != null) {   // 체성분이 없으면 시작값은 비워 둠

@@ -108,9 +108,13 @@ public class PageDataService {
         d.targetWeight = g.getTargetWeight() == null ? null : g.getTargetWeight().doubleValue();
         d.startDate = g.getStartDate();
         d.targetDate = g.getTargetDate();
-        // 현재 체중 = 최근 체성분 기록
-        bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId)
-                .ifPresent(b -> d.currentWeight = b.getWeight() == null ? null : b.getWeight().doubleValue());
+        d.startMuscle = g.getStartMuscleMass() == null ? null : g.getStartMuscleMass().doubleValue();
+        d.targetMuscle = g.getTargetMuscleMass() == null ? null : g.getTargetMuscleMass().doubleValue();
+        // 현재 체중·골격근 = 최근 체성분 기록
+        bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId).ifPresent(b -> {
+            d.currentWeight = b.getWeight() == null ? null : b.getWeight().doubleValue();
+            d.currentMuscle = b.getSkeletalMuscleMass() == null ? null : b.getSkeletalMuscleMass().doubleValue();
+        });
         // TODO: weeklyPace(최근 주당 변화량), expectedDate(예상 도달일)는 계산 규칙 정한 뒤 채우기
         return d;
     }
