@@ -61,6 +61,7 @@ public class DailyDto {
     // ---- 배지 (모든 판 합계) ----
     public int badge7, badge14, special;
     public boolean specialPossible;  // 이번 판에 아직 주황·하양이 없음
+    public LocalDate specialStart, specialEnd;   // 가장 최근 스페셜 만두를 받은 판 (없으면 null)
 
     // ---- 목록 카드: 최근 7일 ----
     public List<Day> week = new ArrayList<>();
@@ -182,6 +183,12 @@ public class DailyDto {
         if (!specialPossible) return "이번 판은 어려워요 · " + roundEnd.plusDays(1).getMonthValue() + "월 " + roundEnd.plusDays(1).getDayOfMonth() + "일 새 판에 도전";
         return (ROUND_DAYS - green) + "일 남음";
     }
+
+    /** 스페셜 축하 띠: 스페셜을 받은 판이 끝난 날부터 7일 동안 */
+    public boolean isShowSpecial() {
+        return specialEnd != null && !today.isAfter(specialEnd.plusDays(SPECIAL_SHOW_DAYS));
+    }
+    public static final int SPECIAL_SHOW_DAYS = 7;
 
     public long getRoundLeft() { return roundEnd == null ? 0 : ChronoUnit.DAYS.between(today, roundEnd); }
 

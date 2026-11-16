@@ -2,7 +2,8 @@
 <%@ include file="/WEB-INF/views/common/init.jspf" %>
 <!DOCTYPE html>
 <html lang="ko">
-<head><bt:head title="데일리 기록 챌린지"/></head>
+<head><bt:head title="데일리 기록 챌린지"/>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script></head>
 <body>
 <%-- 데일리 기록 챌린지 상세 (11/13 새 규칙) · 값: d(DailyDto: 오늘 판정, 내 칼로리 범위, 이번 판 30칸, 지금 연속 구간, 배지)
      규칙은 DailyService 맨 위 설명 참고. 문구는 DailyDto의 getJudgeTitle / getJudgeDesc / getJudgeFoot --%>
@@ -20,6 +21,26 @@
     </p>
   </div></div>
   <c:if test="${not empty error}"><p class="hint amber">${fn:escapeXml(error)}</p></c:if>
+
+  <%-- 스페셜 만두 축하 띠: 한 판 30일 모두 초록이면, 그 판이 끝난 날부터 7일 동안. 닫기는 이 브라우저에만 기억 --%>
+  <c:if test="${d.showSpecial}">
+    <section class="sp-hero" id="spHero" data-key="bt-special-${d.specialEnd}">
+      <button class="sp-x" type="button" id="spClose">닫기 ✕</button>
+      <div class="sp-card" id="spCard">
+        <div class="sp-logo"><span>바디톡</span><em>SPECIAL</em></div>
+        <img class="sp-img" src="${ctx}/img/badge-special.png" alt="30일 스페셜 만두 배지">
+        <div class="sp-t">30일 모두 초록</div>
+        <div class="sp-s"><bt:date value="${d.specialStart}" pattern="M.d"/> ~ <bt:date value="${d.specialEnd}" pattern="M.d"/> · 데일리 기록 챌린지</div>
+        <div class="sp-who">${fn:escapeXml(me.nickname)}님</div>
+      </div>
+      <div class="sp-txt">
+        <div class="sp-eyebrow">SPECIAL BADGE</div>
+        <h2>30일 모두 초록이에요!<br>스페셜 만두를 받았어요</h2>
+        <p><bt:date value="${d.specialStart}" pattern="M월 d일"/>부터 <bt:date value="${d.specialEnd}" pattern="M월 d일"/>까지 한 판 30일을 하루도 빠짐없이 내 범위 안으로 기록했어요. 지금 판도 같은 페이스로 가 볼까요?</p>
+        <div class="sp-btns"><button class="btn pink" type="button" data-save="spCard" data-name="bodytalk-special-30.png">카드 이미지로 저장</button></div>
+      </div>
+    </section>
+  </c:if>
 
   <div class="grid-main">
     <div>
@@ -105,7 +126,7 @@
         <c:choose>
           <c:when test="${d.streak > 0}">
             <div class="mc-wrap"><div class="rng"><bt:date value="${d.runStart}" pattern="M.d"/> ~ <bt:date value="${d.today}" pattern="M.d"/> (이번 연속 구간)</div>
-              <div class="mint ${d.cardCss}">
+              <div class="mint ${d.cardCss}" id="mintCard">
                 <span class="mint-logo"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></i>바디톡</span>
                 <span class="mint-tag">DAILY RECORD</span>
                 <span class="mint-n num">${d.streak}일</span>
@@ -114,6 +135,7 @@
                 <span class="mint-next">${d.cardNext}</span>
                 <img class="mint-char" src="${ctx}/img/bimandu.png" alt="">
               </div>
+              <button class="btn mc-save" type="button" data-save="mintCard" data-name="bodytalk-daily-card.png">인증 카드 이미지로 저장</button>
             </div>
           </c:when>
           <c:otherwise><p class="note">초록 하루부터 카드가 생겨요. 7일째 초록 카드, 14일째 파랑 카드로 바뀌어요.</p></c:otherwise>
@@ -121,10 +143,11 @@
       </section>
       <section class="box">
         <h2>내 배지</h2>
+        <%-- 배지 그림은 자르지 않고 칸 안에 통째로(contain). 아직 못 받은 배지는 회색으로 흐리게 --%>
         <div class="bdg">
-          <div class="bd t7 ${d.badge7 > 0 ? '' : 'off'}"><span class="bd-c"><b>7</b><c:if test="${d.badge7 > 1}"><em class="cnt">×${d.badge7}</em></c:if></span><small>7일 초록<br>${d.badge7Text}</small></div>
-          <div class="bd t21 ${d.badge14 > 0 ? '' : 'off'}"><span class="bd-c"><b>14</b><c:if test="${d.badge14 > 1}"><em class="cnt">×${d.badge14}</em></c:if></span><small>14일 파랑<br>${d.badge14Text}</small></div>
-          <div class="bd t30 ${d.special > 0 ? '' : 'off'}"><span class="bd-c"><b>30</b><c:if test="${d.special > 1}"><em class="cnt">×${d.special}</em></c:if></span><small>30일 스페셜 만두<br>${d.specialText}</small></div>
+          <div class="bd t7 ${d.badge7 > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-7.png" alt="7일 배지"><c:if test="${d.badge7 > 1}"><em class="cnt">×${d.badge7}</em></c:if></span><small>7일 초록<br>${d.badge7Text}</small></div>
+          <div class="bd t21 ${d.badge14 > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-14.png" alt="14일 배지"><c:if test="${d.badge14 > 1}"><em class="cnt">×${d.badge14}</em></c:if></span><small>14일 파랑<br>${d.badge14Text}</small></div>
+          <div class="bd t30 ${d.special > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-special.png" alt="30일 스페셜 배지"><c:if test="${d.special > 1}"><em class="cnt">×${d.special}</em></c:if></span><small>30일 스페셜 만두<br>${d.specialText}</small></div>
         </div>
       </section>
       <section class="box">
@@ -140,5 +163,29 @@
     </aside>
   </div>
 </main>
+<script>
+// 카드 이미지 저장 (html2canvas). 그림자는 이미지에서 네모로 번져서 저장할 때만 뺌
+document.querySelectorAll('[data-save]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    if (!window.html2canvas) { if (window.showToast) showToast('이미지 저장 기능을 불러오지 못했어요'); return; }
+    var el = document.getElementById(b.dataset.save);
+    html2canvas(el, { scale: 2, backgroundColor: null, onclone: function (doc, c) {
+      [c].concat([].slice.call(c.querySelectorAll('*'))).forEach(function (x) { x.style.boxShadow = 'none'; });
+    } }).then(function (cv) {
+      var a = document.createElement('a'); a.download = b.dataset.name; a.href = cv.toDataURL('image/png'); a.click();
+    });
+  });
+});
+// 축하 띠 닫기: 이 판의 축하는 이 브라우저에서 다시 안 보임
+(function () {
+  var h = document.getElementById('spHero'); if (!h) return;
+  var k = h.dataset.key;
+  try { if (localStorage.getItem(k)) { h.style.display = 'none'; return; } } catch (e) {}
+  document.getElementById('spClose').addEventListener('click', function () {
+    h.style.display = 'none';
+    try { localStorage.setItem(k, '1'); } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

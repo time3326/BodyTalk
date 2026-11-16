@@ -145,7 +145,10 @@ public class DailyService {
         for (LocalDate x = first; !x.isAfter(today); x = x.plusDays(1)) {
             // 새 판 시작: 지난 구간 마감
             if (x.equals(first) || ChronoUnit.DAYS.between(first, x) % DailyDto.ROUND_DAYS == 0) {
-                if (!x.equals(first)) { addBadges(d, run); if (roundGreen == DailyDto.ROUND_DAYS) d.special++; }
+                if (!x.equals(first)) {
+                    addBadges(d, run);
+                    if (roundGreen == DailyDto.ROUND_DAYS) markSpecial(d, x.minusDays(1));
+                }
                 run = 0; runOrange = 0; runStart = null; roundGreen = 0;
             }
             String tn = tones.get(x);
@@ -167,7 +170,7 @@ public class DailyService {
             }
         }
         addBadges(d, run);                          // 지금 구간도 받은 만큼 셈
-        if (roundGreen == DailyDto.ROUND_DAYS) d.special++;
+        if (roundGreen == DailyDto.ROUND_DAYS) markSpecial(d, d.roundEnd);
 
         d.streak = run;
         d.runOrange = runOrange;
@@ -189,6 +192,13 @@ public class DailyService {
             d.cells.add(new Cell(i + 1, x, css, brokeAt.contains(x)));
         }
         d.specialPossible = d.orange == 0 && d.white == 0;
+    }
+
+    /** 한 판 30일 모두 초록 → 스페셜 만두 +1, 축하 띠용으로 그 판 기간을 기억 (마지막 것이 남음) */
+    private static void markSpecial(DailyDto d, LocalDate roundEnd) {
+        d.special++;
+        d.specialEnd = roundEnd;
+        d.specialStart = roundEnd.minusDays(DailyDto.ROUND_DAYS - 1);
     }
 
     /** 한 구간의 초록 일수로 배지: 14일마다 14일 배지, 남은 7일 이상이면 7일 배지 */

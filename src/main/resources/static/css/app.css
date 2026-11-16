@@ -748,3 +748,34 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .ex-min input:disabled{background:var(--bg-2);color:var(--ink-4)}
 .ex-min.on{color:var(--ink-2)}
 .ex-min.on input{border-color:var(--ink-3)}
+
+/* ===== 11/16 데일리 배지 그림 · 스페셜 만두 축하 띠 · 카드 이미지 저장 ===== */
+/* 배지 그림은 자르지 않고(contain) 칸 안에 통째로. 못 받은 배지는 회색으로 흐리게 */
+.bd-i{position:relative;display:block;width:92px;height:92px}
+.bd-i .bd-img{width:100%;height:100%;object-fit:contain;display:block}
+.bd.off .bd-img{filter:grayscale(.85);opacity:.6}
+.bd-i .cnt{right:-4px;top:-2px}
+.mc-save{margin-top:10px;width:100%}
+.btn.pink{background:#E2558F;color:#fff;border-color:#E2558F}
+.sp-hero{display:flex;gap:32px;align-items:center;margin:8px 0 28px;padding:28px 32px;border-radius:20px;
+  background:linear-gradient(120deg,#FFF1F6 0%,#F6F0FF 55%,#EEF7FF 100%);border:1px solid #F4D9E6;position:relative}
+.sp-hero .sp-x{position:absolute;right:16px;top:14px;border:0;background:none;color:#9A8FA3;font-size:13px;cursor:pointer}
+.sp-hero .sp-txt{flex:1;min-width:0}
+.sp-hero .sp-eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;color:#C24A7E}
+.sp-hero h2{font-size:26px;line-height:1.3;margin:6px 0 8px;letter-spacing:-.02em;color:#1A1A1A}
+.sp-hero p{margin:0;color:#5A5560;font-size:14px;line-height:1.6;word-break:keep-all}
+.sp-hero .sp-btns{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.sp-card{flex:0 0 auto;width:260px;border-radius:22px;padding:22px 20px 20px;text-align:center;
+  background:linear-gradient(160deg,#FFFFFF 0%,#FFF4F9 45%,#F1F0FF 100%);border:1px solid #F3DDEA;box-shadow:0 10px 30px rgba(194,74,126,.16)}
+.sp-card .sp-logo{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#1F7352}
+.sp-card .sp-logo em{font-style:normal;color:#C24A7E;letter-spacing:.08em}
+.sp-card .sp-img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;margin:6px 0 4px}
+.sp-card .sp-t{font-size:20px;font-weight:800;color:#1A1A1A;letter-spacing:-.02em}
+.sp-card .sp-s{font-size:12px;color:#7A7280;margin-top:4px}
+.sp-card .sp-who{font-size:12px;color:#9A8FA3;margin-top:10px;padding-top:10px;border-top:1px dashed #EBD7E3}
+@media (max-width:760px){
+  .sp-hero{flex-direction:column;text-align:center;padding:44px 18px 24px;gap:18px}
+  .sp-hero h2{font-size:22px}.sp-hero .sp-btns{justify-content:center}
+  .sp-card{width:min(260px,100%)}
+  .bd-i{width:76px;height:76px}
+}
