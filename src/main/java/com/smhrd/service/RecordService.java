@@ -4,6 +4,8 @@ import com.smhrd.dto.MemberDto;
 import com.smhrd.entity.BodyComposition;
 import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
+import com.smhrd.entity.ExerciseDb;
+import com.smhrd.entity.ExerciseLog;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
 import com.smhrd.entity.MealLog;
@@ -11,6 +13,8 @@ import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
+import com.smhrd.repository.ExerciseDbRepository;
+import com.smhrd.repository.ExerciseLogRepository;
 import com.smhrd.repository.MealLogRepository;
 import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberProfileRepository;
@@ -51,13 +55,16 @@ public class RecordService {
     private final MemberProfileRepository profiles;
     private final PageDataService data;
     private final MealLogRepository meals;
+    private final ExerciseDbRepository exerciseDb;
+    private final ExerciseLogRepository exerciseLogs;
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public RecordService(MemberRepository members, ConsentHistoryRepository consents,
                          BodyCompositionRepository bodies, MemberGoalRepository goals,
                          CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
-                         PageDataService data, MealLogRepository meals) {
+                         PageDataService data, MealLogRepository meals,
+                         ExerciseDbRepository exerciseDb, ExerciseLogRepository exerciseLogs) {
         this.members = members;
         this.consents = consents;
         this.bodies = bodies;
@@ -66,6 +73,8 @@ public class RecordService {
         this.profiles = profiles;
         this.data = data;
         this.meals = meals;
+        this.exerciseDb = exerciseDb;
+        this.exerciseLogs = exerciseLogs;
     }
 
     /**
@@ -397,9 +406,52 @@ public class RecordService {
     }
 
 
-    /** 운동 (exercise_log). 소모 칼로리 = MET × 체중 × 시간. 저장한 개수를 돌려준다 */
-    public int saveExercises(String memberId, List<Long> exerciseIds) {
-        return exerciseIds == null ? 0 : exerciseIds.size();
+    /** 체성분 기록이 없을 때 소모 칼로리 계산에 쓰는 체중 */
+    private static final BigDecimal DEFAULT_WEIGHT = new BigDecimal("60");
+    /** 기본 시간이 없는 운동(근력 세트 운동 등)의 시간 */
+    private static final int DEFAULT_MINUTES = 10;
+
+    /** 운동의 기본 시간(분): exercise_db.default_minutes, 없으면 10분 */
+    public static int defaultMinutes(ExerciseDb e) {
+        return e.getDefaultMinutes() != null && e.getDefaultMinutes() > 0 ? e.getDefaultMinutes() : DEFAULT_MINUTES;
+    }
+
+    /**
+     * 운동 (exercise_log, 고른 운동 1개 = 1줄). 저장한 개수를 돌려준다.
+     * form의 min_{운동번호}가 있으면 그 시간(1~600분), 없으면 기본 시간.
+     * 소모 칼로리 = MET × 최근 체중(kg) × 시간(시간). 체성분이 없으면 60kg으로 계산.
+     */
+    @Transactional
+    public int saveExercises(String memberId, List<Long> exerciseIds, Map<String, String> form) {
+        if (exerciseIds == null || exerciseIds.isEmpty()) return 0;
+        Member m = members.getReferenceById(memberId);
+        BigDecimal weight = bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId)
+            .map(BodyComposition::getWeight).orElse(DEFAULT_WEIGHT);
+        int saved = 0;
+        for (Long id : exerciseIds.stream().distinct().toList()) {
+            ExerciseDb e = exerciseDb.findById(id.intValue()).orElse(null);
+            if (e == null) continue;
+            int min = defaultMinutes(e);
+            try {
+                String v = form.get("min_" + id);
+                if (!isBlank(v)) min = Math.max(1, Math.min(600, Integer.parseInt(v.trim())));
+            } catch (NumberFormatException ignore) { /* 숫자가 아니면 기본 시간 */ }
+
+            ExerciseLog log = new ExerciseLog();
+            log.setMember(m);
+            log.setExercise(e);
+            log.setExerciseName(e.getExerciseName());
+            log.setSets(e.getDefaultSets());
+            log.setReps(e.getDefaultReps());
+            log.setDurationMin((short) min);
+            log.setCaloriesBurned(e.getMet().multiply(weight)
+                .multiply(BigDecimal.valueOf(min)).divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP));
+            log.setLogDate(LocalDate.now());
+            log.setInputMethod("MANUAL");
+            exerciseLogs.save(log);
+            saved++;
+        }
+        return saved;
     }
 
     /** 평소 운동 루틴 (member_preference) */

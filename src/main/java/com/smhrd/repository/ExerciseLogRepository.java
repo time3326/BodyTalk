@@ -24,4 +24,7 @@ public interface ExerciseLogRepository extends JpaRepository<ExerciseLog, Long> 
     /** 데일리 챌린지: 그날 운동 시간(분) 합. 시간 안 적은 기록은 0으로 셈 */
     @Query("select coalesce(sum(e.durationMin), 0) from ExerciseLog e where e.member.memberId = :id and e.logDate = :day")
     Long sumMinutes(@Param("id") String memberId, @Param("day") LocalDate day);
+
+    /** 운동 기록 화면 '오늘 한 운동': 그날 운동 기록, 저장한 순서대로 */
+    List<ExerciseLog> findByMember_MemberIdAndLogDateOrderByLogIdAsc(String memberId, LocalDate logDate);
 }

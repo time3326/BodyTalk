@@ -4,7 +4,7 @@
 <html lang="ko">
 <head><bt:head title="운동 기록"/></head>
 <body>
-<%-- S-11 운동 기록 (record_exercise_01) · 값: exerciseCatalog (운동·MET 테이블), exercisesToday (exercise_log). 소모 kcal = MET × 체중 × 시간 --%>
+<%-- S-11 운동 기록 (record_exercise_01) · 값: catalog (exercise_db), todayEx (오늘 exercise_log). 체크한 운동마다 시간(분) min_{번호}를 같이 보냄. 소모 kcal = MET × 체중 × 시간 --%>
 <bt:gnb active="record"/>
 <main class="wrap page">
   <c:set var="recordTab" value="exercise"/>
@@ -21,7 +21,8 @@
           <c:when test="${not empty catalog}">
           <ul class="list check-list" style="columns:2;column-gap:32px">
             <c:forEach var="e" items="${catalog}">
-            <li style="break-inside:avoid"><label class="check grow"><input type="checkbox" name="exerciseId" form="exForm" value="${e.id}"><span>${fn:escapeXml(e.name)}</span></label>
+            <li style="break-inside:avoid"><label class="check grow"><input type="checkbox" name="exerciseId" form="exForm" value="${e.id}" data-min="ex-min-${e.id}"><span>${fn:escapeXml(e.name)}</span></label>
+              <span class="ex-min"><input id="ex-min-${e.id}" type="number" name="min_${e.id}" form="exForm" value="${e.minutes}" min="1" max="600" inputmode="numeric" aria-label="${fn:escapeXml(e.name)} 운동 시간(분)" disabled>분</span>
               <c:if test="${not empty e.videoUrl}"><a class="vid" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if></li>
             </c:forEach>
           </ul>
@@ -50,5 +51,13 @@
     </form>
   </div>
 </main>
+<script>
+  // 운동을 체크하면 옆 시간(분) 칸이 열린다. 체크 안 한 운동의 시간은 보내지 않는다(disabled)
+  document.querySelectorAll('input[data-min]').forEach(function (cb) {
+    var box = document.getElementById(cb.dataset.min);
+    function sync() { box.disabled = !cb.checked; box.parentNode.classList.toggle('on', cb.checked); }
+    cb.addEventListener('change', sync); sync();
+  });
+</script>
 </body>
 </html>

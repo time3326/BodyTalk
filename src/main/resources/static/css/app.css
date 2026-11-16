@@ -740,3 +740,11 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
   .bdg{gap:4px}.bd-c{width:42px;height:42px}
   .jg-r{grid-template-columns:88px 1fr}
 }
+
+/* ===== 운동 기록: 체크한 운동의 시간(분) 칸 (11/16) · record/exercise.jsp ===== */
+.check-list li{display:flex;align-items:center;gap:10px}
+.ex-min{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ink-4);flex:none}
+.ex-min input{width:58px;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px;text-align:right;color:var(--ink);background:#fff;font-variant-numeric:tabular-nums}
+.ex-min input:disabled{background:var(--bg-2);color:var(--ink-4)}
+.ex-min.on{color:var(--ink-2)}
+.ex-min.on input{border-color:var(--ink-3)}

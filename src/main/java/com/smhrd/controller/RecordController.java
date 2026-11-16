@@ -120,8 +120,9 @@ public class RecordController {
 
     @PostMapping("/exercise/save")
     public String exerciseSave(@RequestParam(required = false) List<Long> exerciseId,
+                               @RequestParam Map<String, String> form,
                                HttpSession session, RedirectAttributes ra) {
-        int n = record.saveExercises(loginId(session), exerciseId);
+        int n = record.saveExercises(loginId(session), exerciseId, form);
         ra.addAttribute("msg", n > 0 ? "운동을 저장했어요" : "저장할 운동을 골라 주세요");
         return n > 0 ? "redirect:/home" : "redirect:/record/exercise";
     }

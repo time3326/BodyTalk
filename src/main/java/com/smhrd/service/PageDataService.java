@@ -4,12 +4,16 @@ import com.smhrd.dto.*;
 import com.smhrd.entity.BodyComposition;
 import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
+import com.smhrd.entity.ExerciseDb;
+import com.smhrd.entity.ExerciseLog;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
 import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
+import com.smhrd.repository.ExerciseDbRepository;
+import com.smhrd.repository.ExerciseLogRepository;
 import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
@@ -37,16 +41,21 @@ public class PageDataService {
     private final CustomerInquiryRepository inquiries;
     private final MemberProfileRepository profiles;
     private final ConsentHistoryRepository consents;
+    private final ExerciseDbRepository exerciseDb;
+    private final ExerciseLogRepository exerciseLogs;
 
     public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals,
                            CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
-                           ConsentHistoryRepository consents) {
+                           ConsentHistoryRepository consents, ExerciseDbRepository exerciseDb,
+                           ExerciseLogRepository exerciseLogs) {
         this.members = members;
         this.bodies = bodies;
         this.goals = goals;
         this.inquiries = inquiries;
         this.profiles = profiles;
         this.consents = consents;
+        this.exerciseDb = exerciseDb;
+        this.exerciseLogs = exerciseLogs;
     }
 
     // ---------- 회원 ----------
@@ -156,10 +165,35 @@ public class PageDataService {
 
     // ---------- 운동 ----------
     /** 기본 운동 목록 (exercise_db) */
-    public List<ExerciseDto> exerciseCatalog() { return List.of(); }
+    public List<ExerciseDto> exerciseCatalog() {
+        return exerciseDb.findAllByOrderByCategoryAscExerciseNameAsc().stream().map(e -> {
+            ExerciseDto d = new ExerciseDto();
+            d.id = e.getExerciseId().longValue();
+            d.name = e.getExerciseName();
+            d.category = e.getCategory();
+            d.videoUrl = e.getVideoUrl();
+            d.met = e.getMet() == null ? null : e.getMet().doubleValue();
+            d.minutes = RecordService.defaultMinutes(e);
+            d.amount = e.getDefaultSets() != null && e.getDefaultReps() != null
+                ? e.getDefaultReps() + "회 × " + e.getDefaultSets() + "세트" : d.minutes + "분";
+            return d;
+        }).toList();
+    }
 
     /** 오늘 한 운동 (exercise_log) */
-    public List<ExerciseDto> exercisesToday(String memberId) { return List.of(); }
+    public List<ExerciseDto> exercisesToday(String memberId) {
+        if (memberId == null) return List.of();
+        return exerciseLogs.findByMember_MemberIdAndLogDateOrderByLogIdAsc(memberId, java.time.LocalDate.now()).stream().map(l -> {
+            ExerciseDto d = new ExerciseDto();
+            d.id = l.getLogId();
+            d.name = l.getExerciseName();
+            d.minutes = l.getDurationMin() == null ? null : l.getDurationMin().intValue();
+            d.kcal = l.getCaloriesBurned() == null ? null : l.getCaloriesBurned().intValue();
+            d.amount = d.minutes != null ? d.minutes + "분"
+                     : (l.getReps() != null && l.getSets() != null ? l.getReps() + "회 × " + l.getSets() + "세트" : "");
+            return d;
+        }).toList();
+    }
 
     // ---------- 코칭 (coaching, chatbot_log, member_memory) ----------
     /** 오늘의 코칭 한 줄 (content=본문, note=근거) */
