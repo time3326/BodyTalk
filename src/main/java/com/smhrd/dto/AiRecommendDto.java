@@ -1,0 +1,60 @@
+package com.smhrd.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** AI 서버(FastAPI) /recommend 응답 + 스프링이 채운 이름·칼로리. 화면(JSP)에서 쓸 수 있게 getter도 같이 둠 */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class AiRecommendDto {
+    public List<Meal> meals = new ArrayList<>();
+    public List<Exercise> exercises = new ArrayList<>();
+    public String summary;
+    @JsonProperty("total_kcal")
+    public Integer totalKcal;          // 추천 식단 칼로리 합 (AI 서버 코드가 계산)
+
+    /** 한 끼 추천 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Meal {
+        public String type;            // 아침 / 점심 / 저녁 / 간식
+        @JsonProperty("food_ids")
+        public List<Long> foodIds = new ArrayList<>();
+        public String reason;
+
+        // ---- 아래는 AI 응답에 없고 스프링이 채움 ----
+        public List<String> foodNames = new ArrayList<>();
+        public Integer kcal;           // 이 끼니 칼로리 합 (1인분 기준)
+
+        public String getType() { return type; }
+        public List<Long> getFoodIds() { return foodIds; }
+        public String getReason() { return reason; }
+        public List<String> getFoodNames() { return foodNames; }
+        public Integer getKcal() { return kcal; }
+    }
+
+    /** 운동 추천 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Exercise {
+        @JsonProperty("exercise_id")
+        public Long exerciseId;
+        public Integer minutes;
+        public String reason;
+
+        // ---- 아래는 AI 응답에 없고 스프링이 채움 ----
+        public String exerciseName;
+        public String videoUrl;        // 없으면 null
+
+        public Long getExerciseId() { return exerciseId; }
+        public Integer getMinutes() { return minutes; }
+        public String getReason() { return reason; }
+        public String getExerciseName() { return exerciseName; }
+        public String getVideoUrl() { return videoUrl; }
+    }
+
+    public List<Meal> getMeals() { return meals; }
+    public List<Exercise> getExercises() { return exercises; }
+    public String getSummary() { return summary; }
+    public Integer getTotalKcal() { return totalKcal; }
+}
