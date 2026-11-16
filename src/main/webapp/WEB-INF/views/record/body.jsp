@@ -5,7 +5,8 @@
 <head><bt:head title="체성분 기록"/></head>
 <body>
 <%-- S-06 체성분 기록 (record_body_01) · 값: history (body_composition, 최신순)
-     왼쪽: 캡처 올리기 + 최근 체성분데이터 불러오기(최근 값을 오른쪽 칸에 채움) / 오른쪽: 직접 입력 후 저장(POST /record/body/save) --%>
+     왼쪽: 캡처 올리기 + 최근 체성분데이터 불러오기(최근 값을 오른쪽 칸에 채움) / 오른쪽: 직접 입력 후 저장(POST /record/body/save)
+     저장하면 체성분 저장 → AI 추천 생성·저장 → 홈 (추천 생성에 10~30초 걸려서 저장 중에는 버튼을 막고 안내함) --%>
 <bt:gnb active="record"/>
 <main class="wrap page">
   <c:set var="recordTab" value="body"/>
@@ -43,7 +44,7 @@
       <div class="samples"><div class="good">숫자가 다 보임</div><div>숫자 잘림</div><div>흐림</div></div>
     </form>
 
-    <form class="box" action="${ctx}/record/body/save" method="post">
+    <form class="box" id="bodyForm" action="${ctx}/record/body/save" method="post">
       <div class="spread"><h2>체성분 입력</h2><a class="link gray" href="${ctx}/report">지난 기록 보기 ›</a></div>
       <p class="hint green" id="loadedMsg" style="margin-bottom:14px" hidden></p>
       <div class="fgrid">
@@ -55,8 +56,8 @@
         <div class="f"><label class="lbl" for="bmi">BMI</label><div class="field auto"><input id="bmi" class="num" name="bmi" readonly tabindex="-1"><span class="unit">자동 계산</span></div></div>
         <div class="f"><label class="lbl" for="bmr">기초대사량</label><div class="field"><input id="bmr" class="num" name="bmr" inputmode="numeric" value="${fn:escapeXml(form.bmr)}" required><span class="unit">kcal</span></div></div>
       </div>
-      <button class="btn dark mt16" style="width:100%;height:48px" type="submit">저장</button>
-      <p class="note mt16">저장하면 마지막 측정일이 바뀌고 7일을 다시 세요. 처음 저장이면 코칭 시작 화면으로 넘어가요.</p>
+      <button class="btn dark mt16" id="saveBtn" style="width:100%;height:48px" type="submit">저장하고 오늘의 추천 받기</button>
+      <p class="note mt16">저장하면 마지막 측정일이 바뀌고 7일을 다시 세요. 저장한 값으로 오늘의 식단·운동 추천을 만들어 홈으로 넘어가요. (10~30초 걸려요)</p>
     </form>
   </div>
 </main>
@@ -80,6 +81,14 @@
     var msg = $('loadedMsg');
     msg.textContent = d.date + ' 측정값을 불러왔어요. 바뀐 값만 고쳐서 저장하세요.';
     msg.hidden = false;
+  });
+
+  // 저장하면 AI 추천까지 만드느라 시간이 걸려서, 중복 제출을 막고 안내를 보여 준다
+  var form = $('bodyForm');
+  form.addEventListener('submit', function () {
+    var b = $('saveBtn');
+    b.disabled = true;
+    b.textContent = '추천을 만들고 있어요… (10~30초)';
   });
 })();
 </script>

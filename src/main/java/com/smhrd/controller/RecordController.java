@@ -2,6 +2,9 @@ package com.smhrd.controller;
 
 import static com.smhrd.controller.SessionKeys.loginId;
 
+import com.smhrd.dto.BodyCompDto;
+import com.smhrd.service.AiServerException;
+import com.smhrd.service.CoachingService;
 import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
@@ -11,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,10 +28,12 @@ public class RecordController {
 
     private final PageDataService data;
     private final RecordService record;
+    private final CoachingService coaching;
 
-    public RecordController(PageDataService data, RecordService record) {
+    public RecordController(PageDataService data, RecordService record, CoachingService coaching) {
         this.data = data;
         this.record = record;
+        this.coaching = coaching;
     }
 
     // ---------- 체성분 ----------
@@ -37,6 +43,30 @@ public class RecordController {
     public String body(HttpSession session, Model model) {
         model.addAttribute("history", data.bodyHistory(loginId(session)));
         return "record/body";
+    }
+
+    /**
+     * "최근 체성분데이터 불러오기" 버튼용. 가장 최근 측정값을 JSON으로 돌려준다 (측정일은 오늘로 두므로 제외).
+     * 기록이 없으면 { "found": false }
+     */
+    @GetMapping("/body/latest")
+    @ResponseBody
+    public Map<String, Object> bodyLatest(HttpSession session) {
+        List<BodyCompDto> history = data.bodyHistory(loginId(session));
+        Map<String, Object> res = new LinkedHashMap<>();
+        if (history.isEmpty()) {
+            res.put("found", false);
+            return res;
+        }
+        BodyCompDto b = history.get(0);
+        res.put("found", true);
+        res.put("weight", b.weight);
+        res.put("skeletalMuscle", b.skeletalMuscle);
+        res.put("bodyFatMass", b.bodyFatMass);
+        res.put("bodyFatRate", b.bodyFatRate);
+        res.put("bmi", b.bmi);
+        res.put("bmr", b.bmr);
+        return res;
     }
 
     @PostMapping("/body/upload")
@@ -54,19 +84,27 @@ public class RecordController {
         return "record/body-confirm";
     }
 
+    /**
+     * 체성분 저장 → AI 추천 만들어 저장 → 홈으로.
+     * 체성분 저장은 RecordService에서 먼저 끝나서(커밋) 추천이 실패해도 체성분은 남는다.
+     * 추천은 10초 정도 걸릴 수 있다.
+     */
     @PostMapping("/body/save")
     public String bodySave(@RequestParam Map<String, String> form, HttpSession session, RedirectAttributes ra) {
         String id = loginId(session);
-        boolean firstTime = data.bodyHistory(id).isEmpty();
         String error = record.saveBody(id, form, "MANUAL"); // TODO(AI): OCR 결과를 고친 값이면 OCR
         if (error != null) {
             ra.addFlashAttribute("error", error);
             ra.addFlashAttribute("form", form);   // 입력했던 값을 칸에 다시 채움 (body.jsp)
             return "redirect:/record/body";
         }
-        // 온보딩(OnboardingController)에서 보관해 둔 목표가 있으면 지금 같이 저장
-        ra.addAttribute("msg", "체성분을 저장했어요 · 다음 측정은 7일 뒤");
-        return firstTime ? "redirect:/coach/start" : "redirect:/home";
+        try {
+            coaching.recommendAndSave(id);
+            ra.addAttribute("msg", "체성분을 저장하고 오늘의 추천을 만들었어요 · 다음 측정은 7일 뒤");
+        } catch (IllegalStateException | AiServerException e) {
+            ra.addAttribute("msg", "체성분은 저장했어요. 추천은 만들지 못했어요: " + e.getMessage());
+        }
+        return "redirect:/home";
     }
 
     // ---------- 식단 ----------
