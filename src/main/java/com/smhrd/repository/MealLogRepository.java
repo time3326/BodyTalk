@@ -31,6 +31,9 @@ public interface MealLogRepository extends JpaRepository<MealLog, Long> {
     List<Object[]> findKcalRows(@Param("id") String memberId,
                                 @Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    /** 홈·식단 화면 '오늘 먹은 것': 그날 식단 기록, 저장한 순서대로 */
+    List<MealLog> findByMember_MemberIdAndLogDateOrderByLogIdAsc(String memberId, LocalDate logDate);
+
     /** AI 추천용: 기간 안 식단 기록 (날짜 오름차순) */
     List<MealLog> findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(String memberId, LocalDate from, LocalDate to);
 }

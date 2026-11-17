@@ -6,6 +6,7 @@ import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.ExerciseDb;
 import com.smhrd.entity.ExerciseLog;
+import com.smhrd.entity.MealLog;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
 import com.smhrd.entity.MemberPreference;
@@ -15,14 +16,22 @@ import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.ExerciseDbRepository;
 import com.smhrd.repository.ExerciseLogRepository;
+import com.smhrd.repository.MealLogRepository;
 import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberPreferenceRepository;
 import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 화면에 필요한 값을 DB에서 읽어 오는 자리. (읽기 전용)
@@ -46,11 +55,22 @@ public class PageDataService {
     private final ExerciseDbRepository exerciseDb;
     private final ExerciseLogRepository exerciseLogs;
     private final MemberPreferenceRepository prefs;
+    private final MealLogRepository mealLogs;
+
+    /** meal_log.meal_type → 화면에 쓰는 끼니 이름 (보여 주는 순서대로) */
+    private static final Map<String, String> MEAL_NAMES = new LinkedHashMap<>();
+    static {
+        MEAL_NAMES.put("BREAKFAST", "아침");
+        MEAL_NAMES.put("LUNCH", "점심");
+        MEAL_NAMES.put("DINNER", "저녁");
+        MEAL_NAMES.put("SNACK", "간식");
+    }
 
     public PageDataService(MemberRepository members, BodyCompositionRepository bodies, MemberGoalRepository goals,
                            CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
                            ConsentHistoryRepository consents, ExerciseDbRepository exerciseDb,
-                           ExerciseLogRepository exerciseLogs, MemberPreferenceRepository prefs) {
+                           ExerciseLogRepository exerciseLogs, MemberPreferenceRepository prefs,
+                           MealLogRepository mealLogs) {
         this.members = members;
         this.bodies = bodies;
         this.goals = goals;
@@ -60,6 +80,7 @@ public class PageDataService {
         this.exerciseDb = exerciseDb;
         this.exerciseLogs = exerciseLogs;
         this.prefs = prefs;
+        this.mealLogs = mealLogs;
     }
 
     // ---------- 회원 ----------
@@ -178,7 +199,30 @@ public class PageDataService {
 
     // ---------- 식단 ----------
     /** 오늘 식단, 끼니별로 묶어서 (meal_log) */
-    public List<MealDto> mealsToday(String memberId) { return List.of(); }
+    public List<MealDto> mealsToday(String memberId) {
+        if (memberId == null) return List.of();
+        List<MealLog> logs = mealLogs.findByMember_MemberIdAndLogDateOrderByLogIdAsc(memberId, LocalDate.now());
+        Map<String, List<MealLog>> byType = new LinkedHashMap<>();
+        for (String t : MEAL_NAMES.keySet()) byType.put(t, new ArrayList<>());   // 아침 → 점심 → 저녁 → 간식 순서
+        for (MealLog l : logs) byType.computeIfAbsent(l.getMealType(), k -> new ArrayList<>()).add(l);
+
+        List<MealDto> out = new ArrayList<>();
+        for (Map.Entry<String, List<MealLog>> e : byType.entrySet()) {
+            List<MealLog> list = e.getValue();
+            if (list.isEmpty()) continue;
+            MealDto d = new MealDto();
+            d.mealType = MEAL_NAMES.getOrDefault(e.getKey(), e.getKey());
+            d.foods = list.stream().map(MealLog::getFoodName).collect(Collectors.joining(", "));
+            d.kcal = (int) Math.round(list.stream()
+                    .filter(l -> l.getCalories() != null)
+                    .mapToDouble(l -> l.getCalories().doubleValue()).sum());
+            d.time = list.stream().map(MealLog::getCreatedAt).filter(Objects::nonNull)
+                    .map(LocalDateTime::toLocalTime).min(Comparator.naturalOrder()).orElse(null);
+            d.source = "PHOTO".equals(list.get(0).getInputMethod()) ? "사진" : "검색";
+            out.add(d);
+        }
+        return out;
+    }
 
     /** 오늘 영양 합계와 하루 목표 (meal_log 합계 + 기초대사량 기반 목표) */
     public NutritionDto nutritionToday(String memberId) { return null; }
@@ -299,10 +343,14 @@ public class PageDataService {
         List<BodyCompDto> body = bodyHistory(memberId);
         h.lastBody = body.isEmpty() ? null : body.get(0);
         h.prevBody = body.size() < 2 ? null : body.get(1);
+        h.firstBody = body.size() < 2 ? null : body.get(body.size() - 1);   // 가장 오래된 측정 (최신순 목록의 마지막)
         h.lastReal = body.stream().filter(x -> !x.copied()).findFirst().orElse(null);   // 7일 알림 기준
         h.nutrition = nutritionToday(memberId);
-        h.mealsToday = mealsToday(memberId).size();
-        h.exerciseMinToday = exercisesToday(memberId).stream()
+        h.mealList = mealsToday(memberId);
+        h.mealsToday = h.mealList.size();
+        h.mealKcalToday = h.mealList.stream().mapToInt(m -> m.kcal == null ? 0 : m.kcal).sum();
+        h.exerciseList = exercisesToday(memberId);
+        h.exerciseMinToday = h.exerciseList.stream()
                 .mapToInt(e -> e.minutes == null ? 0 : e.minutes).sum();
         h.todayCoaching = todayCoaching(memberId);
         h.lastChat = lastChat(memberId);

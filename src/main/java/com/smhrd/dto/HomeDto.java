@@ -8,10 +8,14 @@ public class HomeDto {
     public MemberDto member;
     public GoalDto goal;
     public BodyCompDto lastBody;     // 가장 최근 측정
-    public BodyCompDto prevBody;     // 그 직전 측정 (근손실 비교)
+    public BodyCompDto prevBody;     // 그 직전 측정 (근손실 경고 비교)
+    public BodyCompDto firstBody;    // 가장 처음 측정 (근손실 체크: 시작 → 최근 변화량)
     public BodyCompDto lastReal;     // 불러오기(COPY)가 아닌 가장 최근 직접 측정 (7일 알림 기준)
     public NutritionDto nutrition;   // 오늘 식단 합계
     public int mealsToday;
+    public int mealKcalToday;        // 오늘 식단 칼로리 합
+    public List<MealDto> mealList = new ArrayList<>();         // 오늘 식단 (끼니별)
+    public List<ExerciseDto> exerciseList = new ArrayList<>(); // 오늘 운동
     public int exerciseMinToday;
     public Integer exerciseGoalMin;
     public CoachItemDto todayCoaching; // 오늘의 코칭 (content=본문, note=근거)
@@ -29,6 +33,11 @@ public class HomeDto {
         if (lastBody == null || prevBody == null || lastBody.skeletalMuscle == null || prevBody.skeletalMuscle == null) return null;
         return Math.round((lastBody.skeletalMuscle - prevBody.skeletalMuscle) * 10) / 10.0;
     }
+    /** 첫 측정 → 최근 측정 골격근량 변화량 (kg). 측정이 2번 미만이거나 값이 없으면 null */
+    public Double muscleChangeSinceStart() {
+        if (lastBody == null || firstBody == null || lastBody.skeletalMuscle == null || firstBody.skeletalMuscle == null) return null;
+        return Math.round((lastBody.skeletalMuscle - firstBody.skeletalMuscle) * 10) / 10.0;
+    }
     /** 근손실 경고 기준: 기본 -0.5kg, 약 복용 중 -0.3kg */
     public double warnLimit() { return member != null && member.onMedication() ? -0.3 : -0.5; }
     public boolean muscleWarn() { Double d = muscleDiff(); return d != null && d <= warnLimit(); }
@@ -38,9 +47,13 @@ public class HomeDto {
     public GoalDto getGoal() { return goal; }
     public BodyCompDto getLastBody() { return lastBody; }
     public BodyCompDto getPrevBody() { return prevBody; }
+    public BodyCompDto getFirstBody() { return firstBody; }
     public BodyCompDto getLastReal() { return lastReal; }
     public NutritionDto getNutrition() { return nutrition; }
     public int getMealsToday() { return mealsToday; }
+    public int getMealKcalToday() { return mealKcalToday; }
+    public List<MealDto> getMealList() { return mealList; }
+    public List<ExerciseDto> getExerciseList() { return exerciseList; }
     public int getExerciseMinToday() { return exerciseMinToday; }
     public Integer getExerciseGoalMin() { return exerciseGoalMin; }
     public CoachItemDto getTodayCoaching() { return todayCoaching; }
