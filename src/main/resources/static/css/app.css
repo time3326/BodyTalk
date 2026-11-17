@@ -821,3 +821,16 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .ch-pop .lv{display:inline-block;font-size:12px;font-weight:800;color:#5B6CD9;background:#EEF2FF;border-radius:999px;padding:4px 10px}
 .ch-pop h2{font-size:21px;margin:10px 0 6px}
 .ch-pop p{margin:0 0 18px;font-size:14px;color:var(--ink-3);line-height:1.6}
+/* 11/17 관리자 챌린지 관리 */
+.ac-tbl td b{font-weight:700}
+.ac-tbl th,.ac-tbl td{white-space:nowrap}
+.ac-tbl td:nth-child(2){white-space:normal}
+.ac-form .f{display:flex;flex-direction:column;gap:6px}
+.ac-desc{display:block;margin-top:2px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ac-preview{margin:4px 0 0;padding:12px 14px;border-radius:10px;background:var(--bg-2);font-size:13px;color:var(--ink-2);line-height:1.6}
+.ac-grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px}
+@media (max-width:900px){.ac-grid{grid-template-columns:1fr}}
+@media (max-width:760px){.ac-dates{grid-template-columns:1fr}}
+.btn.ghost-red{background:#fff;border:1px solid #F1C7C0;color:#C2412D}
+.btn.ghost-red:hover{background:#FDF1EF}

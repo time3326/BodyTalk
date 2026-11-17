@@ -15,4 +15,7 @@ public interface ChallengeCommentRepository extends JpaRepository<ChallengeComme
 
     /** 한마디 개수 */
     long countByChallenge_ChallengeId(Long challengeId);
+
+    /** 11/17 관리자 챌린지 삭제 때 한마디도 함께 지움 */
+    void deleteByChallenge_ChallengeId(Long challengeId);
 }

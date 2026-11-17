@@ -88,6 +88,85 @@ public class ChallengeService {
         return r;
     }
 
+    // ================= 관리자 (11/17) =================
+
+    /** 관리자 챌린지 목록: 모든 챌린지, 시작일 늦은 순 (모집 전·종료 포함) */
+    @Transactional(readOnly = true)
+    public List<ChallengeDto> adminList() {
+        LocalDate today = LocalDate.now();
+        return challenges.findAll(org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "startDate")).stream()
+                .map(c -> toDto(c, null, null, today)).toList();
+    }
+
+    /**
+     * 관리자 챌린지 만들기. form: title, description, verifyType, ruleType, requiredCount,
+     * recruitStartDate(비우면 지금부터 모집), startDate, endDate.
+     * 잘못된 값이 있으면 저장하지 않고 이유 목록을 돌려준다 (빈 목록 = 저장함)
+     */
+    @Transactional
+    public List<String> create(Map<String, String> form, String adminId) {
+        List<String> err = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        String title = trim(form.get("title")), desc = trim(form.get("description"));
+        String verify = trim(form.get("verifyType")), rule = trim(form.get("ruleType"));
+        if (title == null) err.add("제목을 입력해 주세요.");
+        else if (title.length() > 100) err.add("제목은 100자까지 쓸 수 있어요.");
+        if (desc == null) err.add("설명을 입력해 주세요.");
+        else if (desc.length() > 300) err.add("설명은 300자까지 쓸 수 있어요.");
+        if (!List.of("DIET", "EXERCISE", "BODY").contains(verify)) err.add("인증 기록(식단·운동·체성분)을 골라 주세요.");
+        if (!List.of("TOTAL_DAYS", "WEEKLY").contains(rule)) err.add("달성 기준 방식을 골라 주세요.");
+
+        LocalDate start = date(form.get("startDate")), end = date(form.get("endDate")), recruit = date(form.get("recruitStartDate"));
+        if (start == null || end == null) err.add("시작일과 종료일을 입력해 주세요.");
+        else {
+            if (!start.isAfter(today)) err.add("시작일은 내일 이후로 정해 주세요. 시작 전날까지 모집해요.");
+            if (end.isBefore(start)) err.add("종료일은 시작일보다 뒤여야 해요.");
+            else if (end.toEpochDay() - start.toEpochDay() + 1 > 90) err.add("기간은 90일까지 정할 수 있어요.");
+            if (recruit != null && !recruit.isBefore(start)) err.add("모집 시작일은 시작일보다 앞이어야 해요.");
+        }
+
+        Integer count = null;
+        try { count = Integer.parseInt(trim(form.get("requiredCount"))); } catch (NumberFormatException | NullPointerException e) { }
+        if (count == null || count < 1) err.add("달성 기준 숫자를 1 이상으로 입력해 주세요.");
+        else if ("WEEKLY".equals(rule) && count > 7) err.add("주당 횟수는 7회까지예요.");
+        else if ("TOTAL_DAYS".equals(rule) && start != null && end != null && !end.isBefore(start)
+                && count > end.toEpochDay() - start.toEpochDay() + 1) err.add("인증 일수가 기간(" + (end.toEpochDay() - start.toEpochDay() + 1) + "일)보다 많아요.");
+        if (!err.isEmpty()) return err;
+
+        Challenge c = new Challenge();
+        c.setTitle(title);
+        c.setDescription(desc);
+        c.setVerifyType(verify);
+        c.setRuleType(rule);
+        c.setRequiredCount(count);
+        c.setRecruitStartDate(recruit);
+        c.setStartDate(start);
+        c.setEndDate(end);
+        c.setCreatedBy(members.getReferenceById(adminId));
+        challenges.save(c);
+        return err;
+    }
+
+    /**
+     * 11/17 관리자 챌린지 삭제. 참여 기록(challenge_member)과 한마디(challenge_comment)도 같이 지운다.
+     * 회원의 식단·운동·체성분 기록은 그대로 남는다. 없는 챌린지면 null, 지웠으면 제목
+     */
+    @Transactional
+    public String delete(Long challengeId) {
+        Challenge c = challenges.findById(challengeId).orElse(null);
+        if (c == null) return null;
+        comments.deleteByChallenge_ChallengeId(challengeId);
+        joins.deleteByChallenge_ChallengeId(challengeId);
+        challenges.delete(c);
+        return c.getTitle();
+    }
+
+    private static String trim(String s) { return s == null || s.isBlank() ? null : s.trim(); }
+    private static LocalDate date(String s) {
+        try { return s == null || s.isBlank() ? null : LocalDate.parse(s.trim()); } catch (Exception e) { return null; }
+    }
+
     // ================= 상세 =================
 
     /** 상세 화면 값. 없는 챌린지면 null */

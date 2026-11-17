@@ -19,6 +19,7 @@
       <a href="${ctx}/settings" class="${active == 'settings' ? 'on' : ''}">내 정보</a>
       <c:if test="${!isAdmin}"><a href="${ctx}/support" class="${active == 'support' ? 'on' : ''}">고객센터</a></c:if>
       <c:if test="${isAdmin}"><a href="${ctx}/admin/inquiries" class="${active == 'admin' ? 'on' : ''}">문의 관리</a></c:if>
+      <c:if test="${isAdmin}"><a href="${ctx}/admin/challenges" class="${active == 'adminChallenge' ? 'on' : ''}">챌린지 관리</a></c:if>
     </nav>
     <div class="gnb-user">
       <c:if test="${isAdmin}"><span class="st done">관리자</span></c:if>

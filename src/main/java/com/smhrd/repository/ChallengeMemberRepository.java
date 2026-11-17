@@ -22,6 +22,9 @@ public interface ChallengeMemberRepository extends JpaRepository<ChallengeMember
     /** 참여 인원 (그만둔 사람 빼고) */
     long countByChallenge_ChallengeIdAndStatusNot(Long challengeId, String status);
 
+    /** 11/17 관리자 챌린지 삭제 때 참여 기록도 함께 지움 */
+    void deleteByChallenge_ChallengeId(Long challengeId);
+
     /** 참여 중인 회원 아이디 (그만둔 사람 빼고) · 참여자 현황 계산용 */
     @Query("select cm.member.memberId from ChallengeMember cm "
          + "where cm.challenge.challengeId = :challengeId and cm.status <> 'QUIT'")
