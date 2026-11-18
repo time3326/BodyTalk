@@ -136,7 +136,6 @@ public class PageDataService {
         d.startDate = g.getStartDate();
         d.targetDate = g.getTargetDate();
         d.startMuscle = g.getStartMuscleMass() == null ? null : g.getStartMuscleMass().doubleValue();
-        d.targetMuscle = g.getTargetMuscleMass() == null ? null : g.getTargetMuscleMass().doubleValue();
         // 현재 체중·골격근 = 최근 체성분 기록
         bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId).ifPresent(b -> {
             d.currentWeight = b.getWeight() == null ? null : b.getWeight().doubleValue();

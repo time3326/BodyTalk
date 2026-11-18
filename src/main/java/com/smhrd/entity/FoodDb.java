@@ -58,9 +58,9 @@ public class FoodDb {
     @Column(name = "food_category", nullable = false, length = 30)
     private String foodCategory;                 // 음식 분류
 
-    @Column(name = "avoid_for_diet_drug", nullable = false, columnDefinition = "TINYINT(1)")
-    @ColumnDefault("0")
-    private boolean avoidForDietDrug = false;    // 다이어트약 복용 시 피할 음식
+    // 1=금지 / 0=괜찮음 / NULL=모름 (NULL 허용이라 primitive boolean이 아닌 Boolean 사용)
+    @Column(name = "avoid_for_diet_drug", columnDefinition = "TINYINT(1)")
+    private Boolean avoidForDietDrug;            // 다이어트약 복용 시 피할 음식
 
     @Column(name = "avoid_reason", length = 100)
     private String avoidReason;                  // 피해야 하는 사유

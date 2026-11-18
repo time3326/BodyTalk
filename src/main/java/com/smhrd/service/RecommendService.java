@@ -207,7 +207,7 @@ public class RecommendService {
     // ───────────── 후보 음식 (food_db) ─────────────
 
     /**
-     * 후보 음식 고르기. 약 복용자면 금지 음식(avoid_for_diet_drug=1)을 DB에서부터 뺀다.
+     * 후보 음식 고르기. 약 복용자면 avoid_for_diet_drug=0(괜찮음)인 음식만 쓴다. 1(금지)과 NULL(모름)은 DB에서부터 뺀다.
      * 매번 섞어서 고르고, 분류별로 개수를 제한해 한 분류로 쏠리지 않게 한다.
      */
     private List<Map<String, Object>> pickFoods(boolean excludeDietDrug, List<String> avoid) {
@@ -337,8 +337,8 @@ public class RecommendService {
 
         if (excludeDietDrug && !usedFoodIds.isEmpty()) {
             for (FoodDb f : foods.findAllById(usedFoodIds)) {
-                if (f.isAvoidForDietDrug()) {
-                    throw new AiServerException("약 복용 중 피해야 할 음식이 추천에 들어 있어요 (" + f.getFoodName() + ")");
+                if (!Boolean.FALSE.equals(f.getAvoidForDietDrug())) {   // 0만 통과, 1(금지)·NULL(모름)은 막음
+                    throw new AiServerException("약 복용 중 피해야 하거나 확인되지 않은 음식이 추천에 들어 있어요 (" + f.getFoodName() + ")");
                 }
             }
         }
