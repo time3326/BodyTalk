@@ -165,8 +165,21 @@ public class DailyDto {
     public int getBarDays() { return streak == 0 ? 0 : (streak - 1) % 14 + 1; }
     public String getBarPct() { return String.format("%.1f", getBarDays() * 100.0 / 14); }
 
-    /** 카드 색: 14일 이상 파랑(t21), 아니면 초록(t7) */
-    public String getCardCss() { return streak >= 14 ? "t21" : "t7"; }
+    /** 11/18 카드 색: 1~13일 초록(t7), 14~29일 파랑(t21), 30일 분홍(t30) */
+    public String getCardCss() { return streak >= 30 ? "t30" : streak >= 14 ? "t21" : "t7"; }
+
+    /** 11/18 카드 아래 막대: 다음 색 카드까지 진행률 (초록 0→14일, 파랑 14→30일, 분홍은 가득) */
+    public String getCardPct() {
+        double p = streak >= 30 ? 100 : streak >= 14 ? (streak - 14) * 100.0 / 16 : streak * 100.0 / 14;
+        return String.format("%.1f", p);
+    }
+
+    /** 11/18 카드 아래 한 줄 */
+    public String getCardGoal() {
+        if (streak >= 30) return "30일 연속 기록 달성! 가장 높은 분홍 카드예요";
+        if (streak >= 14) return "30일 분홍 카드까지 " + (30 - streak) + "일";
+        return "14일 파란 카드까지 " + (14 - streak) + "일";
+    }
 
     /** 11/18 달성 안내 배너: 오늘 칸이 초록이면 다음 배지까지 남은 날 */
     public boolean isShowGreenBanner() { return checkedToday && "g".equals(todayTone); }

@@ -124,19 +124,17 @@
         <c:choose>
           <c:when test="${d.streak > 0}">
             <div class="mc-wrap"><div class="rng"><bt:date value="${d.runStart}" pattern="M.d"/> ~ <bt:date value="${d.today}" pattern="M.d"/> (이번 연속 구간)</div>
-              <div class="mint ${d.cardCss}" id="mintCard">
-                <span class="mint-logo"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></i>바디톡</span>
-                <span class="mint-tag">DAILY RECORD</span>
-                <span class="mint-n num">${d.streak}일</span>
-                <span class="mint-sub">연속 초록 ${d.streak}일 · 이번 판 초록 ${d.green}일</span>
-                <div class="mint-bar"><i style="width:${d.barPct}%"></i></div>
-                <span class="mint-next">${d.cardNext}</span>
-                <img class="mint-char" src="${ctx}/img/bimandu.png" alt="">
+              <%-- 11/18 카드 그림: 1~13일 초록(t7) · 14~29일 파랑(t21) · 30일 분홍(t30). 그림 static/img/card-t*.png 위에 숫자와 막대만 얹음 --%>
+              <div class="pcard" id="mintCard">
+                <img class="pc-img" src="${ctx}/img/card-${d.cardCss}.png" alt="${d.streak}일째 연속 기록 카드">
+                <span class="pc-n">${d.streak}</span>
+                <div class="pc-bar"><i style="width:${d.cardPct}%"></i></div>
               </div>
+              <p class="bc-next">${d.cardGoal}</p>
               <button class="btn mc-save" type="button" data-save="mintCard" data-name="bodytalk-daily-card.png">인증 카드 이미지로 저장</button>
             </div>
           </c:when>
-          <c:otherwise><p class="note">초록 하루부터 카드가 생겨요. 7일째 초록 카드, 14일째 파랑 카드로 바뀌어요.</p></c:otherwise>
+          <c:otherwise><p class="note">초록 하루부터 카드가 생겨요. 14일째 파란 카드, 30일째 분홍 카드로 바뀌어요.</p></c:otherwise>
         </c:choose>
       </section>
       <section class="box">

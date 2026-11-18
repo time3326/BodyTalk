@@ -924,3 +924,13 @@ body:has(.home){background:#F3F5F4}
 .jg-a .auto.o i{background:var(--amber)}
 /* 11/18 리포트 예상 도달일: 목표일보다 빠름 */
 .stat .s .early{color:var(--green-d)}
+
+/* ===== 11/18 받은 인증 카드: 그림(static/img/card-t7·t21·t30.png) 위에 숫자와 진행 막대 ===== */
+@font-face{font-family:"BT Jua Digits";src:url("../fonts/jua-digits.woff2") format("woff2");font-display:swap}   /* Jua(OFL) 숫자 0~9만 */
+.pcard{position:relative;container-type:inline-size;line-height:0}
+.pcard .pc-img{display:block;width:100%;height:auto}
+.pcard .pc-n{position:absolute;right:79.6%;top:30.5%;font-family:"BT Jua Digits",system-ui,sans-serif;font-size:12.6cqw;line-height:1;color:#fff;letter-spacing:-0.02em;
+  text-shadow:0 .25cqw 0 rgba(0,0,0,.07),0 .7cqw 1.2cqw rgba(0,0,0,.12)}
+.pcard .pc-bar{position:absolute;left:9.2%;width:81.2%;top:84.2%;height:7.4%;border-radius:999px;overflow:hidden}
+.pcard .pc-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.85));box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+.bc-next{margin:8px 0 0;font-size:12px;color:var(--ink-3);text-align:center}
