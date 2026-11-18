@@ -67,11 +67,15 @@ public class DailyService {
     }
 
     /** 목록 카드 · 상세 화면 값 */
-    @Transactional(readOnly = true)
+    @Transactional
     public DailyDto view(String memberId) {
         LocalDate today = LocalDate.now();
         DailyDto d = new DailyDto();
         d.today = today;
+
+        // 11/18 자동 인증: 오늘 식단·운동·체성분 기록이 1건이라도 있으면 버튼 없이 오늘 칸을 판정한다.
+        // daily_check(오늘 줄)를 자동으로 만들거나 끼니 수·운동 분을 최신 값으로 고친다. 판정 자체는 기록으로 매번 다시 계산
+        autoCheck(memberId, today);
 
         // 내 칼로리 범위 · 코칭 범위 · 끼니 수
         MemberProfile p = profiles.findById(memberId).orElse(null);
@@ -227,6 +231,16 @@ public class DailyService {
         return "OK";
     }
 
+    /** 11/18 식단 화면 '오늘 영양'의 목표 칼로리: 데일리와 같은 계산 (체성분이 없으면 kcalTarget = null) */
+    @Transactional(readOnly = true)
+    public DailyDto range(String memberId) {
+        DailyDto d = new DailyDto();
+        MemberProfile p = profiles.findById(memberId).orElse(null);
+        d.exerciseOnly = p != null && "EXERCISE".equals(p.getCoachingScope());
+        setRange(d, memberId, p);
+        return d;
+    }
+
     /**
      * 내 칼로리 범위. 목표 칼로리 = 최근 기초대사량 × 활동 계수(주 운동 횟수)
      *  - 다이어트: -500 (기초대사량 아래로는 안 내림), 범위 70% ~ 100%
@@ -281,7 +295,25 @@ public class DailyService {
         return createdAt instanceof LocalDateTime t && t.toLocalDate().isAfter(day);
     }
 
-    /** 오늘 버튼 누르기 ('오늘 먹은 건 다 기록했어요' / '주황으로 기록 남기기'). 안 되면 이유(글자), 되면 null */
+    /** 11/18 오늘 기록이 있으면 daily_check 오늘 줄을 저장(없으면 새로, 있으면 값만 갱신) */
+    private void autoCheck(String memberId, LocalDate today) {
+        DayRec t = load(memberId, today, today).getOrDefault(today, new DayRec());
+        if (!t.any()) return;
+        DailyCheck c = checks.findByMember_MemberIdAndCheckDate(memberId, today).orElseGet(() -> {
+            DailyCheck n = new DailyCheck();
+            n.setMember(members.getReferenceById(memberId));
+            n.setCheckDate(today);
+            return n;
+        });
+        Set<String> types = new HashSet<>();
+        for (String x : t.mealTypes) types.add(MEAL_NAMES.getOrDefault(x, x));
+        c.setMealCount(types.size());
+        c.setExerciseMin(exercises.sumMinutes(memberId, today).intValue());
+        c.setBodyMeasured(t.body);
+        checks.save(c);
+    }
+
+    /** (11/18부터 화면에서 안 씀: 자동 인증) 오늘 버튼 누르기 ('오늘 먹은 건 다 기록했어요' / '주황으로 기록 남기기'). 안 되면 이유(글자), 되면 null */
     @Transactional
     public String check(String memberId) {
         LocalDate today = LocalDate.now();

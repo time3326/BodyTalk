@@ -10,6 +10,10 @@
 <bt:gnb active="challenge"/>
 <main class="wrap page">
   <a class="back" href="${ctx}/challenge">‹ 챌린지 목록</a>
+  <%-- 11/18 달성 안내 배너: 오늘 칸이 초록이 되면 --%>
+  <c:if test="${d.showGreenBanner}">
+  <div class="ok-banner dark" role="status"><span class="ic" aria-hidden="true">🎉</span><div><b>오늘 칸이 초록이 됐어요</b><span class="num">연속 초록 ${d.streak}일 · ${d.cardNext}</span></div></div>
+  </c:if>
   <div class="phead tight"><div>
     <span class="st done">매일 · 30일 한 판</span>
     <h1 style="margin-top:8px">데일리 기록 챌린지</h1>
@@ -83,17 +87,11 @@
           <dt>구간 주황</dt><dd>${d.runOrange} / 2번 <span class="muted">(3번째면 끊김)</span></dd>
         </dl>
 
+        <%-- 11/18 자동 인증: 버튼 없이 기록으로 판정 (DailyService.autoCheck) --%>
         <div class="jg-a">
           <c:choose>
-            <c:when test="${d.checkedToday}"><span class="btn off">${d.todayTone == 'g' ? '오늘 초록 인증 완료' : '오늘 주황으로 기록함'}</span></c:when>
-            <c:when test="${d.canCheck && d.todayTone == 'g'}">
-              <form method="post" action="${ctx}/challenge/daily/check"><button class="btn dark">오늘 먹은 건 다 기록했어요</button></form>
-              <c:if test="${d.shortMeals}"><a class="btn" href="${ctx}/record/meal">식단 더 기록하기</a></c:if>
-            </c:when>
-            <c:when test="${d.canCheck}">
-              <form method="post" action="${ctx}/challenge/daily/check"><button class="btn amber-btn">주황으로 기록 남기기</button></form>
-              <a class="btn" href="${ctx}/record/meal">식단 기록하기</a>
-            </c:when>
+            <c:when test="${d.checkedToday}"><span class="auto ${d.todayTone}"><i aria-hidden="true">✓</i>${d.todayTone == 'g' ? '자동 인증 중 · 지금은 초록' : '자동 인증 중 · 지금은 주황'}</span>
+              <c:if test="${d.todayTone != 'g' or d.shortMeals}"><a class="btn" href="${ctx}/record/meal">식단 더 기록하기</a></c:if></c:when>
             <c:otherwise><a class="btn dark" href="${ctx}/record/meal">식단 기록하러 가기</a></c:otherwise>
           </c:choose>
           <c:if test="${not empty d.judgeFoot}"><small>${d.judgeFoot}</small></c:if>
@@ -156,7 +154,7 @@
           <dt>초록</dt><dd>식단 1끼 이상 + 칼로리가 <b>내 범위</b> 안. 감량은 목표의 70~100%, 유지·근육은 70~110%</dd>
           <dt>주황</dt><dd>기록은 했지만 범위를 넘거나 70%보다 적은 날. 연속은 이어지지만 일수엔 안 더해요. <b>한 구간에 3번째 주황이면 끊겨요</b></dd>
           <dt>하양</dt><dd>기록이 하나도 없는 날. 연속이 0부터 다시 시작해요</dd>
-          <dt>버튼</dt><dd>오늘은 버튼을 눌러 인증해요. 안 누른 날도 기록이 있으면 다음 날 자동으로 판정돼요</dd>
+          <dt>자동 인증</dt><dd>버튼은 없어요. 식단·운동·체성분을 기록하면 바로 판정하고, 더 기록할 때마다 다시 계산해서 밤 12시에 그날 칸이 확정돼요</dd>
           <dt>배지</dt><dd>한 구간에서 초록 7일째 7일 배지, 14일째 14일 배지(7일 배지가 바뀜). 한 판 30일이 모두 초록이면 스페셜 만두</dd>
         </dl>
       </section>

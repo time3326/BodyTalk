@@ -7,7 +7,7 @@
 <%-- 챌린지 목록 · 값: daily(데일리 기록 챌린지, 맨 앞 카드), joined(참여 중·신청함), open(둘러보기: 모집중 먼저, 진행중 / 모집 전은 안 보임), recruitCount·runningCount, done(완료한 챌린지) --%>
 <bt:gnb active="challenge"/>
 <main class="wrap page">
-  <div class="phead"><div><h1>챌린지</h1><p class="sub">모든 챌린지는 <b>기록 습관</b>을 만드는 기록 챌린지예요. 데일리는 하루 한 번 직접 인증하고, 운영자 챌린지는 기록만 하면 자동으로 인증돼요.</p></div></div>
+  <div class="phead"><div><h1>챌린지</h1><p class="sub">모든 챌린지는 <b>기록 습관</b>을 만드는 기록 챌린지예요. 데일리도 운영자 챌린지도 따로 누를 버튼 없이 기록만 하면 자동으로 인증돼요.</p></div></div>
 
   <div class="sec-h"><h2>참여 중</h2></div>
 
@@ -28,7 +28,7 @@
     </div>
     <div class="act">
       <c:choose>
-        <c:when test="${daily.checkedToday}"><a class="btn" href="${ctx}/challenge/daily">${daily.todayTone == 'g' ? '오늘 초록 인증 ✓' : '오늘 주황 기록함'}</a></c:when>
+        <c:when test="${daily.checkedToday}"><a class="btn" href="${ctx}/challenge/daily">${daily.todayTone == 'g' ? '오늘 초록 ✓ 자동 인증' : '오늘 주황 · 자동 판정'}</a></c:when>
         <c:when test="${daily.canCheck}"><a class="btn dark" href="${ctx}/challenge/daily">오늘 판정 보고 인증하기</a></c:when>
         <c:otherwise><a class="btn" href="${ctx}/challenge/daily">오늘 기록하러 가기</a></c:otherwise>
       </c:choose>

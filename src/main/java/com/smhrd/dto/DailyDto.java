@@ -95,7 +95,7 @@ public class DailyDto {
         switch (todayReason) {
             case "OK": case "NO_RANGE":
                 if (isShortMeals()) return "평소 " + getMealPlanText() + " 중 " + todayMeals + "끼 기록했어요";
-                return checkedToday ? "오늘은 초록으로 인증했어요" : "오늘 인증할 수 있어요";
+                return "지금 초록이에요";
             case "OVER": return "목표 칼로리를 넘었어요";
             case "LOW": return "너무 적게 먹었어요";
             case "NO_MEAL": return "식단 기록이 없어요";
@@ -110,8 +110,8 @@ public class DailyDto {
         switch (todayReason) {
             case "OK":
                 if (exerciseOnly) return "코칭 범위가 '운동만'이라 식단 1끼 + 운동 1건이면 인증이에요. 칼로리는 보지 않아요.";
-                if (isShortMeals()) return "오늘 " + todayMeals + "끼만 드셨다면 그대로 인증해도 돼요. 칼로리가 내 범위 안이라 초록이에요. 아직 드실 거면 마저 기록해 주세요.";
-                return "칼로리가 내 범위 안이에요. 오늘 먹은 걸 다 기록했다면 인증하세요.";
+                if (isShortMeals()) return "오늘 " + todayMeals + "끼만 기록했지만 칼로리가 내 범위 안이라 지금은 초록이에요. 아직 드실 거면 마저 기록해 주세요.";
+                return "칼로리가 내 범위 안이에요. 이대로 하루가 끝나면 오늘은 초록으로 확정돼요.";
             case "NO_RANGE":
                 return "체성분(기초대사량) 기록이 없어 칼로리는 보지 않아요. 체성분을 기록하면 내 칼로리 범위가 생겨요.";
             case "OVER":
@@ -128,7 +128,7 @@ public class DailyDto {
     }
 
     public String getJudgeFoot() {
-        if (checkedToday) return "더 기록하면 판정이 다시 계산돼요.";
+        if (checkedToday) return "따로 누를 버튼은 없어요. 기록할 때마다 다시 판정하고, 밤 12시에 오늘 칸이 확정돼요.";
         switch (todayReason) {
             case "OK": case "NO_RANGE":
                 return isShortMeals() ? "끼니 수는 인증 조건이 아니에요. 대충 1끼만 적으면 칼로리가 70% 아래라 주황이 돼요."
@@ -136,7 +136,7 @@ public class DailyDto {
             case "OVER": return "치킨·피자·맥주를 먹은 날도 기록하면 연속이 끊기지 않아요. (한 구간에 주황 2번까지)";
             case "LOW": return "약을 쓰는 중이라 입맛이 없다면 AI 코치에게 단백질 위주 식단을 물어보세요.";
             case "NONE": return "";
-            default: return "버튼을 안 눌러도 기록이 있으면 다음 날 자동으로 판정돼요.";
+            default: return "기록하면 버튼 없이 자동으로 판정돼요.";
         }
     }
 
@@ -167,6 +167,9 @@ public class DailyDto {
 
     /** 카드 색: 14일 이상 파랑(t21), 아니면 초록(t7) */
     public String getCardCss() { return streak >= 14 ? "t21" : "t7"; }
+
+    /** 11/18 달성 안내 배너: 오늘 칸이 초록이면 다음 배지까지 남은 날 */
+    public boolean isShowGreenBanner() { return checkedToday && "g".equals(todayTone); }
 
     public String getCardNext() {
         int left = 14 - getBarDays();

@@ -32,13 +32,21 @@
       <span class="s num">목표 ${goal.targetWeight}kg</span></div>
     </c:otherwise>
     </c:choose>
+    <%-- 11/18 예상 도달일 = 남은 양 ÷ 최근 주당 속도 (PageDataService.pace) --%>
+    <c:set var="early" value="${goal.daysEarly()}"/>
     <div class="stat"><span class="k">예상 도달일</span><span class="v num"><c:choose><c:when test="${goal.expectedDate != null}"><bt:date value="${goal.expectedDate}" pattern="M/d"/></c:when><c:otherwise>—</c:otherwise></c:choose></span>
-      <span class="s ${goal.late() ? 'warn' : ''}">목표일 <bt:date value="${goal.targetDate}" pattern="M/d"/><c:if test="${goal.late()}">보다 늦어요</c:if></span></div>
+      <span class="s num ${goal.late() ? 'warn' : ''}">목표일 <bt:date value="${goal.targetDate}" pattern="M/d"/><c:choose>
+        <c:when test="${goal.stalled}"> · 최근 기록으로는 아직 목표 쪽으로 움직이지 않아요</c:when>
+        <c:when test="${early != null and early > 0}">보다 <b class="early">${early}일 빨라요</b></c:when>
+        <c:when test="${early != null and early < 0}">보다 ${-early}일 늦어요</c:when>
+        <c:when test="${early != null}"> 그대로예요</c:when>
+        <c:otherwise> · 체성분을 1주 이상 간격으로 두 번 기록하면 계산돼요</c:otherwise>
+      </c:choose><c:if test="${not empty goal.paceText()}"> · ${goal.paceText()}</c:if></span></div>
   </div>
 
   <c:if test="${goal.late()}">
   <div class="notice mt32">
-    <p><b>${goal.weeklyPace != null ? '지금 속도(주 ' += goal.weeklyPace += 'kg)로는 목표일까지 어려워요.' : '지금 속도로는 목표일까지 어려워요.'}</b> 기간을 늘리거나 코치와 계획을 다시 세워 보세요.</p>
+    <p><b>${not empty goal.paceText() ? '지금 속도(' += goal.paceText() += ')로는 목표일까지 어려워요.' : '지금 속도로는 목표일까지 어려워요.'}</b> 기간을 늘리거나 코치와 계획을 다시 세워 보세요.</p>
     <a class="btn sm" href="${ctx}/onboarding/goal">기간 조정</a>
     <a class="btn dark sm" href="${ctx}/coach">코치와 상담</a>
   </div>
@@ -103,21 +111,40 @@
   <script src="${ctx}/js/lib/chart-4.4.1.umd.js"></script>
   <script>
     // [{d:'10/05', w:74.4}, ...] 오래된 순 (PageController.report의 chartRows)
-    const rows = [<c:forEach var="r" items="${chartRows}" varStatus="s">{ d: '${fn:escapeXml(r.d)}', w: ${empty r.w ? 'null' : r.w} }${s.last ? '' : ','}</c:forEach>];
-    const target = ${goal != null and goal.targetWeight != null ? goal.targetWeight : 'null'};
+    // 11/18 x축을 날짜(목표 시작일부터 며칠째)로 바꾸고 선 3개: 실제 체중 · 목표 가이드(시작 → 목표일) · 예상 추세(최근 → 예상 도달일)
+    const day0 = new Date('${goal != null and goal.startDate != null ? goal.startDate : history[history.size() - 1].inputDate}T00:00');
+    const dayOf = s => Math.round((new Date(s + 'T00:00') - day0) / 86400000);
+    const md = n => { const t = new Date(day0.getTime() + n * 86400000); return (t.getMonth() + 1) + '/' + t.getDate(); };
+    // 실제 체중: history는 최신순 → 뒤집어서 오래된 순
+    const actual = [<c:forEach var="b" items="${history}" varStatus="s"><c:if test="${b.weight != null}">{ x: dayOf('${b.inputDate}'), y: ${b.weight} },</c:if></c:forEach>].reverse();
+    const sw = ${goal != null and goal.startWeight != null ? goal.startWeight : 'null'};
+    const tw = ${goal != null and goal.targetWeight != null ? goal.targetWeight : 'null'};
+    const td = ${goal != null and goal.targetDate != null ? "dayOf('" += goal.targetDate += "')" : 'null'};
+    const ed = ${goal != null and goal.expectedDate != null and !goal.muscleGoal() ? "dayOf('" += goal.expectedDate += "')" : 'null'};
+    const guide = sw != null && tw != null && td != null ? [{ x: 0, y: sw }, { x: td, y: tw }] : [];
+    const last = actual[actual.length - 1];
+    const trend = last && ed != null && tw != null ? [last, { x: ed, y: tw }] : [];
+    const xs = [...actual, ...guide, ...trend].map(p => p.x);
+    const ys = [...actual, ...guide, ...trend].map(p => p.y);
     new Chart(document.getElementById('weightChart'), {
       type: 'line',
       data: {
-        labels: rows.map(r => r.d),
         datasets: [
-          { label: '체중', data: rows.map(r => r.w), borderColor: '#0E1A16', backgroundColor: '#0E1A16', borderWidth: 2, pointRadius: 3, tension: 0 },
-          ...(target ? [{ label: '목표', data: rows.map(() => target), borderColor: '#9AA5A0', borderDash: [3, 4], borderWidth: 1, pointRadius: 0 }] : [])
+          { label: '실제 체중', data: actual, borderColor: '#0E1A16', backgroundColor: '#0E1A16', borderWidth: 2.5, pointRadius: 3.5, tension: 0 },
+          ...(guide.length ? [{ label: '목표 가이드', data: guide, borderColor: '#9AA5A0', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0 }] : []),
+          ...(trend.length ? [{ label: '예상 추세', data: trend, borderColor: '#0B7A5F', backgroundColor: '#0B7A5F', borderDash: [2, 4], borderWidth: 2.5, pointRadius: [0, 5] }] : [])
         ]
       },
       options: {
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { boxWidth: 16, boxHeight: 2, font: { family: 'Pretendard Variable', size: 12 } } } },
-        scales: { y: { grid: { color: '#EEF1EF' }, ticks: { callback: v => v + 'kg' } }, x: { grid: { display: false } } }
+        plugins: {
+          legend: { labels: { boxWidth: 16, boxHeight: 2, font: { family: 'Pretendard Variable', size: 12 } } },
+          tooltip: { callbacks: { title: it => md(it[0].parsed.x), label: it => it.dataset.label + ' ' + it.parsed.y + 'kg' } }
+        },
+        scales: {
+          y: { grid: { color: '#EEF1EF' }, suggestedMin: Math.floor(Math.min(...ys)) - 0.5, suggestedMax: Math.ceil(Math.max(...ys)) + 0.5, ticks: { callback: v => v + 'kg' } },
+          x: { type: 'linear', min: Math.min(0, ...xs), max: Math.ceil(Math.max(...xs) / 7) * 7, grid: { display: false }, ticks: { stepSize: 7, callback: v => md(v) } }
+        }
       }
     });
   </script>

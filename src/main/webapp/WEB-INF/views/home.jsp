@@ -11,18 +11,12 @@
   .coach .rec-e{flex:none;margin-left:auto;white-space:nowrap;text-align:right}
   .coach .rec-vid{display:inline-block;padding:3px 12px;border:1px solid currentColor;border-radius:999px;font-size:12px;line-height:1.5;color:inherit;text-decoration:none;opacity:.9}
   .coach .rec-vid:hover{opacity:1;background:rgba(255,255,255,.14)}
-  /* 오늘 기록: 식단·운동 목록 */
-  .today-list{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid rgba(0,0,0,.08)}
-  .today-list li{display:flex;align-items:baseline;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(0,0,0,.06)}
-  .today-list .tl-k{flex:none;min-width:2.6em;font-weight:600}
-  .today-list .tl-v{flex:1;min-width:0;overflow-wrap:anywhere}
-  .today-list .tl-e{flex:none;margin-left:auto;white-space:nowrap;text-align:right}
 </style>
 </head>
 <body>
 <%-- S-05 홈 (main_home_01) · 값: PageDataService.home()
      마지막 측정일 body_composition.input_date, 오늘 기록 meal_log·exercise_log,
-     최근 대화 chatbot_log, 근손실 체크 body_composition.skeletal_muscle 최근 2건 비교
+     근육 경고 body_composition.skeletal_muscle 최근 2건 비교(줄었을 때만), 오늘의 챌린지 daily·myChallenges(11/18)
      오늘의 코칭 카드: rec (AiRecommendDto, HomeCoachingAdvice가 넣음. 없으면 null) --%>
 <bt:gnb active="home"/>
 <c:set var="g" value="${h.goal}"/>
@@ -75,23 +69,21 @@
         <div class="who" id="coach-h"><i></i>오늘의 코칭</div>
         <c:choose>
           <c:when test="${rec != null and h.bodyToday()}">
-            <blockquote>${fn:escapeXml(rec.summary)}</blockquote>
-            <p class="why num">하루 총 권장 섭취량 <fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal · 하루 운동 ${rec.exerciseMinutes}분 (${rec.exercises.size()}가지)</p>
-            <ul class="list">
-              <c:forEach var="m" items="${rec.meals}">
-                <li class="rec-row">
-                  <b class="rec-k">${fn:escapeXml(m.type)}</b>
-                  <span class="rec-v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span>
-                  <span class="rec-e num"><c:if test="${m.kcal != null}">${m.kcal} kcal</c:if></span>
-                </li>
-              </c:forEach>
-              <c:forEach var="e" items="${rec.exercises}">
-                <li class="rec-row">
-                  <span class="rec-v"><b>${fn:escapeXml(e.exerciseName)}</b> <span class="num">${e.minutes}분</span></span>
-                  <span class="rec-e"><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="rec-vid" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">▶ 영상</a></c:if></span>
-                </li>
-              </c:forEach>
-            </ul>
+            <%-- 11/18 B안: 큰 글씨 한 줄(저장된 합계) + 코치 한마디 한 줄 + 식단·운동 두 칸 --%>
+            <div class="cz-h">오늘은 <em class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/>kcal</em> 먹고 <em class="num">${rec.exerciseMinutes}분</em> 움직여요</div>
+            <c:if test="${not empty rec.summary}"><p class="cz-say" title="${fn:escapeXml(rec.summary)}">코치 한마디 · ${fn:escapeXml(rec.summary)}</p></c:if>
+            <div class="cz-grid">
+              <div class="cz-box"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
+                <c:forEach var="m" items="${rec.meals}">
+                <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal}</c:if></span></div>
+                </c:forEach>
+              </div>
+              <div class="cz-box"><h3>운동 <b class="num">${rec.exerciseMinutes}분</b></h3>
+                <c:forEach var="e" items="${rec.exercises}">
+                <div class="cz-r"><span class="v w">${fn:escapeXml(e.exerciseName)}</span><span class="e num">${e.minutes}분</span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if></div>
+                </c:forEach>
+              </div>
+            </div>
           </c:when>
           <c:otherwise>
             <blockquote style="font-size:18px;color:#CFE3DB">${h.bodyToday() ? '오늘의 식단·운동 추천을 받아보세요.' : '오늘 체성분을 입력하면 추천을 만들어 드려요.'}</blockquote>
@@ -144,16 +136,6 @@
             <span class="meter"><i style="width:<fmt:formatNumber value="${exPct}" maxFractionDigits="0"/>%"></i></span>
           </a>
         </div>
-        <c:if test="${not empty h.mealList or not empty h.exerciseList}">
-        <ul class="today-list">
-          <c:forEach var="m" items="${h.mealList}">
-            <li><span class="tl-k">${fn:escapeXml(m.mealType)}</span><span class="tl-v">${fn:escapeXml(m.foods)}</span><span class="tl-e num"><c:if test="${m.kcal != null}"><fmt:formatNumber value="${m.kcal}" pattern="#,##0"/> kcal</c:if></span></li>
-          </c:forEach>
-          <c:forEach var="e" items="${h.exerciseList}">
-            <li><span class="tl-k">운동</span><span class="tl-v">${fn:escapeXml(e.name)}</span><span class="tl-e num">${fn:escapeXml(e.amount)}<c:if test="${e.kcal != null}"> · ${e.kcal} kcal</c:if></span></li>
-          </c:forEach>
-        </ul>
-        </c:if>
       </div>
     </section>
 
@@ -185,35 +167,60 @@
         </c:choose>
       </section>
 
-      <section class="block" aria-labelledby="mus-h">
-        <div class="sec-h"><h2 id="mus-h">근손실 체크</h2><c:if test="${onMed}"><a href="${ctx}/coach/medication">자세히 ›</a></c:if></div>
-        <c:set var="diff" value="${h.muscleDiff()}"/>
-        <c:set var="total" value="${h.muscleChangeSinceStart()}"/>
-        <c:choose>
-          <c:when test="${diff != null and total != null}">
-          <dl class="mus num">
-            <dt>골격근량 <bt:date value="${h.firstBody.inputDate}" pattern="M/d"/> → <bt:date value="${h.lastBody.inputDate}" pattern="M/d"/></dt>
-            <dd>${h.firstBody.skeletalMuscle} → ${h.lastBody.skeletalMuscle}kg</dd>
-            <dt>시작 대비 변화량</dt>
-            <dd><b>${total > 0 ? '+' : ''}${total}kg</b></dd>
-            <dt>직전 측정 대비</dt>
-            <dd>
-              <c:if test="${!h.muscleWarn()}"><span class="ok">${diff >= 0 ? '+' : ''}${diff}kg 정상</span></c:if>
-              <c:if test="${h.muscleWarn()}"><span class="bad">${diff}kg 주의</span></c:if>
-            </dd>
-          </dl>
-          <c:if test="${onMed}"><p class="foot">약 복용 중이라 경고 기준을 <span class="num">${h.warnLimit()}kg</span>로 낮췄어요. (기본 -0.5kg)</p></c:if>
-          </c:when>
-          <c:otherwise><p class="first-empty">체성분을 두 번 이상 측정하면 시작과 비교해 드려요.</p></c:otherwise>
-        </c:choose>
-      </section>
+      <%-- 11/18 근육 경고: 직전 측정보다 기준 이상 줄었을 때만 (HomeDto.muscleWarn: 기본 -0.5kg, 약 복용 중 -0.3kg) --%>
+      <c:if test="${h.muscleWarn()}">
+      <div class="mw" role="status"><span class="ic" aria-hidden="true">!</span><div>
+        <b>근육이 직전보다 <span class="num">${-h.muscleDiff()}kg</span> 줄었어요</b>
+        <p class="num"><bt:date value="${h.prevBody.inputDate}" pattern="M/d"/>${' ' += h.prevBody.skeletalMuscle}kg → <bt:date value="${h.lastBody.inputDate}" pattern="M/d"/>${' ' += h.lastBody.skeletalMuscle}kg · ${onMed ? '약 복용 중 ' : ''}기준(${h.warnLimit()}kg)보다 많이 줄었어요. 단백질을 한 끼 더 챙기고 근력 운동을 넣어 보세요.</p>
+        <a href="${ctx}${onMed ? '/coach/medication' : '/report'}">${onMed ? '약 코칭에서 보기 ›' : '목표 리포트에서 보기 ›'}</a>
+      </div></div>
+      </c:if>
 
-      <section class="block" aria-labelledby="chat-h">
-        <div class="sec-h"><h2 id="chat-h">최근 코치 대화</h2><a href="${ctx}/coach">이어서 대화 ›</a></div>
-        <c:choose>
-          <c:when test="${h.lastChat != null}"><p class="chat-last"><time><bt:date value="${h.lastChat.createdAt}" pattern="M/d HH:mm"/></time><span>${fn:escapeXml(h.lastChat.content)}</span></p></c:when>
-          <c:otherwise><p class="first-empty">아직 나눈 대화가 없어요.</p></c:otherwise>
-        </c:choose>
+      <%-- 11/18 오늘의 챌린지: 데일리(DailyService.view) + 참여 중·진행 중 챌린지(ChallengeService.list joined) --%>
+      <c:set var="dy" value="${daily}"/>
+      <section class="block sc" aria-labelledby="ch-h">
+        <div class="sec-h"><h2 id="ch-h">오늘의 챌린지</h2><a href="${ctx}/challenge">챌린지 ›</a></div>
+        <div class="sc-row">
+          <div class="sc-t"><a class="nm" href="${ctx}/challenge/daily">데일리 기록<c:if test="${dy.streak > 0}"> · 연속 ${dy.streak}일째</c:if></a><a href="${ctx}/record/meal">식단 기록 ›</a></div>
+          <c:choose>
+            <c:when test="${dy.kcalTarget != null and !dy.exerciseOnly}">
+              <c:set var="st" value="${dy.todayMeals == 0 ? 'none' : (dy.todayKcal < dy.kcalLow ? 'low' : (dy.todayKcal > dy.kcalHigh ? 'over' : 'ok'))}"/>
+              <div class="sc-m num"><c:choose>
+                <c:when test="${st == 'none'}">오늘 식단 기록이 <em>아직 없어요</em></c:when>
+                <c:when test="${st == 'low'}">목표 <fmt:formatNumber value="${dy.kcalTarget}" pattern="#,##0"/>kcal 중 <em><fmt:formatNumber value="${dy.kcalTarget - dy.todayKcal}" pattern="#,##0"/>kcal 부족</em></c:when>
+                <c:when test="${st == 'over'}">초록 범위보다 <em class="r"><fmt:formatNumber value="${dy.todayKcal - dy.kcalHigh}" pattern="#,##0"/>kcal 넘었어요</em></c:when>
+                <c:otherwise>목표 칼로리 안이에요 · <em class="g">초록</em></c:otherwise>
+              </c:choose></div>
+              <div class="sc-bar"><span class="band" style="left:${dy.gaugeLowPct}%;width:${dy.gaugeWidthPct}%"></span><i class="${st == 'ok' ? 'g' : (st == 'over' ? 'r' : '')}" style="width:${dy.gaugePinPct}%"></i></div>
+              <div class="sc-s num"><c:choose>
+                <c:when test="${st == 'none'}">한 끼라도 기록하면 오늘 칸이 채워져요 · 목표 <fmt:formatNumber value="${dy.kcalTarget}" pattern="#,##0"/>kcal</c:when>
+                <c:when test="${st == 'low'}">지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · <fmt:formatNumber value="${dy.kcalLow - dy.todayKcal}" pattern="#,##0"/>kcal 더 먹으면 초록이에요</c:when>
+                <c:when test="${st == 'over'}">지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · 오늘은 주황이에요. 내일 다시 초록에 도전해요</c:when>
+                <c:otherwise>지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · <fmt:formatNumber value="${dy.kcalHigh - dy.todayKcal}" pattern="#,##0"/>kcal 더 먹어도 초록이에요</c:otherwise>
+              </c:choose></div>
+            </c:when>
+            <c:otherwise>
+              <div class="sc-m">${dy.todayTone == '' ? '오늘 기록이 <em>아직 없어요</em>' : '오늘 기록이 있어요'}</div>
+              <div class="sc-s">${dy.exerciseOnly ? '식단 1끼와 운동 1건을 기록하면 오늘 칸이 채워져요' : '체성분을 기록하면 목표 칼로리를 알려 드려요'}</div>
+            </c:otherwise>
+          </c:choose>
+        </div>
+        <c:forEach var="ch" items="${myChallenges}">
+        <div class="sc-row">
+          <div class="sc-t"><a class="nm" href="${ctx}/challenge/detail?id=${ch.id}">${fn:escapeXml(ch.title)}</a><a href="${ctx}${ch.recordPath}">${ch.verifyLabel} 기록 ›</a></div>
+          <c:choose>
+            <c:when test="${ch.weekly}">
+              <div class="sc-m num"><c:choose><c:when test="${ch.weekNeed > 0}">이번 주 <em>${ch.weekNeed}회 더</em> 필요해요</c:when><c:otherwise>이번 주 기준을 <em class="g">채웠어요</em></c:otherwise></c:choose></div>
+              <div class="sc-dots"><c:forEach var="i" begin="1" end="${ch.requiredCount}"><b class="${i <= ch.thisWeekCount ? 'on' : ''}"></b></c:forEach></div>
+              <div class="sc-s num">이번 주 ${ch.thisWeekCount} / ${ch.requiredCount}회<c:if test="${ch.weekNeed > 0}"> · ${ch.weekDaysLeft}일 남았어요</c:if></div>
+            </c:when>
+            <c:otherwise>
+              <div class="sc-m num"><c:choose><c:when test="${ch.todayDone}">오늘 <em class="g">인증됐어요</em></c:when><c:otherwise>오늘 ${ch.verifyLabel} 기록이 <em>아직 없어요</em></c:otherwise></c:choose></div>
+              <div class="sc-s num">${ch.verifiedDays} / ${ch.requiredCount}일 인증 · <c:choose><c:when test="${ch.remainDays > 0}">달성까지 ${ch.remainDays}일</c:when><c:otherwise>달성 기준을 채웠어요</c:otherwise></c:choose></div>
+            </c:otherwise>
+          </c:choose>
+        </div>
+        </c:forEach>
       </section>
     </aside>
   </div>

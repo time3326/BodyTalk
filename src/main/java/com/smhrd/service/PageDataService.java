@@ -21,6 +21,8 @@ import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberPreferenceRepository;
 import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -45,6 +47,10 @@ import java.util.stream.Collectors;
  */
 @Service
 public class PageDataService {
+
+    // 11/18 오늘 영양의 목표 칼로리 = 데일리 챌린지와 같은 계산. 생성자는 그대로 두려고 필드로 받음
+    @Autowired @Lazy
+    private DailyService daily;
 
     private final MemberRepository members;
     private final BodyCompositionRepository bodies;
@@ -136,8 +142,52 @@ public class PageDataService {
             d.currentWeight = b.getWeight() == null ? null : b.getWeight().doubleValue();
             d.currentMuscle = b.getSkeletalMuscleMass() == null ? null : b.getSkeletalMuscleMass().doubleValue();
         });
-        // TODO: weeklyPace(최근 주당 변화량), expectedDate(예상 도달일)는 계산 규칙 정한 뒤 채우기
+        pace(d, memberId);
         return d;
+    }
+
+    /**
+     * 11/18 주당 변화량(weeklyPace)과 예상 도달일(expectedDate). DB 칸 없이 체성분 기록으로 계산.
+     *  - 기준 값: 다이어트·식단 관리 = 체중, 벌크업 = 골격근
+     *  - 속도: 최근 기록과 28일 전 이후 가장 오래된 기록을 비교 (그 기록이 7일도 안 됐으면 목표 시작 값과 비교). 그래도 7일 미만이면 계산 안 함
+     *  - 남은 양 ÷ 주당 속도 × 7일 = 최근 측정일부터 걸리는 날. 목표 쪽으로 안 가고 있거나 2년 넘게 걸리면 stalled
+     */
+    private void pace(GoalDto d, String memberId) {
+        boolean muscle = d.muscleGoal();
+        Double target = muscle ? d.targetMuscle : d.targetWeight;
+        if (target == null) return;
+        List<BodyComposition> list = bodies.findByMember_MemberIdOrderByInputDateDesc(memberId).stream()
+                .filter(b -> b.getInputDate() != null && (muscle ? b.getSkeletalMuscleMass() : b.getWeight()) != null)
+                .toList();
+        if (list.isEmpty()) return;
+        BodyComposition last = list.get(0);
+        double now = (muscle ? last.getSkeletalMuscleMass() : last.getWeight()).doubleValue();
+        LocalDate nowDate = last.getInputDate();
+        // 비교할 예전 값: 28일 안에서 가장 오래된 기록, 없으면 목표 시작 값
+        LocalDate refDate = null;
+        Double ref = null;
+        for (BodyComposition b : list) {
+            if (b.getInputDate().isBefore(nowDate.minusDays(28))) break;
+            refDate = b.getInputDate();
+            ref = (muscle ? b.getSkeletalMuscleMass() : b.getWeight()).doubleValue();
+        }
+        Double start = muscle ? d.startMuscle : d.startWeight;
+        boolean tooClose = refDate == null || java.time.temporal.ChronoUnit.DAYS.between(refDate, nowDate) < 7;
+        if (tooClose && start != null && d.startDate != null) {
+            refDate = d.startDate;
+            ref = start;
+        }
+        if (refDate == null || ref == null) return;
+        long days = java.time.temporal.ChronoUnit.DAYS.between(refDate, nowDate);
+        if (days < 7) return;
+        double perWeek = (now - ref) / days * 7;
+        d.weeklyPace = Math.round(perWeek * 100) / 100.0;   // 골격근은 주 0.05kg처럼 작아서 소수 둘째 자리까지
+        double left = target - now;
+        if (Math.abs(left) < 0.05) { d.expectedDate = nowDate; return; }   // 이미 도착
+        if (perWeek == 0 || Math.signum(perWeek) != Math.signum(left)) { d.stalled = true; return; }
+        long need = Math.round(left / perWeek * 7);
+        if (need > 730) { d.stalled = true; return; }
+        d.expectedDate = nowDate.plusDays(need);
     }
 
     /**
@@ -225,7 +275,33 @@ public class PageDataService {
     }
 
     /** 오늘 영양 합계와 하루 목표 (meal_log 합계 + 기초대사량 기반 목표) */
-    public NutritionDto nutritionToday(String memberId) { return null; }
+    /**
+     * 11/18 오늘 영양: 오늘 meal_log 합계(칼로리·탄수화물·단백질·지방) + 목표.
+     * 목표 칼로리는 데일리와 같은 계산(기초대사량 × 활동 계수, 다이어트 -500 · 벌크업 +300), 탄단지 목표는 50 : 25 : 25.
+     * 체성분이 없어 목표를 못 정하면 null (화면에서 안내 문구)
+     */
+    public NutritionDto nutritionToday(String memberId) {
+        if (memberId == null) return null;
+        Integer goal = daily.range(memberId).kcalTarget;
+        if (goal == null) return null;
+        double kcal = 0, carb = 0, protein = 0, fat = 0;
+        for (MealLog l : mealLogs.findByMember_MemberIdAndLogDateOrderByLogIdAsc(memberId, LocalDate.now())) {
+            if (l.getCalories() != null) kcal += l.getCalories().doubleValue();
+            if (l.getCarbs() != null) carb += l.getCarbs().doubleValue();
+            if (l.getProtein() != null) protein += l.getProtein().doubleValue();
+            if (l.getFat() != null) fat += l.getFat().doubleValue();
+        }
+        NutritionDto n = new NutritionDto();
+        n.kcal = (int) Math.round(kcal);
+        n.carb = (int) Math.round(carb);
+        n.protein = (int) Math.round(protein);
+        n.fat = (int) Math.round(fat);
+        n.kcalGoal = goal;
+        n.carbGoal = (int) Math.round(goal * 0.50 / 4);
+        n.proteinGoal = (int) Math.round(goal * 0.25 / 4);
+        n.fatGoal = (int) Math.round(goal * 0.25 / 9);
+        return n;
+    }
 
     /** 방금 올린 음식 사진 분석 결과 (FastAPI → food_db 매칭) */
     public List<FoodDto> foodAnalysis(String memberId) { return List.of(); }

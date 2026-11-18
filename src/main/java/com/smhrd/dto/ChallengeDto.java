@@ -120,6 +120,21 @@ public class ChallengeDto {
     public String getGoalPct() { return getProgressMax() == 0 ? "0" : String.format("%.1f", getProgressGoal() * 100.0 / getProgressMax()); }
 
     /** 달성까지 남은 것: "5일" (TOTAL_DAYS만) */
+    /** 11/18 홈: WEEKLY 이번 주(시작일부터 7일 단위)에 남은 일수, 오늘 포함 */
+    public long getWeekDaysLeft() {
+        if (startDate == null) return 0;
+        long d = java.time.LocalDate.now().toEpochDay() - startDate.toEpochDay();
+        long left = 7 - d % 7;
+        if (endDate != null) left = Math.min(left, endDate.toEpochDay() - java.time.LocalDate.now().toEpochDay() + 1);
+        return Math.max(0, left);
+    }
+    /** 11/18 상세 배너: 끝나는 날까지 남은 날 (오늘 포함) */
+    public long getDaysLeft() {
+        return endDate == null ? 0 : Math.max(0, endDate.toEpochDay() - java.time.LocalDate.now().toEpochDay() + 1);
+    }
+    /** 11/18 홈: WEEKLY 이번 주에 더 필요한 횟수 */
+    public int getWeekNeed() { return Math.max(0, requiredCount - thisWeekCount); }
+
     public int getRemainDays() { return Math.max(0, requiredCount - verifiedDays); }
 
     /** 상태 배지: "모집중 · 마감 D-3" / "모집중 · 시작 D-4"(신청함) / "진행중 · D-3" / "종료 · 달성" */

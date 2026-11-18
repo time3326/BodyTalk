@@ -9,6 +9,14 @@
 <bt:gnb active="challenge"/>
 <main class="wrap page">
   <a class="back" href="${ctx}/challenge">‹ 챌린지 목록</a>
+  <%-- 11/18 자동 인증 안내 배너: 참여 중 · 진행 중이고 오늘 인증됐을 때 --%>
+  <c:if test="${c.joined and c.phase == 'RUNNING' and c.todayDone}">
+  <div class="ok-banner" role="status"><span class="ic" aria-hidden="true">✓</span><div><b>오늘 ${c.verifyLabel} 기록으로 자동 인증됐어요</b><span class="num"><c:choose>
+    <c:when test="${c.weekly}">이번 주 ${c.thisWeekCount} / ${c.requiredCount}회 · ${c.weekNeed > 0 ? '이번 주 ' += c.weekNeed += '회 더 필요해요' : '이번 주 기준을 채웠어요'}</c:when>
+    <c:when test="${c.remainDays == 0}">${c.verifiedDays} / ${c.requiredCount}일 · 달성 기준을 채웠어요! 끝나는 날 다음 날 달성 카드가 열려요</c:when>
+    <c:otherwise>${c.verifiedDays} / ${c.requiredCount}일 · 달성까지 ${c.remainDays}일 · 남은 기간 ${c.daysLeft}일</c:otherwise>
+  </c:choose></span></div></div>
+  </c:if>
   <div class="phead tight"><div>
     <span class="st ${c.badgeCss}">${c.badge}</span>
     <h1 style="margin-top:8px">${fn:escapeXml(c.title)}</h1>

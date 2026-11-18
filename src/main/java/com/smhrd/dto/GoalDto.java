@@ -13,7 +13,8 @@ public class GoalDto {
     public String goalStatus;
     public Double currentWeight;     // 최근 body_composition.weight
     public LocalDate expectedDate;   // 현재 속도로 계산한 예상 도달일 (백엔드 계산)
-    public Double weeklyPace;        // 최근 주당 변화량 kg
+    public Double weeklyPace;        // 최근 주당 변화량 kg (11/18 PageDataService.pace, 벌크업은 골격근)
+    public boolean stalled;          // 11/18 목표 쪽으로 안 가고 있음 (예상 도달일 계산 불가)
     public Double startMuscle;       // member_goal.start_muscle_mass (11/16 비만두 단계용)
     public Double targetMuscle;      // member_goal.target_muscle_mass (벌크업 목표 골격근)
     public Double currentMuscle;     // 최근 body_composition.skeletal_muscle_mass
@@ -86,7 +87,18 @@ public class GoalDto {
     public String charSay(int n) { return (muscleGoal() ? MUSCLE_SAY : DIET_SAY)[n - 1]; }
 
     public boolean late() {
-        return expectedDate != null && targetDate != null && expectedDate.isAfter(targetDate);
+        return stalled || (expectedDate != null && targetDate != null && expectedDate.isAfter(targetDate));
+    }
+    /** 11/18 목표일보다 며칠 빠른지 (늦으면 음수, 모르면 null) */
+    public Long daysEarly() {
+        return expectedDate == null || targetDate == null ? null : ChronoUnit.DAYS.between(expectedDate, targetDate);
+    }
+    /** 11/18 "주 0.6kg 감량 중" / "주 0.2kg 증가 중" */
+    public String paceText() {
+        if (weeklyPace == null) return "";
+        String what = muscleGoal() ? "골격근 " : "";
+        if (weeklyPace == 0) return what + "변화 없음";
+        return "주 " + what + Math.abs(weeklyPace) + "kg " + (weeklyPace < 0 ? "감량 중" : "증가 중");
     }
 
     // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
@@ -99,6 +111,7 @@ public class GoalDto {
     public Double getCurrentWeight() { return currentWeight; }
     public LocalDate getExpectedDate() { return expectedDate; }
     public Double getWeeklyPace() { return weeklyPace; }
+    public boolean isStalled() { return stalled; }
     public Double getStartMuscle() { return startMuscle; }
     public Double getTargetMuscle() { return targetMuscle; }
     public Double getCurrentMuscle() { return currentMuscle; }
