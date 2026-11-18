@@ -151,6 +151,7 @@ public class RecommendService {
         }
 
         req.put("target_kcal", target);
+        req.put("summary_max_chars", 30);   // 11/18 홈 코치 한마디 길이: summary는 공백 포함 30자 이내 한 문장 (AI 서버 프롬프트에서 읽어야 적용됨)
         if (!isDietOnly(p)) {
             req.put("exercise_total_minutes", DAILY_EXERCISE_MINUTES);   // 하루 운동 합계 1시간
             req.put("min_exercises", MIN_EXERCISES);                     // 3가지 이상

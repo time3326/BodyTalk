@@ -70,10 +70,10 @@
         <c:choose>
           <c:when test="${rec != null and h.bodyToday()}">
             <%-- 11/18 B안: 큰 글씨 한 줄(저장된 합계) + 코치 한마디 한 줄 + 식단·운동 두 칸 --%>
-            <div class="cz-h">오늘은 <em class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/>kcal</em> 먹고 <em class="num">${rec.exerciseMinutes}분</em> 움직여요</div>
-            <c:if test="${not empty rec.summary}"><p class="cz-say" title="${fn:escapeXml(rec.summary)}">코치 한마디 · ${fn:escapeXml(rec.summary)}</p></c:if>
+            <div class="cz-h">오늘은 <em class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/>kcal</em> 먹고, <em class="num">${rec.exerciseMinutes}분</em> 운동해요</div>
+            <c:if test="${not empty rec.summary}"><div class="cz-say" id="czSay"><span class="t">코치 한마디 · ${fn:escapeXml(rec.summary)}</span><button type="button" class="more" hidden aria-expanded="false">더보기</button></div></c:if>
             <div class="cz-grid">
-              <div class="cz-box"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
+              <div class="cz-box meal"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
                 <c:forEach var="m" items="${rec.meals}">
                 <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal}</c:if></span></div>
                 </c:forEach>
@@ -237,5 +237,11 @@
   <button class="btn dark full" type="button" onclick="document.getElementById('chPop').remove()">좋아요</button>
 </div></div>
 </c:if>
+<script>
+/* 11/18 코치 한마디: 한 줄을 넘으면 더보기 / 접기 */
+(function(){var b=document.getElementById('czSay');if(!b)return;var t=b.querySelector('.t'),m=b.querySelector('.more');
+  if(t.scrollWidth>t.clientWidth+1)m.hidden=false;
+  m.addEventListener('click',function(){var o=b.classList.toggle('open');m.textContent=o?'접기':'더보기';m.setAttribute('aria-expanded',o);});})();
+</script>
 </body>
 </html>
