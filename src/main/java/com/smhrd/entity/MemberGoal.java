@@ -42,12 +42,6 @@ public class MemberGoal {
     @Column(name = "target_weight", nullable = false, precision = 5, scale = 1)
     private BigDecimal targetWeight;             // 목표 체중
 
-    @Column(name = "target_muscle_mass", precision = 5, scale = 1)
-    private BigDecimal targetMuscleMass;         // 목표 골격근량
-
-    @Column(name = "target_body_fat_mass", precision = 5, scale = 1)
-    private BigDecimal targetBodyFatMass;        // 목표 체지방량
-
     @Column(name = "target_date", nullable = false)
     private LocalDate targetDate;                // 목표일
 
@@ -55,7 +49,7 @@ public class MemberGoal {
     private LocalDate startDate;                 // 목표 시작일
 
     @Column(name = "start_weight", precision = 5, scale = 1)
-    private BigDecimal startWeight;
+    private BigDecimal startWeight;              // 시작 체중
 
     @Column(name = "start_muscle_mass", precision = 5, scale = 1)
     private BigDecimal startMuscleMass;          // 시작 골격근량
