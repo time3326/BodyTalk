@@ -14,7 +14,7 @@
       <div class="box">
         <h2>목표와 생활 패턴</h2>
         <ul class="list">
-          <li><span class="grow"><span class="sub">목표</span><span><c:choose><c:when test="${goal != null}">${fn:escapeXml(goal.goalType)} · ${goal.targetWeight}kg · ${goal.totalWeeks()}주</c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/goal?mode=edit">변경</a></li>
+          <li><span class="grow"><span class="sub">목표</span><span><c:choose><c:when test="${goal != null}">${fn:escapeXml(goal.summary())}</c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/goal?mode=edit">변경</a></li>
           <li><span class="grow"><span class="sub">생활 패턴</span><span><c:choose><c:when test="${profile != null}">${profile.coachingScope == 'DIET' ? '식단만' : (profile.coachingScope == 'EXERCISE' ? '운동만' : '식단+운동')}<c:if test="${profile.dailyMealCount != null}"> · 하루 ${profile.dailyMealCount == 4 ? '3끼+야식' : profile.dailyMealCount}<c:if test="${profile.dailyMealCount != 4}">끼</c:if></c:if> · <c:choose><c:when test="${empty profile.weeklyWorkout or profile.weeklyWorkout == 0}">운동 안 함</c:when><c:otherwise>주 ${profile.weeklyWorkout}회 운동</c:otherwise></c:choose></c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/routine?mode=edit">세부 조정</a></li>
         </ul>
       </div>

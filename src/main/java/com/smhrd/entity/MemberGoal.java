@@ -33,17 +33,20 @@ public class MemberGoal {
     private Member member;                       // 회원
 
     @Column(name = "goal_type", nullable = false, length = 20)
-    private String goalType;                     // 운동 목표
+    private String goalType;                     // 운동 목표: 체중 감량 / 탄탄한 몸
 
     @Column(name = "goal_status", nullable = false, length = 20)
     @ColumnDefault("'IN_PROGRESS'")
     private String goalStatus = "IN_PROGRESS";   // IN_PROGRESS/ENDED/COMPLETED
 
-    @Column(name = "target_weight", nullable = false, precision = 5, scale = 1)
-    private BigDecimal targetWeight;             // 목표 체중
+    @Column(name = "target_weight", precision = 5, scale = 1)
+    private BigDecimal targetWeight;             // 목표 체중 (체중 감량만, 탄탄한 몸은 비움)
 
-    @Column(name = "target_date", nullable = false)
-    private LocalDate targetDate;                // 목표일
+    @Column(name = "target_date")
+    private LocalDate targetDate;                // 목표일 (체중 감량만, 탄탄한 몸은 비움)
+
+    @Column(name = "target_body_fat_rate", precision = 4, scale = 1)
+    private BigDecimal targetBodyFatRate;        // 11/19 목표 체지방률 % (탄탄한 몸, "아직 모르겠어요"면 비움)
 
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;                 // 목표 시작일

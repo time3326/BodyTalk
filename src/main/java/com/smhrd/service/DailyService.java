@@ -243,9 +243,9 @@ public class DailyService {
 
     /**
      * 내 칼로리 범위. 목표 칼로리 = 최근 기초대사량 × 활동 계수(주 운동 횟수)
-     *  - 다이어트: -500 (기초대사량 아래로는 안 내림), 범위 70% ~ 100%
-     *  - 벌크업: +300, 범위 70% ~ 110%
-     *  - 그 밖(식단 관리 등): 그대로, 범위 70% ~ 110%
+     *  - 체중 감량: -500 (기초대사량 아래로는 안 내림), 범위 70% ~ 100%
+     *  - 탄탄한 몸 (11/19): -200 (근육은 지키며 체지방만 천천히, 기초대사량 아래로는 안 내림), 범위 70% ~ 110%
+     *  - 그 밖(목표 없음): 그대로, 범위 70% ~ 110%
      * 체성분이 없으면 범위 없음 → 칼로리는 안 보고 식단 1끼면 초록
      */
     private void setRange(DailyDto d, String memberId, MemberProfile p) {
@@ -258,8 +258,8 @@ public class DailyService {
         String goal = goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS").stream()
             .map(MemberGoal::getGoalType).findFirst().orElse("");
         double target, high;
-        if (goal.contains("다이어트") || goal.contains("감량")) { target = Math.max(bmr, tdee - 500); high = 1.0; }
-        else if (goal.contains("벌크업") || goal.contains("근육")) { target = tdee + 300; high = 1.1; }
+        if (goal.equals("체중 감량")) { target = Math.max(bmr, tdee - 500); high = 1.0; }
+        else if (goal.equals("탄탄한 몸")) { target = Math.max(bmr, tdee - 200); high = 1.1; }
         else { target = tdee; high = 1.1; }
         d.kcalTarget = round10(target);
         d.kcalLow = round10(target * 0.7);

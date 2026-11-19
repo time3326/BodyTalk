@@ -150,16 +150,18 @@
             <p><c:choose><c:when test="${cs < 6}">목표의 ${g.charPercent() != null ? g.charPercent() : 0}%까지 왔어요. ${g.charAt(cs + 1)}%가 되면 ${g.charTrackName() += ' ' += (cs + 1)}단계로 올라가요.</c:when><c:otherwise>${g.fixedStage() ? '지금 몸을 건강하게 지켜요.' : '목표 비만두가 됐어요!'}</c:otherwise></c:choose></p></div></div>
         </c:if>
         <c:choose>
-          <c:when test="${g != null and g.currentWeight != null}">
+          <%-- 11/19 체중 감량 = kg, 탄탄한 몸 = 체지방률 % (GoalDto.currentText 등) --%>
+          <c:when test="${g != null and g.hasCurrent()}">
+          <c:set var="gp" value="${g.percent() != null ? g.percent() : 0}"/>
           <div class="goal-nums num">
-            <b>${g.currentWeight}kg</b>
-            <span>목표 ${g.targetWeight}kg까지 ${g.remaining()}kg</span>
+            <b>${g.currentText()}</b>
+            <span>목표 ${g.targetText()}까지 ${g.remainingText()}</span>
           </div>
-          <div class="track" role="img" aria-label="목표 진행 ${g.progressPercent()}퍼센트"><i style="width:${g.progressPercent()}%"></i></div>
+          <div class="track" role="img" aria-label="목표 진행 ${gp}퍼센트"><i style="width:${gp}%"></i></div>
           <div class="track-l num">
-            <span>시작 ${g.startWeight}kg</span>
-            <span>${g.progressPercent()}%</span>
-            <span>목표 ${g.targetWeight}kg</span>
+            <span>시작 ${g.startText()}</span>
+            <span>${gp}%</span>
+            <span>목표 ${g.targetText()}</span>
           </div>
           <c:if test="${g.expectedDate != null}"><p class="eta">지금 속도면 <b><bt:date value="${g.expectedDate}" pattern="M월 d일"/></b>에 도착해요.</p></c:if>
           </c:when>

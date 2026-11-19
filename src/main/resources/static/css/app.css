@@ -934,3 +934,16 @@ body:has(.home){background:#F3F5F4}
 .pcard .pc-bar{position:absolute;left:9.2%;width:81.2%;top:84.2%;height:7.4%;border-radius:999px;overflow:hidden}
 .pcard .pc-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.85));box-shadow:0 0 0 1px rgba(255,255,255,.6)}
 .bc-next{margin:8px 0 0;font-size:12px;color:var(--ink-3);text-align:center}
+
+/* 11/19 가입 3단계 목표: 체중 감량 / 탄탄한 몸(목표 체지방률 카드) */
+.goal2 .pick span,.fat-grid .pick span,.hint,.fat-say{word-break:keep-all}
+.fat-wrap{grid-column:1/-1;word-break:keep-all}
+.fat-say{margin:2px 0 10px;font-size:14px;color:var(--ink-2)}
+.fat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fat-warn{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
+.fat-warn b{color:var(--ink)}
+.fat-grid .pick .rec{display:inline-block;width:auto;flex:none;font-style:normal;font-size:11px;font-weight:600;background:#E6F2EE;color:#0B7A5F;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.fat-grid .pick b em{font-style:normal;font-weight:700;color:var(--green,#0B7A5F);margin-left:4px}
+@media (max-width:760px){.fat-grid{grid-template-columns:1fr}}
+.goal2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.goal2{grid-template-columns:1fr}}

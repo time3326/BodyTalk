@@ -8,7 +8,7 @@
 <bt:gnb active="report"/>
 <main class="wrap page">
   <div class="phead"><div><h1>목표 리포트</h1>
-    <c:if test="${goal != null}"><p class="sub num">${fn:escapeXml(goal.goalType)} · <bt:date value="${goal.startDate}" pattern="M/d"/> ~ <bt:date value="${goal.targetDate}" pattern="M/d"/> · ${goal.totalWeeks()}주 중 ${goal.currentWeek()}주차</p></c:if></div>
+    <c:if test="${goal != null}"><p class="sub num">${fn:escapeXml(goal.goalType)} · <bt:date value="${goal.startDate}" pattern="M/d"/> ~ <c:choose><c:when test="${goal.targetDate != null}"><bt:date value="${goal.targetDate}" pattern="M/d"/> · ${goal.totalWeeks()}주 중 ${goal.currentWeek()}주차</c:when><c:otherwise>목표 체지방률 ${goal.targetText()}</c:otherwise></c:choose></p></c:if></div>
     <div class="end"><a class="btn sm" href="${ctx}/onboarding/goal">목표 변경</a></div></div>
 
   <c:choose>
@@ -19,11 +19,11 @@
   <div class="grid3" style="gap:32px">
     <c:choose>
     <c:when test="${goal.muscleGoal()}">
-    <%-- 11/16 벌크업은 골격근 기준 --%>
-    <div class="stat"><span class="k">진행률</span><span class="v num">${goal.musclePercent() != null ? goal.musclePercent() += '%' : '—'}</span>
-      <c:if test="${goal.currentMuscle != null and goal.startMuscle != null}"><span class="s num">골격근 시작 ${goal.startMuscle} → 현재 ${goal.currentMuscle}kg</span></c:if></div>
-    <div class="stat"><span class="k">남은 골격근</span><span class="v num">${goal.muscleRemaining() != null ? goal.muscleRemaining() += 'kg' : '—'}</span>
-      <span class="s num"><c:choose><c:when test="${goal.targetMuscle != null}">목표 골격근 ${goal.targetMuscle}kg</c:when><c:otherwise>목표 골격근을 정하지 않았어요</c:otherwise></c:choose></span></div>
+    <%-- 11/19 탄탄한 몸은 체지방률 기준 (체지방량 ÷ 체중) --%>
+    <div class="stat"><span class="k">진행률</span><span class="v num">${goal.fatPercent() != null ? goal.fatPercent() += '%' : '—'}</span>
+      <c:if test="${goal.currentFatRate != null and goal.startFatRate != null}"><span class="s num">체지방률 시작 ${goal.startText()} → 현재 ${goal.currentFatRate}%</span></c:if></div>
+    <div class="stat"><span class="k">남은 체지방률</span><span class="v num">${goal.remainingText()}</span>
+      <span class="s num"><c:choose><c:when test="${goal.targetFatRate != null}">목표 체지방률 ${goal.targetText()}</c:when><c:otherwise>첫 체성분을 기록하면 목표가 정해져요</c:otherwise></c:choose></span></div>
     </c:when>
     <c:otherwise>
     <div class="stat"><span class="k">진행률</span><span class="v num">${goal.progressPercent() != null ? goal.progressPercent() += '%' : '—'}</span>
@@ -35,11 +35,12 @@
     <%-- 11/18 예상 도달일 = 남은 양 ÷ 최근 주당 속도 (PageDataService.pace) --%>
     <c:set var="early" value="${goal.daysEarly()}"/>
     <div class="stat"><span class="k">예상 도달일</span><span class="v num"><c:choose><c:when test="${goal.expectedDate != null}"><bt:date value="${goal.expectedDate}" pattern="M/d"/></c:when><c:otherwise>—</c:otherwise></c:choose></span>
-      <span class="s num ${goal.late() ? 'warn' : ''}">목표일 <bt:date value="${goal.targetDate}" pattern="M/d"/><c:choose>
+      <span class="s num ${goal.late() ? 'warn' : ''}"><c:choose><c:when test="${goal.targetDate != null}">목표일 <bt:date value="${goal.targetDate}" pattern="M/d"/></c:when><c:otherwise>지금 속도로 계산한 날짜</c:otherwise></c:choose><c:choose>
         <c:when test="${goal.stalled}"> · 최근 기록으로는 아직 목표 쪽으로 움직이지 않아요</c:when>
         <c:when test="${early != null and early > 0}">보다 <b class="early">${early}일 빨라요</b></c:when>
         <c:when test="${early != null and early < 0}">보다 ${-early}일 늦어요</c:when>
         <c:when test="${early != null}"> 그대로예요</c:when>
+        <c:when test="${goal.expectedDate != null}"></c:when>
         <c:otherwise> · 체성분을 1주 이상 간격으로 두 번 기록하면 계산돼요</c:otherwise>
       </c:choose><c:if test="${not empty goal.paceText()}"> · ${goal.paceText()}</c:if></span></div>
   </div>

@@ -234,8 +234,22 @@ public class RecordService {
         return null;
     }
 
+    /** 11/19 목표 종류 (goal.jsp 카드 2개). 예전 다이어트·벌크업·식단 관리는 없어짐 */
+    public static final String GOAL_LOSS = "체중 감량";
+    public static final String GOAL_FIRM = "탄탄한 몸";
+    /** 11/19 탄탄한 몸 목표 체지방률 카드 값 (가운데 = 추천). 여성 18%·남성 10% 이하는 건강 문제로 고를 수 없음 */
+    public static final double[] FAT_STEPS_F = {27, 23, 20};
+    public static final double[] FAT_STEPS_M = {19, 15, 13};
+
+    /** 11/19 "아직 모르겠어요" → 첫 체성분 후 추천 단계: 가운데(추천) 값, 이미 그보다 낮으면 한 단계 위 */
+    public static BigDecimal recommendFatRate(String gender, Double currentRate) {
+        double[] st = "M".equals(gender) ? FAT_STEPS_M : FAT_STEPS_F;
+        double pick = (currentRate != null && currentRate <= st[1]) ? st[2] : st[1];
+        return BigDecimal.valueOf(pick).setScale(1, RoundingMode.HALF_UP);
+    }
+
     /**
-     * 목표 (member_goal). form: goalType, targetWeight, weeks
+     * 목표 (member_goal). form: goalType, targetWeight, weeks / 11/19 탄탄한 몸은 targetFatRate(비면 "아직 모르겠어요")만, 목표 체중·목표일 없음
      * start_weight가 필수라 체성분 기록이 없으면 false → 컨트롤러가 세션에 보관했다가 첫 체성분 저장 때 다시 부른다.
      * 저장했거나, 입력값이 잘못돼 저장할 수 없으면 true (더 보관하지 않음).
      */
@@ -243,8 +257,16 @@ public class RecordService {
     public void saveGoal(String memberId, Map<String, String> form) {
         if (memberId == null) return;
         String goalType = trim(form.get("goalType"));
-        BigDecimal targetWeight = decimal(form.get("targetWeight"));
-        if (goalType == null || targetWeight == null) return;
+        boolean firm = GOAL_FIRM.equals(goalType);
+        if (!firm && !GOAL_LOSS.equals(goalType)) return;
+        BigDecimal targetWeight = firm ? null : decimal(form.get("targetWeight"));
+        if (!firm && targetWeight == null) return;
+        BigDecimal targetFat = firm ? decimal(form.get("targetFatRate")) : null;
+        if (targetFat != null) {   // 화면 카드 값만 (여성 18% 이하·남성 10% 이하 막기)
+            Member mem = members.findById(memberId).orElse(null);
+            double min = mem != null && "M".equals(mem.getGender()) ? 10 : 18;
+            if (targetFat.doubleValue() <= min || targetFat.doubleValue() > 40) targetFat = null;
+        }
         int weeks;
         try {
             weeks = Integer.parseInt(trim(form.get("weeks")));
@@ -266,11 +288,17 @@ public class RecordService {
         g.setGoalType(goalType);
         g.setTargetWeight(targetWeight);
         g.setStartDate(today);
-        g.setTargetDate(today.plusWeeks(weeks));
+        g.setTargetDate(firm ? null : today.plusWeeks(weeks));   // 탄탄한 몸은 기간 없음 (예상 기간만 계산)
+        g.setTargetBodyFatRate(targetFat);
         if (last != null) {   // 체성분이 없으면 시작값은 비워 둠
             g.setStartWeight(last.getWeight());
             g.setStartMuscleMass(last.getSkeletalMuscleMass());
             g.setStartBodyFatMass(last.getBodyFatMass());
+            if (firm && targetFat == null) {   // 이미 체성분이 있으면 바로 추천 단계로
+                Member mem = members.findById(memberId).orElse(null);
+                g.setTargetBodyFatRate(recommendFatRate(mem == null ? null : mem.getGender(),
+                        PageDataService.fatRate(last.getBodyFatMass(), last.getWeight())));
+            }
         }
         goals.save(g);
     }
@@ -373,6 +401,10 @@ public class RecordService {
                 g.setStartWeight(b.getWeight());
                 g.setStartMuscleMass(b.getSkeletalMuscleMass());
                 g.setStartBodyFatMass(b.getBodyFatMass());
+            }
+            // 11/19 탄탄한 몸 "아직 모르겠어요" → 첫 체성분으로 추천 단계 채우기
+            if (GOAL_FIRM.equals(g.getGoalType()) && g.getTargetBodyFatRate() == null) {
+                g.setTargetBodyFatRate(recommendFatRate(member.getGender(), PageDataService.fatRate(b.getBodyFatMass(), b.getWeight())));
             }
         }
         return null;

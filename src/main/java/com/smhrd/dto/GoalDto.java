@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit;
 
 /** 목표 (DB: member_goal) */
 public class GoalDto {
-    public String goalType;          // 다이어트 / 벌크업 / 식단 관리
+    public String goalType;          // 체중 감량 / 탄탄한 몸 (11/19)
     public Double startWeight;
     public Double targetWeight;
     public LocalDate startDate;
@@ -13,11 +13,14 @@ public class GoalDto {
     public String goalStatus;
     public Double currentWeight;     // 최근 body_composition.weight
     public LocalDate expectedDate;   // 현재 속도로 계산한 예상 도달일 (백엔드 계산)
-    public Double weeklyPace;        // 최근 주당 변화량 kg (11/18 PageDataService.pace, 벌크업은 골격근)
+    public Double weeklyPace;        // 최근 주당 변화량 (11/18 PageDataService.pace. 체중 감량 = kg, 탄탄한 몸 = 체지방률 %p)
     public boolean stalled;          // 11/18 목표 쪽으로 안 가고 있음 (예상 도달일 계산 불가)
-    public Double startMuscle;       // member_goal.start_muscle_mass (11/16 비만두 단계용)
-    public Double targetMuscle;      // member_goal.target_muscle_mass (벌크업 목표 골격근)
+    public Double startMuscle;       // member_goal.start_muscle_mass
     public Double currentMuscle;     // 최근 body_composition.skeletal_muscle_mass
+    // 11/19 탄탄한 몸: 체지방률(%) 기준. 체지방률 = 체지방량 ÷ 체중 × 100 (body_composition에 체지방률 칸이 없어서 계산)
+    public Double startFatRate;      // member_goal.start_body_fat_mass ÷ start_weight
+    public Double targetFatRate;     // member_goal.target_body_fat_rate ("아직 모르겠어요"면 첫 체성분 전까지 null)
+    public Double currentFatRate;    // 최근 body_composition
 
     public int totalWeeks() {
         if (startDate == null || targetDate == null) return 0;
@@ -39,23 +42,44 @@ public class GoalDto {
         if (currentWeight == null || targetWeight == null) return null;
         return Math.round(Math.abs(currentWeight - targetWeight) * 10) / 10.0;
     }
-    /** 골격근 진행률 0~100 (벌크업). 시작·목표·현재 골격근 중 하나라도 없으면 null */
-    public Integer musclePercent() {
-        if (startMuscle == null || targetMuscle == null || currentMuscle == null) return null;
-        double total = targetMuscle - startMuscle;
-        if (total <= 0) return currentMuscle >= targetMuscle ? 100 : 0;
-        double p = (currentMuscle - startMuscle) / total;
+    /** 11/19 체지방률 진행률 0~100 (탄탄한 몸). 시작·목표·현재 중 하나라도 없으면 null */
+    public Integer fatPercent() {
+        if (startFatRate == null || targetFatRate == null || currentFatRate == null) return null;
+        double total = startFatRate - targetFatRate;
+        if (total <= 0) return currentFatRate <= targetFatRate ? 100 : 0;   // 시작부터 목표 이하
+        double p = (startFatRate - currentFatRate) / total;
         return (int) Math.round(Math.max(0, Math.min(1, p)) * 100);
     }
-    public Double muscleRemaining() {
-        if (currentMuscle == null || targetMuscle == null) return null;
-        return Math.round(Math.max(0, targetMuscle - currentMuscle) * 10) / 10.0;
+    /** 남은 체지방률 %p */
+    public Double fatRemaining() {
+        if (currentFatRate == null || targetFatRate == null) return null;
+        return Math.round(Math.max(0, currentFatRate - targetFatRate) * 10) / 10.0;
+    }
+
+    // ---- 11/19 화면 공통 문구 (체중 감량 = kg, 탄탄한 몸 = 체지방률 %) ----
+    private static String kg(Double v) { return v == null ? "—" : v + "kg"; }
+    private static String pct(Double v) { return v == null ? "—" : (Math.round(v * 10) / 10.0) + "%"; }
+    /** 진행률 (목표 종류에 맞춰) */
+    public Integer percent() { return muscleGoal() ? fatPercent() : progressPercent(); }
+    public String currentText() { return muscleGoal() ? "체지방률 " + pct(currentFatRate) : kg(currentWeight); }
+    public String startText() { return muscleGoal() ? pct(startFatRate) : kg(startWeight); }
+    public String targetText() { return muscleGoal() ? (targetFatRate == null ? "정하는 중" : pct(targetFatRate)) : kg(targetWeight); }
+    public String remainingText() {
+        if (muscleGoal()) { Double r = fatRemaining(); return r == null ? "—" : r + "%p"; }
+        Double r = remaining(); return r == null ? "—" : r + "kg";
+    }
+    /** 현재 값이 있는지 (홈·리포트에서 진행 상황을 보여줄지) */
+    public boolean hasCurrent() { return muscleGoal() ? currentFatRate != null : currentWeight != null; }
+    /** "체중 감량 · 56.0kg · 8주" / "탄탄한 몸 · 체지방률 23%" */
+    public String summary() {
+        if (muscleGoal()) return goalType + " · 체지방률 " + (targetFatRate == null ? "첫 체성분 후 정해져요" : pct(targetFatRate));
+        return goalType + " · " + kg(targetWeight) + (totalWeeks() > 0 ? " · " + totalWeeks() + "주" : "");
     }
 
     // ---- 비만두 단계 (11/16) ----
     // 다이어트: 체중 진행률 0/15/35/55/80/100% → 다이어트 1~6단계 (그림 img/char/diet-N.png)
-    // 벌크업: 골격근 진행률 0/20/40/60/80/100% → 근육 1~6단계 (img/char/muscle-N.png)
-    // 식단 관리: 다이어트 6단계 고정. 진행률을 모르면 1단계
+    // 탄탄한 몸: 체지방률 진행률 0/20/40/60/80/100% → 근육 1~6단계 (img/char/muscle-N.png) (11/19 골격근 → 체지방률)
+    // 진행률을 모르면 1단계
     private static final int[] DIET_AT = {0, 15, 35, 55, 80, 100};
     private static final int[] MUSCLE_AT = {0, 20, 40, 60, 80, 100};
     private static final String[] DIET_NAME = {"최대 체중", "과체중", "과체중 근접", "체중 감소 중", "정상 직전", "정상 체중"};
@@ -63,14 +87,16 @@ public class GoalDto {
     private static final String[] MUSCLE_NAME = {"근육량 증가 시작", "근육 강화 중", "근육 발달 중", "근육 성장 가속", "근력 완성 직전", "최고의 비만두"};
     private static final String[] MUSCLE_SAY = {"탄탄해져요!", "근육이 붙어요!", "더 단단해져요!", "근육이 더 커져요!", "완벽한 몸에 가까워요!", "최고의 몸이에요!"};
 
-    public boolean muscleGoal() { return "벌크업".equals(goalType); }
-    public boolean fixedStage() { return "식단 관리".equals(goalType); }
+    /** 11/19 탄탄한 몸 (예전 벌크업) */
+    public boolean muscleGoal() { return "탄탄한 몸".equals(goalType); }
+    /** 11/19 식단 관리 목표는 없어짐 → 항상 false (화면 호환용으로 남김) */
+    public boolean fixedStage() { return false; }
     /** "diet" / "muscle" (그림 파일 이름 앞부분) */
     public String charTrack() { return muscleGoal() ? "muscle" : "diet"; }
     /** "다이어트" / "근육" (화면에 쓰는 이름) */
     public String charTrackName() { return muscleGoal() ? "근육" : "다이어트"; }
     /** 단계 계산에 쓰는 진행률 */
-    public Integer charPercent() { return muscleGoal() ? musclePercent() : progressPercent(); }
+    public Integer charPercent() { return percent(); }
     /** 지금 단계 1~6 */
     public int charStage() {
         if (fixedStage()) return 6;
@@ -93,12 +119,15 @@ public class GoalDto {
     public Long daysEarly() {
         return expectedDate == null || targetDate == null ? null : ChronoUnit.DAYS.between(expectedDate, targetDate);
     }
-    /** 11/18 "주 0.6kg 감량 중" / "주 0.2kg 증가 중" */
+    /** 11/18 "주 0.6kg 감량 중" / "주 0.2kg 증가 중" / 11/19 탄탄한 몸 "주 체지방률 0.25%p 감소 중" */
     public String paceText() {
         if (weeklyPace == null) return "";
-        String what = muscleGoal() ? "골격근 " : "";
-        if (weeklyPace == 0) return what + "변화 없음";
-        return "주 " + what + Math.abs(weeklyPace) + "kg " + (weeklyPace < 0 ? "감량 중" : "증가 중");
+        if (muscleGoal()) {
+            if (weeklyPace == 0) return "체지방률 변화 없음";
+            return "주 체지방률 " + Math.abs(weeklyPace) + "%p " + (weeklyPace < 0 ? "감소 중" : "증가 중");
+        }
+        if (weeklyPace == 0) return "변화 없음";
+        return "주 " + Math.abs(weeklyPace) + "kg " + (weeklyPace < 0 ? "감량 중" : "증가 중");
     }
 
     // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
@@ -113,6 +142,8 @@ public class GoalDto {
     public Double getWeeklyPace() { return weeklyPace; }
     public boolean isStalled() { return stalled; }
     public Double getStartMuscle() { return startMuscle; }
-    public Double getTargetMuscle() { return targetMuscle; }
+    public Double getStartFatRate() { return startFatRate; }
+    public Double getTargetFatRate() { return targetFatRate; }
+    public Double getCurrentFatRate() { return currentFatRate; }
     public Double getCurrentMuscle() { return currentMuscle; }
 }

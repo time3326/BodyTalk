@@ -126,7 +126,7 @@ public class RecordController {
 
     /**
      * 11/16 비만두: 체성분 저장 뒤 단계가 올라갔으면 홈에서 축하 팝업을 한 번 띄운다 (flash "stageUp").
-     * 같은 목표 안에서 단계 숫자가 커졌을 때만. 식단 관리(6단계 고정)나 목표가 없으면 띄우지 않는다.
+     * 같은 목표 안에서 단계 숫자가 커졌을 때만. 목표가 없으면 띄우지 않는다.
      */
     private void stageUp(String id, GoalDto before, RedirectAttributes ra) {
         if (before == null || before.fixedStage()) return;

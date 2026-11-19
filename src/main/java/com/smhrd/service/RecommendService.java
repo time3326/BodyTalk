@@ -167,8 +167,8 @@ public class RecommendService {
     private static String goalLabel(GoalDto g) {
         if (g == null || g.goalType == null) return "유지";
         String t = g.goalType;
-        if (t.contains("다이어트") || t.contains("감량")) return "감량";
-        if (t.contains("벌크업") || t.contains("근육")) return "증량";
+        if (t.equals("체중 감량")) return "감량";
+        // 11/19 탄탄한 몸 = 체중은 그대로, 체지방률만 낮춤 → "유지" (예전 벌크업 "증량"은 없어짐)
         return "유지";
     }
 

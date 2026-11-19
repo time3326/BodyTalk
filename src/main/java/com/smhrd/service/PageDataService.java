@@ -136,31 +136,44 @@ public class PageDataService {
         d.startDate = g.getStartDate();
         d.targetDate = g.getTargetDate();
         d.startMuscle = g.getStartMuscleMass() == null ? null : g.getStartMuscleMass().doubleValue();
-        // 현재 체중·골격근 = 최근 체성분 기록
+        // 11/19 탄탄한 몸: 목표·시작 체지방률
+        d.targetFatRate = g.getTargetBodyFatRate() == null ? null : g.getTargetBodyFatRate().doubleValue();
+        d.startFatRate = fatRate(g.getStartBodyFatMass(), g.getStartWeight());
+        // 현재 체중·골격근·체지방률 = 최근 체성분 기록
         bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId).ifPresent(b -> {
             d.currentWeight = b.getWeight() == null ? null : b.getWeight().doubleValue();
             d.currentMuscle = b.getSkeletalMuscleMass() == null ? null : b.getSkeletalMuscleMass().doubleValue();
+            d.currentFatRate = fatRate(b.getBodyFatMass(), b.getWeight());
         });
         pace(d, memberId);
         return d;
     }
 
+    /** 11/19 체지방률 % = 체지방량 ÷ 체중 × 100 (소수 첫째 자리). 값이 없으면 null */
+    public static Double fatRate(java.math.BigDecimal fatMass, java.math.BigDecimal weight) {
+        if (fatMass == null || weight == null || weight.signum() <= 0) return null;
+        return Math.round(fatMass.doubleValue() / weight.doubleValue() * 1000) / 10.0;
+    }
+
     /**
      * 11/18 주당 변화량(weeklyPace)과 예상 도달일(expectedDate). DB 칸 없이 체성분 기록으로 계산.
-     *  - 기준 값: 다이어트·식단 관리 = 체중, 벌크업 = 골격근
+     *  - 기준 값: 체중 감량 = 체중(kg), 탄탄한 몸 = 체지방률(%, 11/19)
      *  - 속도: 최근 기록과 28일 전 이후 가장 오래된 기록을 비교 (그 기록이 7일도 안 됐으면 목표 시작 값과 비교). 그래도 7일 미만이면 계산 안 함
      *  - 남은 양 ÷ 주당 속도 × 7일 = 최근 측정일부터 걸리는 날. 목표 쪽으로 안 가고 있거나 2년 넘게 걸리면 stalled
      */
     private void pace(GoalDto d, String memberId) {
         boolean muscle = d.muscleGoal();
-        Double target = muscle ? d.targetMuscle : d.targetWeight;
+        Double target = muscle ? d.targetFatRate : d.targetWeight;
         if (target == null) return;
+        java.util.function.Function<BodyComposition, Double> val = b -> muscle
+                ? fatRate(b.getBodyFatMass(), b.getWeight())
+                : (b.getWeight() == null ? null : b.getWeight().doubleValue());
         List<BodyComposition> list = bodies.findByMember_MemberIdOrderByInputDateDesc(memberId).stream()
-                .filter(b -> b.getInputDate() != null && (muscle ? b.getSkeletalMuscleMass() : b.getWeight()) != null)
+                .filter(b -> b.getInputDate() != null && val.apply(b) != null)
                 .toList();
         if (list.isEmpty()) return;
         BodyComposition last = list.get(0);
-        double now = (muscle ? last.getSkeletalMuscleMass() : last.getWeight()).doubleValue();
+        double now = val.apply(last);
         LocalDate nowDate = last.getInputDate();
         // 비교할 예전 값: 28일 안에서 가장 오래된 기록, 없으면 목표 시작 값
         LocalDate refDate = null;
@@ -168,9 +181,9 @@ public class PageDataService {
         for (BodyComposition b : list) {
             if (b.getInputDate().isBefore(nowDate.minusDays(28))) break;
             refDate = b.getInputDate();
-            ref = (muscle ? b.getSkeletalMuscleMass() : b.getWeight()).doubleValue();
+            ref = val.apply(b);
         }
-        Double start = muscle ? d.startMuscle : d.startWeight;
+        Double start = muscle ? d.startFatRate : d.startWeight;
         boolean tooClose = refDate == null || java.time.temporal.ChronoUnit.DAYS.between(refDate, nowDate) < 7;
         if (tooClose && start != null && d.startDate != null) {
             refDate = d.startDate;
@@ -180,9 +193,10 @@ public class PageDataService {
         long days = java.time.temporal.ChronoUnit.DAYS.between(refDate, nowDate);
         if (days < 7) return;
         double perWeek = (now - ref) / days * 7;
-        d.weeklyPace = Math.round(perWeek * 100) / 100.0;   // 골격근은 주 0.05kg처럼 작아서 소수 둘째 자리까지
+        d.weeklyPace = Math.round(perWeek * 100) / 100.0;   // 체지방률은 주 0.05%p처럼 작아서 소수 둘째 자리까지
         double left = target - now;
         if (Math.abs(left) < 0.05) { d.expectedDate = nowDate; return; }   // 이미 도착
+        if (muscle && now <= target) { d.expectedDate = nowDate; return; }   // 11/19 체지방률은 목표 이하면 도착
         if (perWeek == 0 || Math.signum(perWeek) != Math.signum(left)) { d.stalled = true; return; }
         long need = Math.round(left / perWeek * 7);
         if (need > 730) { d.stalled = true; return; }
@@ -276,7 +290,7 @@ public class PageDataService {
     /** 오늘 영양 합계와 하루 목표 (meal_log 합계 + 기초대사량 기반 목표) */
     /**
      * 11/18 오늘 영양: 오늘 meal_log 합계(칼로리·탄수화물·단백질·지방) + 목표.
-     * 목표 칼로리는 데일리와 같은 계산(기초대사량 × 활동 계수, 다이어트 -500 · 벌크업 +300), 탄단지 목표는 50 : 25 : 25.
+     * 목표 칼로리는 데일리와 같은 계산(기초대사량 × 활동 계수, 체중 감량 -500 · 탄탄한 몸 -200), 탄단지 목표는 50 : 25 : 25.
      * 체성분이 없어 목표를 못 정하면 null (화면에서 안내 문구)
      */
     public NutritionDto nutritionToday(String memberId) {
