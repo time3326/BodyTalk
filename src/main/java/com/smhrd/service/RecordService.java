@@ -6,6 +6,7 @@ import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.ExerciseDb;
 import com.smhrd.entity.ExerciseLog;
+import com.smhrd.entity.FoodDb;
 import com.smhrd.entity.Member;
 import com.smhrd.entity.MemberGoal;
 import com.smhrd.entity.MealLog;
@@ -16,6 +17,7 @@ import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.ExerciseDbRepository;
 import com.smhrd.repository.ExerciseLogRepository;
+import com.smhrd.repository.FoodDbRepository;
 import com.smhrd.repository.MealLogRepository;
 import com.smhrd.repository.MemberGoalRepository;
 import com.smhrd.repository.MemberPreferenceRepository;
@@ -30,6 +32,8 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -60,6 +64,7 @@ public class RecordService {
     private final ExerciseDbRepository exerciseDb;
     private final ExerciseLogRepository exerciseLogs;
     private final MemberPreferenceRepository prefs;
+    private final FoodDbRepository foods;
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -68,7 +73,7 @@ public class RecordService {
                          CustomerInquiryRepository inquiries, MemberProfileRepository profiles,
                          PageDataService data, MealLogRepository meals,
                          ExerciseDbRepository exerciseDb, ExerciseLogRepository exerciseLogs,
-                         MemberPreferenceRepository prefs) {
+                         MemberPreferenceRepository prefs, FoodDbRepository foods) {
         this.members = members;
         this.consents = consents;
         this.bodies = bodies;
@@ -80,6 +85,7 @@ public class RecordService {
         this.exerciseDb = exerciseDb;
         this.exerciseLogs = exerciseLogs;
         this.prefs = prefs;
+        this.foods = foods;
     }
 
     /**
@@ -421,8 +427,37 @@ public class RecordService {
             default -> mealTypeByTime();          // 끼니를 안 골랐으면 지금 시각으로
         };
         Member m = members.getReferenceById(memberId);
+        String method = "PHOTO".equals(form.get("inputMethod")) ? "PHOTO" : "SEARCH";
         int saved = 0;
         for (int i = 1; i <= 30; i++) {
+            // 식단 사진 올리기 화면: foodId_{번호} + servings_{번호}(0.5/1/1.5/2인분) → food_db 값 × 인분으로 계산
+            String fid = form.get("foodId_" + i);
+            if (!isBlank(fid)) {
+                FoodDb f;
+                try {
+                    f = foods.findById(Integer.valueOf(fid.trim())).orElse(null);
+                } catch (NumberFormatException e) {
+                    f = null;
+                }
+                if (f == null) continue;
+                BigDecimal sv = servings(form.get("servings_" + i));
+                BigDecimal r = perServing(f).multiply(sv);
+                MealLog log = new MealLog();
+                log.setMember(m);
+                log.setFood(f);
+                log.setFoodName(f.getFoodName());
+                log.setMealType(type);
+                log.setServings(sv);
+                log.setCalories(one(f.getCalories(), r));
+                log.setCarbs(one(f.getCarbs(), r));
+                log.setProtein(one(f.getProtein(), r));
+                log.setFat(one(f.getFat(), r));
+                log.setLogDate(LocalDate.now());
+                log.setInputMethod(method);
+                meals.save(log);
+                saved++;
+                continue;
+            }
             String name = form.get("foodName_" + i);
             if (isBlank(name)) continue;          // 화면에서 지운 음식은 번호가 비어 있을 수 있음
             MealLog log = new MealLog();
@@ -436,6 +471,58 @@ public class RecordService {
             saved++;
         }
         return saved > 0;
+    }
+
+    /** 인분: 0.5 / 1 / 1.5 / 2만 받고, 그 밖의 값은 1인분 */
+    private static BigDecimal servings(String s) {
+        BigDecimal v = decimal(s);
+        if (v == null) return BigDecimal.ONE;
+        for (String ok : new String[] {"0.5", "1", "1.5", "2"})
+            if (v.compareTo(new BigDecimal(ok)) == 0) return new BigDecimal(ok);
+        return BigDecimal.ONE;
+    }
+
+    /** 값 × 배수, 소수 첫째 자리 (meal_log 칸이 scale 1) */
+    private static BigDecimal one(BigDecimal v, BigDecimal r) {
+        return v == null ? null : v.multiply(r).setScale(1, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * 1인분 배수. food_db 영양값은 기준량(serving_size_g, 보통 100g) 기준이라
+     * 1인분 용량(portion_size)이 있으면 1인분 용량 ÷ 기준량, 없으면 기준량을 1인분으로 본다.
+     */
+    public static BigDecimal perServing(FoodDb f) {
+        BigDecimal base = f.getServingSizeG(), portion = f.getPortionSize();
+        if (base == null || base.signum() <= 0 || portion == null || portion.signum() <= 0) return BigDecimal.ONE;
+        return portion.divide(base, 6, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * 음식 이름 검색 (food_db). 이름이 검색어로 시작하는 음식 먼저, 그다음 짧은 이름 순으로 최대 8개.
+     * 값은 1인분 기준: id, name, portion(예: 150g), kcal, carb, protein, fat, avoid(다이어트약 복용 시 피할 음식)
+     */
+    public List<Map<String, Object>> searchFoods(String q) {
+        String k = trim(q);
+        if (k == null) return List.of();
+        return foods.findTop30ByFoodNameContaining(k).stream()
+            .sorted(Comparator.comparing((FoodDb f) -> !f.getFoodName().startsWith(k))
+                .thenComparingInt(f -> f.getFoodName().length()))
+            .limit(8)
+            .map(f -> {
+                BigDecimal r = perServing(f);
+                BigDecimal g = f.getPortionSize() != null && f.getPortionSize().signum() > 0 ? f.getPortionSize() : f.getServingSizeG();
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", f.getFoodId());
+                m.put("name", f.getFoodName());
+                m.put("portion", g == null ? "" : g.stripTrailingZeros().toPlainString() + (f.getServingUnit() == null ? "g" : f.getServingUnit()));
+                m.put("kcal", one(f.getCalories(), r));
+                m.put("carb", one(f.getCarbs(), r));
+                m.put("protein", one(f.getProtein(), r));
+                m.put("fat", one(f.getFat(), r));
+                m.put("avoid", Boolean.TRUE.equals(f.getAvoidForDietDrug()));
+                return m;
+            })
+            .toList();
     }
 
     /** 끼니를 안 골랐을 때: 4~10시 아침, 10~15시 점심, 15~21시 저녁, 그 밖 간식 */

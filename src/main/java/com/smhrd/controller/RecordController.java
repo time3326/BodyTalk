@@ -151,15 +151,20 @@ public class RecordController {
     public String meal(HttpSession session, Model model) {
         String id = loginId(session);
         model.addAttribute("meals", data.mealsToday(id));
-        model.addAttribute("nutrition", data.nutritionToday(id));
         return "record/meal";
     }
 
-    /** S-08 식단 사진 올리기 */
+    /** S-08 식단 사진 올리기: 11/19 식단 탭(/record/meal)으로 합침. 예전 링크는 식단 탭으로 보냄 */
     @GetMapping("/meal/upload")
-    public String mealUpload(HttpSession session, Model model) {
-        model.addAttribute("meals", data.mealsToday(loginId(session)));
-        return "record/meal-upload";
+    public String mealUpload() {
+        return "redirect:/record/meal";
+    }
+
+    /** 음식 이름 검색 (식단 사진 올리기 화면의 검색칸). 1인분 기준 칼로리·탄단지를 JSON으로 */
+    @GetMapping("/meal/foods")
+    @ResponseBody
+    public List<Map<String, Object>> mealFoods(@RequestParam(defaultValue = "") String q) {
+        return record.searchFoods(q);
     }
 
     @PostMapping("/meal/upload")
