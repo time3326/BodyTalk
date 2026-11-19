@@ -11,6 +11,7 @@
 	<groupId>com.example</groupId>
 	<artifactId>Spring04</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
+	<packaging>war</packaging>
 	<name>Spring04</name>
 	<description/>
 	<url/>
@@ -102,6 +103,7 @@
 	
 
 	<build>
+		<finalName>app</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
