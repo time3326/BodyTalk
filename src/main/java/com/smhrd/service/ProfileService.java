@@ -49,6 +49,7 @@ public class ProfileService {
                 return Result.fail("currentPassword", "현재 비밀번호가 맞지 않아요");
             }
             if (isBlank(newPassword)) return Result.fail("newPassword", "새 비밀번호를 입력해 주세요");
+            if (newPassword.length() < 8) return Result.fail("newPassword", "비밀번호는 8자 이상으로 입력해 주세요");   // 11/19 가입과 같은 규칙
             if (!newPassword.equals(newPasswordCheck)) return Result.fail("newPassword", "새 비밀번호와 확인 칸이 같지 않아요");
             m.setPassword(encoder.encode(newPassword));
         }

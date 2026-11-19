@@ -22,7 +22,7 @@
     <div class="f"><label class="lbl" for="pw0">현재 비밀번호</label>
       <div class="field ${errorField == 'currentPassword' ? 'warn' : ''}"><input id="pw0" type="password" name="currentPassword" autocomplete="current-password" placeholder="비밀번호를 바꾸려면 입력하세요"></div></div>
     <div class="f"><label class="lbl" for="pw1">새 비밀번호</label>
-      <div class="field ${errorField == 'newPassword' ? 'warn' : ''}"><input id="pw1" type="password" name="newPassword" autocomplete="new-password" placeholder="새 비밀번호를 입력하세요"></div></div>
+      <div class="field ${errorField == 'newPassword' ? 'warn' : ''}"><input id="pw1" type="password" name="newPassword" minlength="8" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)"></div></div>
     <div class="f"><label class="lbl" for="pw2">새 비밀번호 확인</label>
       <div class="field ${errorField == 'newPassword' ? 'warn' : ''}"><input id="pw2" type="password" name="newPasswordCheck" autocomplete="new-password" placeholder="새 비밀번호를 다시 입력하세요"></div>
       <span class="small" id="pwMismatch" style="color:var(--amber)" hidden>새 비밀번호와 같지 않아요.</span></div>
