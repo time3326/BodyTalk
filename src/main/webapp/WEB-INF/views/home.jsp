@@ -11,6 +11,13 @@
   .coach .rec-e{flex:none;margin-left:auto;white-space:nowrap;text-align:right}
   .coach .rec-vid{display:inline-block;padding:3px 12px;border:1px solid currentColor;border-radius:999px;font-size:12px;line-height:1.5;color:inherit;text-decoration:none;opacity:.9}
   .coach .rec-vid:hover{opacity:1;background:rgba(255,255,255,.14)}
+  /* 11/19 자동 추천: 만드는 중 막대 · 지난 추천 표시 */
+  .coach .cz-sk{display:flex;flex-direction:column;gap:8px;max-width:520px}
+  .coach .cz-sk i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.2),rgba(255,255,255,.08));background-size:200% 100%;animation:czsk 1.3s linear infinite}
+  .coach .cz-sk i:nth-child(2){width:80%}.coach .cz-sk i:nth-child(3){width:60%}
+  @keyframes czsk{from{background-position:200% 0}to{background-position:0 0}}
+  @media (prefers-reduced-motion:reduce){.coach .cz-sk i{animation:none}}
+  .coach .cz-old{align-self:flex-start;display:inline-block;font-size:12px;border-radius:999px;padding:2px 10px;background:rgba(244,213,138,.18);color:#F4D58A}
 </style>
 </head>
 <body>
@@ -30,7 +37,7 @@
       <h1><bt:date value="${today}" pattern="M월 d일 EEEE"/></h1>
       <c:if test="${g != null and g.totalWeeks() > 0}">
       <div class="week">
-        <span>${fn:escapeXml(g.goalType)} ${g.currentWeek()}주차</span>
+        <span>${fn:escapeXml(g.goalType += ' ' += g.currentWeek())}주차</span>
         <span class="weeks" aria-hidden="true">
           <c:forEach var="w" begin="1" end="${g.totalWeeks()}"><i class="${w < g.currentWeek() ? 'done' : (w == g.currentWeek() ? 'now' : '')}"></i></c:forEach>
         </span>
@@ -65,41 +72,22 @@
 
   <div class="home">
     <section aria-labelledby="coach-h">
-      <div class="coach">
+      <%-- 11/19 버튼 없이 자동 추천: 최근 7일 체성분 없음 → 입력 안내 / 오늘 추천 있음 → 바로 표시
+           / 없음 → '만들고 있어요' 자리만 그리고 아래 스크립트가 POST /coaching/card 로 받아 채움 (실패하면 지난 추천) --%>
+      <div class="coach" id="coachCard" aria-live="polite">
         <div class="who" id="coach-h"><i></i>오늘의 코칭</div>
         <c:choose>
-          <c:when test="${rec != null and h.bodyToday()}">
-            <%-- 11/18 B안: 큰 글씨 한 줄(저장된 합계) + 코치 한마디 한 줄 + 식단·운동 두 칸 --%>
-            <div class="cz-h">오늘은 <em class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/>kcal</em> 먹고, <em class="num">${rec.exerciseMinutes}분</em> 운동해요</div>
-            <c:if test="${not empty rec.summary}"><div class="cz-say" id="czSay"><span class="t">코치 한마디 · ${fn:escapeXml(rec.summary)}</span><button type="button" class="more" hidden aria-expanded="false">더보기</button></div></c:if>
-            <div class="cz-grid">
-              <div class="cz-box meal"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
-                <c:forEach var="m" items="${rec.meals}">
-                <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal}</c:if></span></div>
-                </c:forEach>
-              </div>
-              <div class="cz-box"><h3>운동 <b class="num">${rec.exerciseMinutes}분</b></h3>
-                <c:forEach var="e" items="${rec.exercises}">
-                <div class="cz-r"><span class="v w">${fn:escapeXml(e.exerciseName)}</span><span class="e num">${e.minutes}분</span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if></div>
-                </c:forEach>
-              </div>
-            </div>
+          <c:when test="${!h.bodyRecent()}">
+            <blockquote style="font-size:18px;color:#CFE3DB">체성분을 입력하면 추천을 만들어 드려요.</blockquote>
+            <div class="acts"><a class="btn on-green" href="${ctx}/record/body">체성분 입력하기</a></div>
+          </c:when>
+          <c:when test="${rec != null}">
+<%@ include file="/WEB-INF/views/coaching/card-body.jspf" %>
           </c:when>
           <c:otherwise>
-            <blockquote style="font-size:18px;color:#CFE3DB">${h.bodyToday() ? '오늘의 식단·운동 추천을 받아보세요.' : '오늘 체성분을 입력하면 추천을 만들어 드려요.'}</blockquote>
+            <div class="cz-wait"><blockquote style="font-size:18px;color:#CFE3DB">오늘의 추천을 만들고 있어요…</blockquote><div class="cz-sk"><i></i><i></i><i></i></div></div>
           </c:otherwise>
         </c:choose>
-        <div class="acts">
-          <%-- 오늘 체성분 없음 → 입력 / 있고 추천 없음 → 바로 추천 / 있고 추천 있음 → AI 코치에서 조건 정하고 다시 추천 --%>
-          <c:if test="${!h.bodyToday()}"><a class="btn on-green" href="${ctx}/record/body">체성분 입력하기</a></c:if>
-          <c:if test="${h.bodyToday() and rec == null}">
-          <form action="${ctx}/coaching/recommend" method="post" style="display:inline"
-                onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요…';">
-            <button class="btn on-green" type="submit">추천 받기</button>
-          </form>
-          </c:if>
-          <c:if test="${h.bodyToday() and rec != null}"><a class="btn on-green" href="${ctx}/coach">다시 추천 받기</a></c:if>
-        </div>
       </div>
 
       <div class="today">
@@ -241,9 +229,22 @@
 </c:if>
 <script>
 /* 11/18 코치 한마디: 한 줄을 넘으면 더보기 / 접기 */
-(function(){var b=document.getElementById('czSay');if(!b)return;var t=b.querySelector('.t'),m=b.querySelector('.more');
+function btSayMore(){var b=document.getElementById('czSay');if(!b)return;var t=b.querySelector('.t'),m=b.querySelector('.more');
   if(t.scrollWidth>t.clientWidth+1)m.hidden=false;
-  m.addEventListener('click',function(){var o=b.classList.toggle('open');m.textContent=o?'접기':'더보기';m.setAttribute('aria-expanded',o);});})();
+  m.addEventListener('click',function(){var o=b.classList.toggle('open');m.textContent=o?'접기':'더보기';m.setAttribute('aria-expanded',o);});}
+btSayMore();
+/* 11/19 오늘의 코칭 자동 추천: 카드 안쪽만 POST /coaching/card 로 받아 끼워 넣기 (실패하면 지난 추천 / 다시 시도) */
+(function(){var card=document.getElementById('coachCard');if(!card)return;
+  var who=card.querySelector('.who').outerHTML;
+  var WAIT='<div class="cz-wait"><blockquote style="font-size:18px;color:#CFE3DB">오늘의 추천을 만들고 있어요…</blockquote><div class="cz-sk"><i></i><i></i><i></i></div></div>';
+  var FAIL='<blockquote style="font-size:18px;color:#CFE3DB">추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</blockquote><div class="acts"><button class="btn on-green" type="button" data-retry>다시 시도</button></div>';
+  function load(){card.innerHTML=who+WAIT;
+    fetch('${ctx}/coaching/card',{method:'POST',credentials:'same-origin'})
+      .then(function(r){if(r.redirected){location.reload();return null;}if(!r.ok)throw new Error(r.status);return r.text();})
+      .then(function(t){if(t==null)return;card.innerHTML=who+t;btSayMore();})
+      .catch(function(){card.innerHTML=who+FAIL;});}
+  card.addEventListener('click',function(e){if(e.target.closest('[data-retry]'))load();});
+  if(card.querySelector('.cz-wait'))load();})();
 </script>
 </body>
 </html>

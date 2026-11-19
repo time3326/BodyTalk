@@ -1,0 +1,34 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- 11/19 홈 '오늘의 코칭' 카드 안쪽 (제목 줄 아래). home.jsp가 바로 넣거나(오늘 추천이 이미 있을 때),
+     coaching/card.jsp(POST /coaching/card)가 이 조각만 돌려주면 home.jsp 스크립트가 카드에 끼워 넣는다.
+     값: rec(AiRecommendDto, 없으면 null) · recStale(true면 오늘 추천을 못 만들어 가장 최근 추천을 보여 줌) · recDate(그 추천 날짜) --%>
+<c:choose>
+  <c:when test="${rec != null}">
+    <c:if test="${recStale}"><span class="cz-old">지난 추천 · <bt:date value="${recDate}" pattern="M월 d일"/></span></c:if>
+    <%-- 11/18 B안: 큰 글씨 한 줄(저장된 합계) + 코치 한마디 한 줄 + 식단·운동 두 칸 --%>
+    <div class="cz-h">오늘은 <em class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/>kcal</em> 먹고, <em class="num">${rec.exerciseMinutes}분</em> 운동해요</div>
+    <c:if test="${not empty rec.summary}"><div class="cz-say" id="czSay"><span class="t">코치 한마디 · ${fn:escapeXml(rec.summary)}</span><button type="button" class="more" hidden aria-expanded="false">더보기</button></div></c:if>
+    <div class="cz-grid">
+      <div class="cz-box meal"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
+        <c:forEach var="m" items="${rec.meals}">
+        <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal}</c:if></span></div>
+        </c:forEach>
+      </div>
+      <div class="cz-box"><h3>운동 <b class="num">${rec.exerciseMinutes}분</b></h3>
+        <c:forEach var="e" items="${rec.exercises}">
+        <div class="cz-r"><span class="v w">${fn:escapeXml(e.exerciseName)}</span><span class="e num">${e.minutes}분</span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if></div>
+        </c:forEach>
+      </div>
+    </div>
+    <c:if test="${recStale}"><div class="cz-say">오늘 추천을 아직 만들지 못해서 지난 추천을 보여 드려요.</div></c:if>
+    <div class="acts">
+      <c:if test="${recStale}"><button class="btn on-green" type="button" data-retry>다시 시도</button></c:if>
+      <c:if test="${!recStale}"><a class="btn on-green" href="${ctx}/coach">다시 추천 받기</a></c:if>
+    </div>
+  </c:when>
+  <c:otherwise>
+    <blockquote style="font-size:18px;color:#CFE3DB">추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</blockquote>
+    <c:if test="${not empty recError}"><div class="cz-say">${fn:escapeXml(recError)}</div></c:if>
+    <div class="acts"><button class="btn on-green" type="button" data-retry>다시 시도</button></div>
+  </c:otherwise>
+</c:choose>

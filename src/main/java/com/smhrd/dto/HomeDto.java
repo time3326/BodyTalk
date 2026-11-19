@@ -26,6 +26,8 @@ public class HomeDto {
 
     /** 오늘 날짜 체성분이 있는지 (홈 추천 조건) */
     public boolean bodyToday() { return lastBody != null && lastBody.measuredToday(); }
+    /** 11/19 최근 7일 안 체성분이 있는지 (홈 자동 추천 조건. 체성분은 일주일에 한 번 잼) */
+    public boolean bodyRecent() { return lastBody != null && !lastBody.expired(); }
     /** 직접 측정한 지 7일이 지나 새로 측정해야 하는지 */
     public boolean remeasureDue() { return lastReal != null && lastReal.expired(); }
 

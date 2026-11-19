@@ -58,6 +58,18 @@ public class CoachingService {
                 .orElse(null);
     }
 
+    /** 11/19 홈 카드: 가장 최근에 저장된 추천 줄 (날짜를 같이 보여 주려고 Coaching 그대로). 없으면 null */
+    public Coaching latestRow(String memberId) {
+        return coachings
+                .findFirstByMember_MemberIdAndCoachingTypeOrderByCoachingIdDesc(memberId, TYPE)
+                .orElse(null);
+    }
+
+    /** 저장된 추천 줄 → 추천 내용. 읽을 수 없으면 null */
+    public AiRecommendDto read(Coaching c) {
+        return c == null ? null : parse(c);
+    }
+
     /** 오늘 저장된 가장 최근 추천. 없거나 읽을 수 없으면 null */
     public AiRecommendDto today(String memberId) {
         return coachings
