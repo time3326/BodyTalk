@@ -18,6 +18,15 @@
   @keyframes czsk{from{background-position:200% 0}to{background-position:0 0}}
   @media (prefers-reduced-motion:reduce){.coach .cz-sk i{animation:none}}
   .coach .cz-old{align-self:flex-start;display:inline-block;font-size:12px;border-radius:999px;padding:2px 10px;background:rgba(244,213,138,.18);color:#F4D58A}
+  /* 11/20 식단·운동 글씨 키우기 + 긴 이름은 2줄까지 */
+  .coach .cz-box h3{font-size:15px}
+  .coach .cz-box h3 b{font-size:18px}
+  .coach .cz-r{align-items:center;gap:16px;padding:15px 0}
+  .coach .cz-r .k{flex:none;min-width:2.8em;font-size:18px;font-weight:700}
+  .coach .cz-r .v{flex:1;min-width:0;font-size:18px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  .coach .cz-r .v.w{font-size:19px;font-weight:700;line-height:1.4}
+  .coach .cz-r .e{flex:none;margin-left:auto;min-width:3.4em;text-align:right;font-size:18px;white-space:nowrap}
+  .coach .cz-r .pv{flex:none;padding:4px 14px;font-size:14px;line-height:1.5}
 </style>
 </head>
 <body>

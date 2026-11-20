@@ -20,7 +20,7 @@
       </div>
       <div class="cz-box"><h3>운동 <b class="num">${rec.exerciseMinutes}분</b></h3>
         <c:forEach var="e" items="${rec.exercises}">
-        <div class="cz-r"><span class="v w">${fn:escapeXml(e.exerciseName)}</span><span class="e num">${e.minutes}분</span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if></div>
+        <div class="cz-r"><span class="v w">${fn:escapeXml(e.exerciseName)}</span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if><span class="e num">${e.minutes}분</span></div>
         </c:forEach>
       </div>
     </div>
