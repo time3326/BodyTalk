@@ -62,7 +62,7 @@ public class FoodDb {
     @Column(name = "avoid_for_diet_drug", columnDefinition = "TINYINT(1)")
     private Boolean avoidForDietDrug;            // 다이어트약 복용 시 피할 음식
 
-    @Column(name = "avoid_reason", length = 100)
+    @Column(name = "avoid_reason", length = 250)
     private String avoidReason;                  // 피해야 하는 사유
 
     @Column(length = 200)

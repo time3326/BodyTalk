@@ -1,4 +1,8 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="bt" tagdir="/WEB-INF/tags" %>
 <%-- 11/19 홈 '오늘의 코칭' 카드 안쪽 (제목 줄 아래). home.jsp가 바로 넣거나(오늘 추천이 이미 있을 때),
      coaching/card.jsp(POST /coaching/card)가 이 조각만 돌려주면 home.jsp 스크립트가 카드에 끼워 넣는다.
      값: rec(AiRecommendDto, 없으면 null) · recStale(true면 오늘 추천을 못 만들어 가장 최근 추천을 보여 줌) · recDate(그 추천 날짜) --%>

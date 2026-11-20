@@ -79,7 +79,7 @@
         <h2>시작 대비 체성분 변화</h2>
         <c:choose>
           <c:when test="${history.size() >= 2}">
-          <c:set var="first" value="${history[history.size() - 1]}"/>
+          <c:set var="first" value="${history[fn:length(history) - 1]}"/>
           <c:set var="last" value="${history[0]}"/>
           <c:set var="dw" value="${last.weight - first.weight}"/>
           <c:set var="dm" value="${last.skeletalMuscle - first.skeletalMuscle}"/>
