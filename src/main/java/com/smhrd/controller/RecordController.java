@@ -195,6 +195,8 @@ public class RecordController {
     public String exercise(HttpSession session, Model model) {
         model.addAttribute("catalog", data.exerciseCatalog());
         model.addAttribute("todayEx", data.exercisesToday(loginId(session)));
+        var body = data.bodyHistory(loginId(session)); // 11/20 담은 운동 kcal 미리보기용 최근 체중 (없으면 60kg, 저장 계산과 같음)
+        model.addAttribute("exWeight", body.isEmpty() || body.get(0).weight == null ? 60 : body.get(0).weight);
         return "record/exercise";
     }
 

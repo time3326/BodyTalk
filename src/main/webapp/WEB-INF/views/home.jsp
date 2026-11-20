@@ -145,7 +145,7 @@
               <div class="gp-road num">
                 <div class="end start"><span class="v">${g.startValue()}</span><span class="k">${g.startLabel()}</span></div>
                 <div class="mid">
-                  <div class="gp-now"><span style="left:${gp < 14 ? 14 : (gp > 86 ? 86 : gp)}%">지금 ${g.currentValue()}</span></div>
+                  <div class="gp-now"><span class="${gp < 25 ? 'l' : (gp > 75 ? 'r' : '')}" style="${gp < 25 ? '' : (gp > 75 ? '' : 'left:' += gp += '%')}">지금 ${g.currentValue()}</span></div>
                   <div class="gp-track ${gp >= 100 ? 'full' : ''}" role="img" aria-label="${g.currentLabel() += ' ' += g.currentValue()}, 목표 진행 ${gp}퍼센트"><i style="width:${gp}%"></i><b style="left:${gp}%"></b></div>
                   <span class="gap">${g.remainingText()} 남음 (<b>${gp}%</b>)</span></div>
                 <div class="end goal"><span class="v">${g.targetText()}</span><span class="k">${g.targetLabel()}</span></div>

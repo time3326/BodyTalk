@@ -1009,9 +1009,12 @@ body:has(.home){background:#F3F5F4}
 .list li.ex-today{flex-wrap:wrap}
 .ex-del{font:inherit;font-size:13px;color:var(--ink-3);background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer}
 .ex-del:hover{color:#B3261E;border-color:#B3261E}
-.ex-ask{flex-basis:100%;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:13px;color:#B3261E}
-.ex-ask button{font:inherit;font-size:13px;border-radius:6px;padding:4px 12px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
-.ex-ask .yes{background:#B3261E;border-color:#B3261E;color:#fff}
+/* 11/20 운동 A안: [운동 추가] → 아직 저장 전 칸 → [저장 (n개)] */
+.btn.ex-add{border-color:var(--ink);margin:4px 0 14px}
+.btn.ex-add:disabled,#exSave:disabled{opacity:.4;cursor:default}
+.ex-pend{border:1px dashed var(--green);border-radius:8px;background:var(--green-soft);padding:8px 12px 2px;margin-bottom:14px}
+.ex-pend-h{font-size:12.5px;font-weight:700;color:var(--green);margin:0 0 2px}
+.ex-pend .list li:last-child{border-bottom:0}
 
 /* 11/20 홈 목표 진행 새 배치 (home.jsp .gp-*) */
 .gp-top{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;padding-top:6px}
@@ -1039,7 +1042,9 @@ body:has(.home){background:#F3F5F4}
 @media (max-width:420px){.gp-top{grid-template-columns:1fr;justify-items:center;text-align:center}.gp-main{width:100%}}
 /* 11/20 홈 목표 막대: 시작 → 목표 고정, 지금 값 말풍선 */
 .gp-road .start .v{color:var(--ink-3)}
-.gp-now{position:relative;width:100%;height:22px}
-.gp-now span{position:absolute;bottom:0;transform:translateX(-50%);font-size:12px;font-weight:800;white-space:nowrap;background:var(--ink);color:#fff;border-radius:6px;padding:1px 7px}
-.gp-now span::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--ink)}
+.gp-now{position:relative;width:100%;height:19px}
+.gp-now span{position:absolute;bottom:2px;transform:translateX(-50%);font-size:10.5px;font-weight:700;line-height:1.5;white-space:nowrap;background:var(--ink);color:#fff;border-radius:4px;padding:0 5px}
+.gp-now span::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:3px solid transparent;border-top-color:var(--ink)}
+.gp-now span.l{left:0;transform:none}.gp-now span.l::after{left:4px;transform:none}
+.gp-now span.r{right:0;transform:none}.gp-now span.r::after{left:auto;right:4px;transform:none}
 .gp-track b{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--green);transform:translate(-50%,-50%)}
