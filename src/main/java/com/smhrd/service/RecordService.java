@@ -537,6 +537,13 @@ public class RecordService {
     /** 기본 시간이 없는 운동(근력 세트 운동 등)의 시간 */
     private static final int DEFAULT_MINUTES = 10;
 
+    /** 운동 기록 1건 삭제 (exercise_log). 본인 기록일 때만 지우고 true */
+    @Transactional
+    public boolean deleteExercise(String memberId, Long logId) {
+        if (memberId == null || logId == null) return false;
+        return exerciseLogs.deleteByLogIdAndMember_MemberId(logId, memberId) > 0;
+    }
+
     /** 운동의 기본 시간(분): exercise_db.default_minutes, 없으면 10분 */
     public static int defaultMinutes(ExerciseDb e) {
         return e.getDefaultMinutes() != null && e.getDefaultMinutes() > 0 ? e.getDefaultMinutes() : DEFAULT_MINUTES;

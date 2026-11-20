@@ -28,6 +28,9 @@ public interface ExerciseLogRepository extends JpaRepository<ExerciseLog, Long> 
     /** 운동 기록 화면 '오늘 한 운동': 그날 운동 기록, 저장한 순서대로 */
     List<ExerciseLog> findByMember_MemberIdAndLogDateOrderByLogIdAsc(String memberId, LocalDate logDate);
 
+    /** 운동 기록 화면 '오늘 한 운동' 삭제: 본인 기록만 지운다. 지운 건수 */
+    long deleteByLogIdAndMember_MemberId(Long logId, String memberId);
+
     /** AI 추천용: 기간 안 운동 기록 (날짜 오름차순) */
     List<ExerciseLog> findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(String memberId, LocalDate from, LocalDate to);
 }

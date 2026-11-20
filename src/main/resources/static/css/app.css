@@ -1004,3 +1004,11 @@ body:has(.home){background:#F3F5F4}
 .mu-save:disabled{background:#C9D0CD;border-color:#C9D0CD;cursor:default}
 @media (max-width:860px){.mu-cols{grid-template-columns:1fr;gap:28px}}
 @media (max-width:420px){.mu-nutb{grid-template-columns:1fr;justify-items:center}.mu-mac{width:100%}}
+
+/* 11/20 운동 탭 '오늘 한 운동' 삭제 */
+.list li.ex-today{flex-wrap:wrap}
+.ex-del{font:inherit;font-size:13px;color:var(--ink-3);background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer}
+.ex-del:hover{color:#B3261E;border-color:#B3261E}
+.ex-ask{flex-basis:100%;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:13px;color:#B3261E}
+.ex-ask button{font:inherit;font-size:13px;border-radius:6px;padding:4px 12px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
+.ex-ask .yes{background:#B3261E;border-color:#B3261E;color:#fff}

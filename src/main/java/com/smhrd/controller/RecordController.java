@@ -203,7 +203,15 @@ public class RecordController {
                                @RequestParam Map<String, String> form,
                                HttpSession session, RedirectAttributes ra) {
         int n = record.saveExercises(loginId(session), exerciseId, form);
-        ra.addAttribute("msg", n > 0 ? "운동을 저장했어요" : "저장할 운동을 골라 주세요");
-        return n > 0 ? "redirect:/home" : "redirect:/record/exercise";
+        ra.addAttribute("msg", n > 0 ? "운동 " + n + "개를 저장했어요" : "저장할 운동을 골라 주세요");
+        return "redirect:/record/exercise";   // 11/20 저장 후 홈으로 가지 않고 운동 탭에 남음
+    }
+
+    /** 오늘 한 운동 삭제 (본인 기록만) */
+    @PostMapping("/exercise/delete")
+    public String exerciseDelete(@RequestParam Long logId, HttpSession session, RedirectAttributes ra) {
+        boolean ok = record.deleteExercise(loginId(session), logId);
+        ra.addAttribute("msg", ok ? "운동 기록을 삭제했어요" : "삭제할 기록을 찾지 못했어요");
+        return "redirect:/record/exercise";
     }
 }
