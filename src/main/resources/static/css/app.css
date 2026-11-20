@@ -1002,6 +1002,25 @@ body:has(.home){background:#F3F5F4}
 .mu-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .mu-save{height:48px;font-size:15px}
 .mu-save:disabled{background:#C9D0CD;border-color:#C9D0CD;cursor:default}
+/* 11/20 식단 탄단지 직접 수정 */
+.mu-acts{display:inline-flex;gap:12px}
+.mu-tag{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:var(--green);background:var(--green-soft);border-radius:4px;padding:1px 6px;vertical-align:1px}
+.mu-food.edited .kc,.mu-food.edited .mac{color:var(--green)}
+.mu-food .mac{display:inline-flex;gap:10px}
+.mu-edit-btn{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink-2);padding:2px 9px;cursor:pointer}
+.mu-edit-btn[aria-expanded=true]{border-color:var(--ink);color:var(--ink)}
+.mu-ed{grid-column:1/-1;background:var(--bg-2);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.mu-ed .fs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mu-ed label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-3)}
+.mu-ed .in{display:flex;align-items:center;border:1px solid var(--ink-4);border-radius:6px;background:#fff;padding:0 8px}
+.mu-ed .in:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px var(--green-soft)}
+.mu-ed input{width:100%;min-width:0;border:0;outline:0;font:inherit;font-size:15px;font-weight:600;padding:7px 0;text-align:right;background:transparent;color:var(--ink);font-variant-numeric:tabular-nums}
+.mu-ed .u{font-size:12.5px;color:var(--ink-3);margin-left:4px}
+.mu-ed .h{margin:0;font-size:12.5px;color:var(--ink-3)}
+.mu-ed .h b{color:var(--ink-2);font-weight:600}
+.mu-ed .act{display:flex;justify-content:flex-end;gap:8px}
+.mu-ed .act .btn{height:34px;padding:0 14px;font-size:13px}
+@media (max-width:760px){.mu-ed .fs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){.mu-cols{grid-template-columns:1fr;gap:28px}}
 @media (max-width:420px){.mu-nutb{grid-template-columns:1fr;justify-items:center}.mu-mac{width:100%}}
 

@@ -448,10 +448,11 @@ public class RecordService {
                 log.setFoodName(f.getFoodName());
                 log.setMealType(type);
                 log.setServings(sv);
-                log.setCalories(one(f.getCalories(), r));
-                log.setCarbs(one(f.getCarbs(), r));
-                log.setProtein(one(f.getProtein(), r));
-                log.setFat(one(f.getFat(), r));
+                // 11/20 화면에서 탄단지를 직접 고쳤으면 kcal_/carb_/protein_/fat_{번호}(인분 곱한 값)를 그대로 쓴다. food_db는 안 바꿈
+                log.setCalories(own(form.get("kcal_" + i), one(f.getCalories(), r)));
+                log.setCarbs(own(form.get("carb_" + i), one(f.getCarbs(), r)));
+                log.setProtein(own(form.get("protein_" + i), one(f.getProtein(), r)));
+                log.setFat(own(form.get("fat_" + i), one(f.getFat(), r)));
                 log.setLogDate(LocalDate.now());
                 log.setInputMethod(method);
                 meals.save(log);
@@ -485,6 +486,13 @@ public class RecordService {
     /** 값 × 배수, 소수 첫째 자리 (meal_log 칸이 scale 1) */
     private static BigDecimal one(BigDecimal v, BigDecimal r) {
         return v == null ? null : v.multiply(r).setScale(1, RoundingMode.HALF_UP);
+    }
+
+    /** 직접 고친 값(0~9999, 소수 1자리). 없거나 이상하면 계산값 */
+    private static BigDecimal own(String s, BigDecimal def) {
+        BigDecimal v = decimal(s);
+        if (v == null || v.signum() < 0 || v.compareTo(new BigDecimal("9999")) > 0) return def;
+        return v.setScale(1, RoundingMode.HALF_UP);
     }
 
     /**

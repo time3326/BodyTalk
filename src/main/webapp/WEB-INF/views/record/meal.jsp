@@ -6,7 +6,7 @@
 <body>
 <%-- S-10 식단 기록 (11/19 식단 사진 올리기 화면을 식단 탭으로 합침. 예전 남은 칼로리·탄단지 카드, '사진으로 기록' 버튼 삭제)
      왼쪽: 사진 → 이번 식사 영양(도넛·탄단지) → 오늘 기록한 식사(mealsToday) / 오른쪽: 음식 검색 + [음식 추가] → 먹은 음식(0.5~2인분) → 끼니 → [저장하기]
-     검색: GET /record/meal/foods?q= (food_db, 1인분 기준) · 저장: POST /record/meal/save (foodId_n, servings_n, mealType, inputMethod)
+     검색: GET /record/meal/foods?q= (food_db, 1인분 기준) · 저장: POST /record/meal/save (foodId_n, servings_n, 직접 고친 kcal_n·carb_n·protein_n·fat_n, mealType, inputMethod)
      TODO(AI): 사진 속 음식 자동 인식(FastAPI)이 연결되면 사진을 고른 뒤 결과를 목록(foods)에 넣기. 지금은 사진은 미리보기만 하고 서버로 보내지 않음 --%>
 <bt:gnb active="record"/>
 <main class="wrap page">
@@ -96,9 +96,12 @@
     $('muAi').hidden = false; $('muMethod').value = 'PHOTO';
   });
 
+  // 11/20 탄단지 직접 수정: x.own = 고친 1인분 값 {kcal, carb, protein, fat} (없으면 food_db 값). 이번 기록에만 쓰고 food_db는 그대로
+  const per = (x, k) => x.own ? x.own[k] : num(x[k]);
+  const val = (x, k) => per(x, k) * x.qty;
   function totals() {
     let K = 0, C = 0, P = 0, F = 0;
-    foods.forEach(x => { K += num(x.kcal) * x.qty; C += num(x.carb) * x.qty; P += num(x.protein) * x.qty; F += num(x.fat) * x.qty; });
+    foods.forEach(x => { K += val(x, 'kcal'); C += val(x, 'carb'); P += val(x, 'protein'); F += val(x, 'fat'); });
     return {K, C, P, F};
   }
   function drawNut() {
@@ -111,13 +114,36 @@
   }
   function drawList() {
     $('muSave').disabled = !foods.length;
-    $('muHidden').innerHTML = foods.map((x, i) => '<input type="hidden" name="foodId_' + (i + 1) + '" value="' + x.id + '"><input type="hidden" name="servings_' + (i + 1) + '" value="' + x.qty + '">').join('');
+    drawHidden();
     if (!foods.length) { $('muList').innerHTML = '<p class="mu-empty">음식 이름을 검색해서 추가하세요.</p>'; return; }
     $('muList').innerHTML = '<div class="mu-foods">' + foods.map((x, i) =>
-      '<div class="mu-food"><div class="n">' + esc(x.name) + '</div><div class="kc num">' + Math.round(num(x.kcal) * x.qty) + ' kcal</div>'
-      + '<div class="m num"><span>탄 ' + r1(num(x.carb) * x.qty) + 'g</span><span>단 ' + r1(num(x.protein) * x.qty) + 'g</span><span>지 ' + r1(num(x.fat) * x.qty) + 'g</span>'
+      '<div class="mu-food' + (x.own ? ' edited' : '') + '"><div class="n">' + nameHtml(x) + '</div><div class="kc num">' + Math.round(val(x, 'kcal')) + ' kcal</div>'
+      + '<div class="m num"><span class="mac">' + macHtml(x) + '</span>'
+      + '<button type="button" class="mu-edit-btn" data-edit="' + i + '" aria-expanded="' + !!x.open + '">수정</button>'
       + '<span class="mu-qty" role="group" aria-label="' + esc(x.name) + ' 양">' + QTY.map(v => '<button type="button" data-i="' + i + '" data-v="' + v + '" aria-pressed="' + (x.qty === v) + '">' + v + '인분</button>').join('') + '</span>'
-      + '<button type="button" class="mu-link" data-swap="' + i + '">바꾸기</button><button type="button" class="mu-link" data-del="' + i + '">빼기</button></div></div>').join('') + '</div>';
+      + '<span class="mu-acts"><button type="button" class="mu-link" data-swap="' + i + '">바꾸기</button><button type="button" class="mu-link" data-del="' + i + '">빼기</button></span></div>' + (x.open ? edHtml(x, i) : '') + '</div>').join('') + '</div>';
+  }
+  const nameHtml = x => esc(x.name) + (x.own ? '<span class="mu-tag">직접 수정</span>' : '');
+  const macHtml = x => '<span>탄 ' + r1(val(x, 'carb')) + 'g</span><span>단 ' + r1(val(x, 'protein')) + 'g</span><span>지 ' + r1(val(x, 'fat')) + 'g</span>';
+  function edHtml(x, i) {
+    const f = (k, lab, u) => '<label>' + lab + '<span class="in"><input type="number" inputmode="decimal" min="0" max="9999" step="' + (k === 'kcal' ? 1 : 0.1) + '" data-f="' + k + '" data-i="' + i + '" value="' + (k === 'kcal' ? Math.round(val(x, k)) : r1(val(x, k))) + '"><span class="u">' + u + '</span></span></label>';
+    return '<div class="mu-ed"><div class="fs">' + f('kcal', '칼로리', 'kcal') + f('carb', '탄수화물', 'g') + f('protein', '단백질', 'g') + f('fat', '지방', 'g') + '</div>'
+      + '<p class="h">지금 고른 <b>' + x.qty + '인분</b> 기준이에요. 탄단지를 바꾸면 칼로리도 같이 바뀌어요 (탄·단 1g = 4kcal, 지 1g = 9kcal). 이번 기록에만 적용되고 음식 목록 값은 그대로예요.</p>'
+      + '<div class="act">' + (x.own ? '<button type="button" class="btn" data-reset="' + i + '">원래대로</button>' : '') + '<button type="button" class="btn dark" data-done="' + i + '">완료</button></div></div>';
+  }
+  // 입력 중에는 칸을 다시 그리지 않고(커서 유지) 글자·그래프·보낼 값만 바꾼다
+  function syncRow(i) {
+    const x = foods[i], row = $('muList').querySelectorAll('.mu-food')[i];
+    row.classList.toggle('edited', !!x.own);
+    row.querySelector('.n').innerHTML = nameHtml(x);
+    row.querySelector('.kc').textContent = Math.round(val(x, 'kcal')) + ' kcal';
+    row.querySelector('.mac').innerHTML = macHtml(x);
+    drawNut(); drawHidden();
+  }
+  // 저장할 값: foodId_n, servings_n (+ 직접 고쳤으면 kcal_n·carb_n·protein_n·fat_n = 인분 곱한 값)
+  function drawHidden() {
+    $('muHidden').innerHTML = foods.map((x, i) => '<input type="hidden" name="foodId_' + (i + 1) + '" value="' + x.id + '"><input type="hidden" name="servings_' + (i + 1) + '" value="' + x.qty + '">'
+      + (x.own ? ['kcal', 'carb', 'protein', 'fat'].map(k => '<input type="hidden" name="' + k + '_' + (i + 1) + '" value="' + r1(val(x, k)) + '">').join('') : '')).join('');
   }
   function draw() { drawNut(); drawList(); }
 
@@ -157,8 +183,25 @@
   sug.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) pick(+b.dataset.a); });
   document.addEventListener('click', e => { if (!e.target.closest('.mu-srow')) sug.hidden = true; });
 
-  // 인분·바꾸기·빼기
+  // 탄단지 직접 수정: 탄단지를 바꾸면 바뀐 만큼 칼로리도 같이 (탄·단 4, 지 9kcal/g)
+  $('muList').addEventListener('input', e => {
+    const t = e.target.closest('[data-f]'); if (!t) return;
+    const i = +t.dataset.i, x = foods[i], k = t.dataset.f, v = Math.min(9999, Math.max(0, parseFloat(t.value) || 0));
+    const own = x.own ? Object.assign({}, x.own) : {kcal: num(x.kcal), carb: num(x.carb), protein: num(x.protein), fat: num(x.fat)};
+    const old = own[k] * x.qty;
+    own[k] = v / x.qty;
+    if (k !== 'kcal') {
+      own.kcal = Math.max(0, own.kcal + (v - old) * (k === 'fat' ? 9 : 4) / x.qty);
+      t.closest('.mu-ed').querySelector('[data-f=kcal]').value = Math.round(own.kcal * x.qty);
+    }
+    x.own = own; syncRow(i);
+  });
+
+  // 인분·수정·바꾸기·빼기
   $('muList').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]'); if (ed) { const x = foods[+ed.dataset.edit]; x.open = !x.open; draw(); return; }
+    const dn = e.target.closest('[data-done]'); if (dn) { foods[+dn.dataset.done].open = false; draw(); return; }
+    const rs = e.target.closest('[data-reset]'); if (rs) { foods[+rs.dataset.reset].own = null; draw(); return; }
     const v = e.target.closest('[data-v]'); if (v) { foods[+v.dataset.i].qty = +v.dataset.v; draw(); return; }
     const sw = e.target.closest('[data-swap]'); if (sw) { swap = +sw.dataset.swap; q.placeholder = foods[swap].name + ' 대신 넣을 음식 검색'; q.focus(); return; }
     const dl = e.target.closest('[data-del]'); if (dl) { foods.splice(+dl.dataset.del, 1); draw(); }
