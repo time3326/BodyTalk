@@ -234,6 +234,18 @@ public class PageDataService {
     /** 못 하는 운동 (member_preference, AVOID_EXERCISE) */
     public List<String> avoidExercises(String memberId) { return prefNames(memberId, "AVOID_EXERCISE"); }
 
+    /** 하루 운동 시간(분). member_preference의 EXERCISE_MINUTES가 120이면 120, 없거나 그 밖이면 기본 60 */
+    public int exerciseMinutes(String memberId) {
+        List<String> v = prefNames(memberId, "EXERCISE_MINUTES");
+        if (!v.isEmpty()) {
+            try {
+                int m = Integer.parseInt(v.get(0).trim());
+                if (m == 60 || m == 120) return m;
+            } catch (NumberFormatException ignored) { }
+        }
+        return 60;
+    }
+
     private List<String> prefNames(String memberId, String type) {
         if (memberId == null) return List.of();
         return prefs.findByMember_MemberIdAndPrefTypeOrderByPrefIdAsc(memberId, type).stream()

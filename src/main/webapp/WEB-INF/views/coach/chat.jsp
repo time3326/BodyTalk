@@ -10,6 +10,7 @@ body.coach-chat .grid-main > section.chat { display: flex; flex-direction: colum
 body.coach-chat .chat .msgs { flex: 1; min-height: 0; overflow-y: auto; }
 body.coach-chat .chat .composer { flex: none; }
 body.coach-chat .chat .msgs b { font-weight: 700; }
+body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
 </style></head>
 <body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>
@@ -71,6 +72,18 @@ body.coach-chat .chat .msgs b { font-weight: 700; }
           <div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div>
           <button class="btn sm" type="submit">추가</button>
         </form>
+        <p class="label">하루 운동 시간</p>
+        <div class="chips">
+          <form action="${ctx}/coach/preference/exercise-minutes" method="post" style="display:inline">
+            <input type="hidden" name="minutes" value="60">
+            <button class="chip ${exerciseMinutes != 120 ? 'on' : ''}" type="submit" aria-pressed="${exerciseMinutes != 120}">1시간</button>
+          </form>
+          <form action="${ctx}/coach/preference/exercise-minutes" method="post" style="display:inline">
+            <input type="hidden" name="minutes" value="120">
+            <button class="chip ${exerciseMinutes == 120 ? 'on' : ''}" type="submit" aria-pressed="${exerciseMinutes == 120}">2시간</button>
+          </form>
+        </div>
+        <p class="note mt8">스트레칭은 시간에 포함하지 않아요. 더 하고 싶을 때 2시간으로 바꿔 보세요.</p>
         <form action="${ctx}/coach/regenerate" method="post"
               onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요… (10~30초)';">
           <button class="btn dark full mt16" type="submit">이대로 추천 받기</button>

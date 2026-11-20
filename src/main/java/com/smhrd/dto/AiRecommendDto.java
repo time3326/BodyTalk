@@ -46,12 +46,14 @@ public class AiRecommendDto {
         // ---- 아래는 AI 응답에 없고 스프링이 채움 ----
         public String exerciseName;
         public String videoUrl;        // 없으면 null
+        public boolean stretch;        // 스트레칭이면 true (운동 시간 합계에서 빠지고 맨 위에 나옴). 예전 저장 추천에는 없어서 false
 
         public Long getExerciseId() { return exerciseId; }
         public Integer getMinutes() { return minutes; }
         public String getReason() { return reason; }
         public String getExerciseName() { return exerciseName; }
         public String getVideoUrl() { return videoUrl; }
+        public boolean isStretch() { return stretch; }
     }
 
     public List<Meal> getMeals() { return meals; }
@@ -59,9 +61,15 @@ public class AiRecommendDto {
     public String getSummary() { return summary; }
     public Integer getTotalKcal() { return totalKcal; }
 
-    /** 추천 운동 시간의 합(분). 홈 화면용이라 저장하는 JSON에는 넣지 않는다 */
+    /** 추천 운동 시간의 합(분). 스트레칭은 뺀다. 홈 화면용이라 저장하는 JSON에는 넣지 않는다 */
     @JsonIgnore
     public int getExerciseMinutes() {
-        return exercises.stream().mapToInt(e -> e.minutes == null ? 0 : e.minutes).sum();
+        return exercises.stream().filter(e -> !e.stretch).mapToInt(e -> e.minutes == null ? 0 : e.minutes).sum();
+    }
+
+    /** 스트레칭 시간의 합(분). 운동 시간과 따로 보여 준다 */
+    @JsonIgnore
+    public int getStretchMinutes() {
+        return exercises.stream().filter(e -> e.stretch).mapToInt(e -> e.minutes == null ? 0 : e.minutes).sum();
     }
 }

@@ -27,6 +27,9 @@
   .coach .cz-r .v.w{font-size:19px;font-weight:700;line-height:1.4}
   .coach .cz-r .e{flex:none;margin-left:auto;min-width:3.4em;text-align:right;font-size:18px;white-space:nowrap}
   .coach .cz-r .pv{flex:none;padding:4px 14px;font-size:14px;line-height:1.5}
+  /* 11/20 운동 카드: 스트레칭 표시 (운동 시간에는 포함 안 함) */
+  .coach .cz-stn{font-size:13px;font-weight:400;opacity:.8}
+  .coach .cz-tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;margin-right:6px;border-radius:999px;background:rgba(255,255,255,.16);vertical-align:2px}
 </style>
 </head>
 <body>

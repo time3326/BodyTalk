@@ -105,6 +105,7 @@ public class CoachController {
         // 추천에 반영할 제약(못 먹는 음식·못 하는 운동): 홈의 '다시 추천 받기'와 AI 코치 메뉴 모두 이 화면
         model.addAttribute("avoidFoods", data.avoidFoods(id));
         model.addAttribute("avoidExercises", data.avoidExercises(id));
+        model.addAttribute("exerciseMinutes", data.exerciseMinutes(id));   // 하루 운동 시간(60 또는 120)
         return "coach/chat";
     }
 
@@ -133,6 +134,16 @@ public class CoachController {
     public String preferenceRemove(@RequestParam String type, @RequestParam String item,
                                    HttpSession session, RedirectAttributes ra) {
         record.removePreference(loginId(session), type, item);
+        return "redirect:/coach";
+    }
+
+    /** 하루 운동 시간 바꾸기 (minutes=60 또는 120). 다음 추천부터 반영되고, 바로 보려면 '이대로 추천 받기' */
+    @PostMapping("/preference/exercise-minutes")
+    public String exerciseMinutes(@RequestParam int minutes, HttpSession session, RedirectAttributes ra) {
+        String error = record.setExerciseMinutes(loginId(session), minutes);
+        ra.addAttribute("msg", error != null ? error : (minutes == 120
+                ? "하루 운동 시간을 2시간으로 바꿨어요. '이대로 추천 받기'를 누르면 바로 반영돼요"
+                : "하루 운동 시간을 1시간으로 바꿨어요. '이대로 추천 받기'를 누르면 바로 반영돼요"));
         return "redirect:/coach";
     }
 

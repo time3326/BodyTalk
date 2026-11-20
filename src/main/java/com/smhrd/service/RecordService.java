@@ -666,6 +666,25 @@ public class RecordService {
         prefs.deleteByMember_MemberIdAndPrefTypeAndItemName(memberId, type, name);
     }
 
+    /**
+     * 하루 운동 시간 저장 (member_preference, EXERCISE_MINUTES).
+     * 60분은 기본값이라 행을 지우고, 120분일 때만 행을 둔다. 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.
+     */
+    @Transactional
+    public String setExerciseMinutes(String memberId, int minutes) {
+        if (memberId == null) return "로그인이 필요해요";
+        if (minutes != 60 && minutes != 120) return "운동 시간을 확인해 주세요";
+        prefs.deleteAll(prefs.findByMember_MemberIdAndPrefTypeOrderByPrefIdAsc(memberId, "EXERCISE_MINUTES"));
+        if (minutes == 120) {
+            MemberPreference pref = new MemberPreference();
+            pref.setMember(members.getReferenceById(memberId));
+            pref.setPrefType("EXERCISE_MINUTES");
+            pref.setItemName("120");
+            prefs.save(pref);
+        }
+        return null;
+    }
+
     /** 문의 분류 (new.jsp의 분류 버튼과 같은 글자) */
     private static final List<String> INQUIRY_CATEGORIES = List.of("계정·로그인", "기록", "코칭", "운동·영상", "기타");
 
