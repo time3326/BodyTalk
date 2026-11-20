@@ -1,5 +1,6 @@
 package com.smhrd.service;
 
+import com.smhrd.dto.AiChatDto;
 import com.smhrd.dto.AiRecommendDto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -39,13 +40,22 @@ public class AiServerClient {
 
     /** POST /recommend. request는 FastAPI RecommendRequest 형식(키 이름은 snake_case) */
     public AiRecommendDto recommend(Map<String, Object> request) {
+        return post("/recommend", request, AiRecommendDto.class);
+    }
+
+    /** POST /chat (AI 코치 챗봇). request는 FastAPI ChatRequest 형식(message, history, member, goal, body, avoid_foods, avoid_exercises) */
+    public AiChatDto chat(Map<String, Object> request) {
+        return post("/chat", request, AiChatDto.class);
+    }
+
+    private <T> T post(String path, Map<String, Object> request, Class<T> type) {
         try {
-            AiRecommendDto res = client.post()
-                    .uri("/recommend")
+            T res = client.post()
+                    .uri(path)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
-                    .body(AiRecommendDto.class);
+                    .body(type);
             if (res == null) throw new AiServerException("AI 서버 응답이 비어 있어요");
             return res;
         } catch (RestClientResponseException e) {   // 401, 422, 502 등

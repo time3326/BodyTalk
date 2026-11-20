@@ -2,6 +2,7 @@ package com.smhrd.service;
 
 import com.smhrd.dto.*;
 import com.smhrd.entity.BodyComposition;
+import com.smhrd.entity.ChatbotLog;
 import com.smhrd.entity.ConsentHistory;
 import com.smhrd.entity.CustomerInquiry;
 import com.smhrd.entity.ExerciseDb;
@@ -12,6 +13,7 @@ import com.smhrd.entity.MemberGoal;
 import com.smhrd.entity.MemberPreference;
 import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
+import com.smhrd.repository.ChatbotLogRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.ExerciseDbRepository;
@@ -51,6 +53,10 @@ public class PageDataService {
     // 11/18 오늘 영양의 목표 칼로리 = 데일리 챌린지와 같은 계산. 생성자는 그대로 두려고 필드로 받음
     @Autowired @Lazy
     private DailyService daily;
+
+    // 11/20 AI 코치 대화 읽기 (chatbot_log). 생성자는 그대로 두려고 필드로 받음
+    @Autowired
+    private ChatbotLogRepository chatLogs;
 
     private final MemberRepository members;
     private final BodyCompositionRepository bodies;
@@ -359,10 +365,39 @@ public class PageDataService {
     public List<CoachItemDto> todayPlan(String memberId) { return List.of(); }
 
     /** 오늘 대화 (chatbot_log 1줄 = 질문 말풍선 + 답변 말풍선) */
-    public List<ChatDto> chatToday(String memberId) { return List.of(); }
+    public List<ChatDto> chatToday(String memberId) {
+        if (memberId == null) return List.of();
+        LocalDateTime from = LocalDate.now().atStartOfDay();
+        List<ChatDto> out = new ArrayList<>();
+        for (ChatbotLog c : chatLogs.findByMember_MemberIdAndCreatedAtBetweenOrderByChatIdAsc(memberId, from, from.plusDays(1))) {
+            out.add(userBubble(c));
+            out.add(botBubble(c));
+        }
+        return out;
+    }
 
-    /** 마지막 대화 1건 */
-    public ChatDto lastChat(String memberId) { return null; }
+    /** 마지막 대화 1건 (코치 답변 말풍선) */
+    public ChatDto lastChat(String memberId) {
+        if (memberId == null) return null;
+        return chatLogs.findFirstByMember_MemberIdOrderByChatIdDesc(memberId).map(this::botBubble).orElse(null);
+    }
+
+    private ChatDto userBubble(ChatbotLog c) {
+        ChatDto d = new ChatDto();
+        d.sender = "USER";
+        d.content = c.getQuestion();
+        d.createdAt = c.getCreatedAt();
+        return d;
+    }
+
+    private ChatDto botBubble(ChatbotLog c) {
+        ChatDto d = new ChatDto();
+        d.sender = "BOT";
+        d.content = c.getAnswer();
+        d.createdAt = c.getCreatedAt();
+        if ("CONSULT".equals(c.getSafetyLevel())) d.warning = "몸 상태나 약과 관련된 내용은 의사·약사와 상담해 주세요";
+        return d;
+    }
 
     /** 코치가 기억하는 것 (member_memory, 못 먹는 음식) */
     public List<CoachItemDto> coachMemory(String memberId) { return List.of(); }

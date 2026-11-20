@@ -24,6 +24,8 @@ import com.smhrd.repository.MemberPreferenceRepository;
 import com.smhrd.repository.MemberProfileRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,6 +67,9 @@ public class RecordService {
     private final ExerciseLogRepository exerciseLogs;
     private final MemberPreferenceRepository prefs;
     private final FoodDbRepository foods;
+    /** 11/20 AI 코치 챗봇 (FastAPI /chat). 생성자는 그대로 두려고 필드로 받음 */
+    @Autowired @Lazy
+    private CoachChatService coachChat;
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -600,9 +605,9 @@ public class RecordService {
 
     /**
      * AI 코치 질문 (chatbot_log). 오늘 질문 수를 다 쓰면 false.
-     * TODO(AI): FastAPI(LLM+RAG)에 질문을 보내고 답을 저장
+     * FastAPI(LLM+RAG)에 질문을 보내고 답을 chatbot_log에 저장 (CoachChatService)
      */
-    public boolean saveQuestion(String memberId, String message) { return true; }
+    public boolean saveQuestion(String memberId, String message) { return coachChat.ask(memberId, message); }
 
     /**
      * 추천에 반영할 제약 저장 (member_preference). type: AVOID_FOOD(못 먹는 음식) / AVOID_EXERCISE(못 하는 운동)

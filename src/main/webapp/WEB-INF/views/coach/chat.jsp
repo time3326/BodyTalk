@@ -2,8 +2,17 @@
 <%@ include file="/WEB-INF/views/common/init.jspf" %>
 <!DOCTYPE html>
 <html lang="ko">
-<head><bt:head title="AI 코치"/></head>
-<body>
+<head><bt:head title="AI 코치"/>
+<style>
+/* 대화창은 높이를 고정하고 안에서만 스크롤, 오른쪽 칸은 줄이지 않고 전부 보여 줌 */
+@media (min-width: 900px) {
+  body.coach-chat .grid-main { align-items: start; }
+  body.coach-chat .grid-main > section.chat { display: flex; flex-direction: column; height: calc(100dvh - 260px); min-height: 420px; }
+  body.coach-chat .chat .msgs { flex: 1; min-height: 0; overflow-y: auto; }
+  body.coach-chat .chat .composer { flex: none; }
+}
+</style></head>
+<body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>
 <bt:gnb active="coach"/>
 <c:set var="onMed" value="${me != null and me.onMedication()}"/>
@@ -22,7 +31,8 @@
           <button class="chip" type="button" data-ask="다른 추천 해 주세요">대체 추천 요청</button>
         </div>
       </div>
-      <form class="composer" action="${ctx}/coach/send" method="post">
+      <form class="composer" action="${ctx}/coach/send" method="post"
+            onsubmit="this.querySelector('button[type=submit]').disabled=true;this.querySelector('input[name=message]').readOnly=true;">
         <a class="sq" href="${ctx}/record/meal/upload" aria-label="사진 첨부">+</a>
         <div class="field"><input name="message" placeholder="코치에게 물어보기" required></div>
         <button class="sq dark" type="submit" aria-label="보내기">↑</button>
@@ -77,5 +87,9 @@
     </aside>
   </div>
 </main>
+<script>
+  // 대화창을 맨 아래(가장 최근 대화)로
+  (function () { var m = document.querySelector('.chat .msgs'); if (m) m.scrollTop = m.scrollHeight; })();
+</script>
 </body>
 </html>
