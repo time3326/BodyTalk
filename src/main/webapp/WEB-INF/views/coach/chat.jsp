@@ -39,6 +39,12 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       </form>
     </section>
     <aside>
+      <%-- 11/20 오늘 계획을 오른쪽 맨 위로 --%>
+      <div class="box"><h2>오늘 계획</h2>
+        <c:choose>
+          <c:when test="${empty plan}"><div class="ch-empty"><img src="${ctx}/img/char/coach-green.png" alt="" style="width:84px;height:84px"><p>오늘 계획이 아직 없어요.<br>코치에게 "오늘 뭐 먹을까?"라고 물어보세요.</p></div></c:when>
+          <c:otherwise><bt:list items="${plan}" emptyText="오늘 계획이 아직 없어요."/></c:otherwise>
+        </c:choose></div>
       <div class="box">
         <h2>추천에 반영할 내용</h2>
         <p class="note">저장한 내용은 이번 추천과 다음 추천에 계속 반영돼요. 쉼표(,)로 여러 개를 한 번에 넣을 수 있어요.</p>
@@ -90,11 +96,6 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
         </form>
         <p class="note mt8">누르면 바뀐 추천이 홈 화면에 나와요.</p>
       </div>
-      <div class="box"><h2>오늘 계획</h2>
-        <c:choose>
-          <c:when test="${empty plan}"><div class="ch-empty"><img src="${ctx}/img/char/coach.png" alt="" style="width:84px;height:84px"><p>오늘 계획이 아직 없어요.<br>코치에게 "오늘 뭐 먹을까?"라고 물어보세요.</p></div></c:when>
-          <c:otherwise><bt:list items="${plan}" emptyText="오늘 계획이 아직 없어요."/></c:otherwise>
-        </c:choose></div>
       <c:if test="${me == null or me.plan != 'PAID'}"><a class="lock mt24" href="${ctx}/plan"><span><b>질문 무제한 · 맞춤 코칭</b><br>유료 플랜에서 쓸 수 있어요</span><span>›</span></a></c:if>
     </aside>
   </div>
