@@ -9,6 +9,7 @@ body.coach-chat .grid-main { align-items: start; }
 body.coach-chat .grid-main > section.chat { display: flex; flex-direction: column; height: calc(100dvh - 280px); min-height: 380px; }
 body.coach-chat .chat .msgs { flex: 1; min-height: 0; overflow-y: auto; }
 body.coach-chat .chat .composer { flex: none; }
+body.coach-chat .chat .msgs b { font-weight: 700; }
 </style></head>
 <body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>
@@ -86,6 +87,23 @@ body.coach-chat .chat .composer { flex: none; }
   </div>
 </main>
 <script>
+  // 코치 답변의 **굵게** 를 진짜 굵은 글씨(<b>)로 바꿈 (글자 노드만 바꾸므로 HTML이 끼어들 수 없어 안전)
+  (function () {
+    var root = document.querySelector('.chat .msgs'); if (!root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf('**') > -1) nodes.push(n);
+    nodes.forEach(function (t) {
+      var parts = t.nodeValue.split(/\*\*([^*\n]+?)\*\*/);   // 홀수 번째 조각이 굵게 할 글자
+      if (parts.length < 2) return;
+      var f = document.createDocumentFragment();
+      parts.forEach(function (p, i) {
+        if (!p) return;
+        if (i % 2) { var b = document.createElement('b'); b.textContent = p; f.appendChild(b); }
+        else f.appendChild(document.createTextNode(p.replace(/\*\*/g, '')));   // 짝이 안 맞아 남은 ** 는 지움
+      });
+      t.parentNode.replaceChild(f, t);
+    });
+  })();
   // 대화창을 맨 아래(가장 최근 대화)로
   (function () { var m = document.querySelector('.chat .msgs'); if (m) m.scrollTop = m.scrollHeight; })();
 </script>
