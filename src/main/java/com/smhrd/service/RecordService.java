@@ -564,8 +564,12 @@ public class RecordService {
 
     /**
      * 운동 (exercise_log, 고른 운동 1개 = 1줄). 저장한 개수를 돌려준다.
-     * form의 min_{운동번호}가 있으면 그 시간(1~600분), 없으면 기본 시간.
-     * 소모 칼로리 = MET × 최근 체중(kg) × 시간(시간). 체성분이 없으면 60kg으로 계산.
+     * 11/20 운동마다 입력 방식이 다르다 (exercise_db 기본값 기준):
+     *  - default_sets·default_reps 둘 다 있음 → sets_{번호}(1~20) × reps_{번호}(1~500)회.
+     *    걸린 시간은 기본 시간 × (세트×횟수) ÷ (기본 세트×기본 횟수)로 어림잡는다.
+     *  - default_sets만 있음(플랭크) → sets_{번호} × sec_{번호}(5~600초). 시간 = 세트×초. reps는 비움.
+     *  - 그 밖 → min_{번호}(1~600분). sets·reps는 비움.
+     * duration_min = 위 시간(반올림, 최소 1분). 소모 칼로리 = MET × 최근 체중(kg) × 시간(시간). 체성분이 없으면 60kg.
      */
     @Transactional
     public int saveExercises(String memberId, List<Long> exerciseIds, Map<String, String> form) {
@@ -577,27 +581,48 @@ public class RecordService {
         for (Long id : exerciseIds.stream().distinct().toList()) {
             ExerciseDb e = exerciseDb.findById(id.intValue()).orElse(null);
             if (e == null) continue;
-            int min = defaultMinutes(e);
-            try {
-                String v = form.get("min_" + id);
-                if (!isBlank(v)) min = Math.max(1, Math.min(600, Integer.parseInt(v.trim())));
-            } catch (NumberFormatException ignore) { /* 숫자가 아니면 기본 시간 */ }
-
+            Integer ds = e.getDefaultSets() == null || e.getDefaultSets() <= 0 ? null : e.getDefaultSets().intValue();
+            Integer dr = e.getDefaultReps() == null || e.getDefaultReps() <= 0 ? null : e.getDefaultReps().intValue();
             ExerciseLog log = new ExerciseLog();
+            double minutes;
+            if (ds != null && dr != null) {                 // 세트 × 횟수
+                int sets = intIn(form.get("sets_" + id), 1, 20, ds), reps = intIn(form.get("reps_" + id), 1, 500, dr);
+                minutes = defaultMinutes(e) * (double) (sets * reps) / (ds * dr);
+                log.setSets((byte) sets);
+                log.setReps((short) reps);
+            } else if (ds != null) {                        // 세트 × 초 (버티기)
+                int sets = intIn(form.get("sets_" + id), 1, 20, ds), sec = intIn(form.get("sec_" + id), 5, 600, HOLD_SECONDS);
+                minutes = sets * sec / 60.0;
+                log.setSets((byte) sets);
+            } else {                                        // 분
+                minutes = intIn(form.get("min_" + id), 1, 600, defaultMinutes(e));
+            }
+            minutes = Math.max(1, Math.min(600, minutes));
             log.setMember(m);
             log.setExercise(e);
             log.setExerciseName(e.getExerciseName());
-            log.setSets(e.getDefaultSets());
-            log.setReps(e.getDefaultReps());
-            log.setDurationMin((short) min);
-            log.setCaloriesBurned(e.getMet().multiply(weight)
-                .multiply(BigDecimal.valueOf(min)).divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP));
+            log.setDurationMin((short) Math.max(1, Math.round(minutes)));
+            log.setCaloriesBurned(e.getMet().multiply(weight).multiply(BigDecimal.valueOf(minutes))
+                .divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP));
             log.setLogDate(LocalDate.now());
             log.setInputMethod("MANUAL");
             exerciseLogs.save(log);
             saved++;
         }
         return saved;
+    }
+
+    /** 플랭크처럼 버티는 운동의 1세트 기본 시간(초) */
+    public static final int HOLD_SECONDS = 30;
+
+    /** 숫자 칸 읽기: 비었거나 숫자가 아니면 기본값, 범위 밖이면 끝값 */
+    private static int intIn(String s, int min, int max, int def) {
+        if (isBlank(s)) return def;
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(s.trim())));
+        } catch (NumberFormatException e) {
+            return def;
+        }
     }
 
     /** 평소 운동 루틴 (member_preference) */

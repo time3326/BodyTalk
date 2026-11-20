@@ -10,6 +10,9 @@ public class ExerciseDto {
     public Integer minutes;
     public Integer kcal;
     public Double met;
+    public String bodyPart;          // 11/20 운동 부위 (하체, 코어 …)
+    public Integer sets;             // 목록: 기본 세트 / 오늘 기록: 한 세트 수
+    public Integer reps;             // 목록: 기본 횟수 / 오늘 기록: 한 횟수
 
     // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
     public Long getId() { return id; }
@@ -20,4 +23,7 @@ public class ExerciseDto {
     public Integer getMinutes() { return minutes; }
     public Integer getKcal() { return kcal; }
     public Double getMet() { return met; }
+    public String getBodyPart() { return bodyPart; }
+    public Integer getSets() { return sets; }
+    public Integer getReps() { return reps; }
 }

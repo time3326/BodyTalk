@@ -336,6 +336,9 @@ public class PageDataService {
             d.videoUrl = e.getVideoUrl();
             d.met = e.getMet() == null ? null : e.getMet().doubleValue();
             d.minutes = RecordService.defaultMinutes(e);
+            d.bodyPart = e.getBodyPart();
+            d.sets = e.getDefaultSets() == null || e.getDefaultSets() <= 0 ? null : e.getDefaultSets().intValue();
+            d.reps = e.getDefaultReps() == null || e.getDefaultReps() <= 0 ? null : e.getDefaultReps().intValue();
             d.amount = e.getDefaultSets() != null && e.getDefaultReps() != null
                 ? e.getDefaultReps() + "회 × " + e.getDefaultSets() + "세트" : d.minutes + "분";
             return d;
@@ -351,8 +354,11 @@ public class PageDataService {
             d.name = l.getExerciseName();
             d.minutes = l.getDurationMin() == null ? null : l.getDurationMin().intValue();
             d.kcal = l.getCaloriesBurned() == null ? null : l.getCaloriesBurned().intValue();
-            d.amount = d.minutes != null ? d.minutes + "분"
-                     : (l.getReps() != null && l.getSets() != null ? l.getReps() + "회 × " + l.getSets() + "세트" : "");
+            d.bodyPart = l.getExercise() == null ? null : l.getExercise().getBodyPart();
+            // 11/20 세트×횟수 → "4세트 × 12회", 세트만(버티기) → "4세트 · 2분", 그 밖 → "30분"
+            if (l.getSets() != null && l.getReps() != null) d.amount = l.getSets() + "세트 × " + l.getReps() + "회";
+            else if (l.getSets() != null) d.amount = l.getSets() + "세트" + (d.minutes != null ? " · " + d.minutes + "분" : "");
+            else d.amount = d.minutes != null ? d.minutes + "분" : "";
             return d;
         }).toList();
     }
