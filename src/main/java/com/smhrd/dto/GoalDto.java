@@ -68,6 +68,25 @@ public class GoalDto {
         if (muscleGoal()) { Double r = fatRemaining(); return r == null ? "—" : r + "%p"; }
         Double r = remaining(); return r == null ? "—" : r + "kg";
     }
+    /** 11/20 홈 목표 진행: 현재 값·목표 값 (단위만, 앞말 없이)과 이름 */
+    public String currentValue() { return muscleGoal() ? pct(currentFatRate) : kg(currentWeight); }
+    public String currentLabel() { return muscleGoal() ? "현재 체지방률" : "현재 몸무게"; }
+    public String targetLabel() { return muscleGoal() ? "목표 체지방률" : "목표 몸무게"; }
+    /** 11/20 홈 비만두 이름표: "다이어트" / "탄탄한 몸" */
+    public String charLabel() { return muscleGoal() ? "탄탄한 몸" : "다이어트"; }
+    /** 11/20 홈 "내가 선택한 목표 기간": "12주 · 2월 12일까지" / 기간 없는 목표면 null */
+    public String pickedPeriod() {
+        if (targetDate == null) return null;
+        return totalWeeks() + "주 · " + targetDate.getMonthValue() + "월 " + targetDate.getDayOfMonth() + "일까지";
+    }
+    /** 11/20 예상일과 고른 기간 비교 한 줄 ("고른 기간 안에 도착해요" / "고른 기간보다 2주 늦어요"). 비교할 수 없으면 null */
+    public String periodCompare() {
+        Long d = daysEarly();
+        if (d == null) return null;
+        if (d >= 0) return "지금 속도면 고른 기간 안에 도착해요";
+        long late = -d;
+        return "지금 속도면 고른 기간보다 " + (late >= 7 ? Math.round(late / 7.0) + "주" : late + "일") + " 늦어요";
+    }
     /** 현재 값이 있는지 (홈·리포트에서 진행 상황을 보여줄지) */
     public boolean hasCurrent() { return muscleGoal() ? currentFatRate != null : currentWeight != null; }
     /** "체중 감량 · 56.0kg · 8주" / "탄탄한 몸 · 체지방률 23%" */

@@ -130,28 +130,33 @@
     <aside class="side">
       <section class="block" aria-labelledby="goal-h">
         <div class="sec-h"><h2 id="goal-h">목표 진행</h2><a href="${ctx}/report">목표 리포트 ›</a></div>
-        <%-- 11/16 내 비만두 (단계 계산은 GoalDto.charStage) --%>
-        <c:if test="${g != null}">
-        <c:set var="cs" value="${g.charStage()}"/>
-        <div class="ch-me"><img src="${ctx}/img/char/${g.charTrack()}-${cs}.png" alt="${g.charTrackName() += ' ' += cs}단계 비만두">
-          <div><span class="t">내 비만두 · ${g.charTrackName() += ' ' += cs}단계</span><b>${g.charSay(cs)}</b>
-            <p><c:choose><c:when test="${cs < 6}">목표의 ${g.charPercent() != null ? g.charPercent() : 0}%까지 왔어요. ${g.charAt(cs + 1)}%가 되면 ${g.charTrackName() += ' ' += (cs + 1)}단계로 올라가요.</c:when><c:otherwise>${g.fixedStage() ? '지금 몸을 건강하게 지켜요.' : '목표 비만두가 됐어요!'}</c:otherwise></c:choose></p></div></div>
-        </c:if>
+        <%-- 11/20 목표 진행 새 배치: 왼쪽 비만두 + 단계 이름표 / 오른쪽 "목표 이름 목표로 한마디" + 현재 → 목표 막대(남은 양·%)
+             아래: 내가 선택한 목표 기간(member_goal.target_date) / 비만두가 봤을 때 도달할 기간(GoalDto.expectedDate, 지금 속도)
+             체중 감량 = kg, 탄탄한 몸 = 체지방률 %. 단계 계산은 GoalDto.charStage --%>
         <c:choose>
-          <%-- 11/19 체중 감량 = kg, 탄탄한 몸 = 체지방률 % (GoalDto.currentText 등) --%>
           <c:when test="${g != null and g.hasCurrent()}">
+          <c:set var="cs" value="${g.charStage()}"/>
           <c:set var="gp" value="${g.percent() != null ? g.percent() : 0}"/>
-          <div class="goal-nums num">
-            <b>${g.currentText()}</b>
-            <span>목표 ${g.targetText()}까지 ${g.remainingText()}</span>
+          <div class="gp-top">
+            <div class="gp-who"><img src="${ctx}/img/char/${g.charTrack()}-${cs}.png" alt="${g.charLabel() += ' ' += cs}단계 비만두"><span class="st">비만두 ${g.charLabel() += ' ' += cs}단계</span></div>
+            <div class="gp-main">
+              <p class="gp-head"><b>${fn:escapeXml(g.goalType)}</b> 목표로 ${g.charSay(cs)}</p>
+              <div class="gp-road num">
+                <div class="end"><span class="v">${g.currentValue()}</span><span class="k">${g.currentLabel()}</span></div>
+                <div class="mid"><div class="gp-track ${gp >= 100 ? 'full' : ''}" role="img" aria-label="목표 진행 ${gp}퍼센트"><i style="width:${gp}%"></i></div><span class="gap">${g.remainingText()} 남음 (<b>${gp}%</b>)</span></div>
+                <div class="end goal"><span class="v">${g.targetText()}</span><span class="k">${g.targetLabel()}</span></div>
+              </div>
+            </div>
           </div>
-          <div class="track" role="img" aria-label="목표 진행 ${gp}퍼센트"><i style="width:${gp}%"></i></div>
-          <div class="track-l num">
-            <span>시작 ${g.startText()}</span>
-            <span>${gp}%</span>
-            <span>목표 ${g.targetText()}</span>
+          <div class="gp-when num">
+            <div><span>내가 선택한 목표 기간</span><b>${g.pickedPeriod() != null ? g.pickedPeriod() : '정하지 않았어요'}</b></div>
+            <div><span>비만두가 봤을 때 도달할 기간</span><c:choose>
+              <c:when test="${g.expectedDate != null}"><b class="${g.late() ? 'gp-late' : 'gp-ok'}"><bt:date value="${g.expectedDate}" pattern="M월 d일"/>쯤</b></c:when>
+              <c:when test="${g.stalled}"><b class="gp-late">지금은 목표 쪽으로 가고 있지 않아요</b></c:when>
+              <c:otherwise><b class="gp-none">체성분을 한 번 더 기록하면 알려 줄게요</b></c:otherwise>
+            </c:choose></div>
+            <c:if test="${g.periodCompare() != null}"><p class="${g.late() ? 'gp-late' : ''}">${g.periodCompare()}</p></c:if>
           </div>
-          <c:if test="${g.expectedDate != null}"><p class="eta">지금 속도면 <b><bt:date value="${g.expectedDate}" pattern="M월 d일"/></b>에 도착해요.</p></c:if>
           </c:when>
           <c:otherwise><p class="first-empty">목표와 첫 체성분을 기록하면 진행 상황이 보여요.</p></c:otherwise>
         </c:choose>
