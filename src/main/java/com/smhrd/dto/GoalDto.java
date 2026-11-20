@@ -71,6 +71,13 @@ public class GoalDto {
     /** 11/20 홈 목표 진행: 현재 값·목표 값 (단위만, 앞말 없이)과 이름 */
     public String currentValue() { return muscleGoal() ? pct(currentFatRate) : kg(currentWeight); }
     public String currentLabel() { return muscleGoal() ? "현재 체지방률" : "현재 몸무게"; }
+    /** 11/20 홈 막대 왼쪽 끝 (시작 값은 member_goal에 고정) */
+    public String startLabel() { return muscleGoal() ? "시작 체지방률" : "시작 몸무게"; }
+    /** 시작 값 (없는 옛 기록이면 지금 값으로 대신) */
+    public String startValue() {
+        if (muscleGoal()) return pct(startFatRate != null ? startFatRate : currentFatRate);
+        return kg(startWeight != null ? startWeight : currentWeight);
+    }
     public String targetLabel() { return muscleGoal() ? "목표 체지방률" : "목표 몸무게"; }
     /** 11/20 홈 비만두 이름표: "다이어트" / "탄탄한 몸" */
     public String charLabel() { return muscleGoal() ? "탄탄한 몸" : "다이어트"; }

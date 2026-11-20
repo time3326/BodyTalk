@@ -132,7 +132,8 @@
         <div class="sec-h"><h2 id="goal-h">목표 진행</h2><a href="${ctx}/report">목표 리포트 ›</a></div>
         <%-- 11/20 목표 진행 새 배치: 왼쪽 비만두 + 단계 이름표 / 오른쪽 "목표 이름 목표로 한마디" + 현재 → 목표 막대(남은 양·%)
              아래: 내가 선택한 목표 기간(member_goal.target_date) / 비만두가 봤을 때 도달할 기간(GoalDto.expectedDate, 지금 속도)
-             체중 감량 = kg, 탄탄한 몸 = 체지방률 %. 단계 계산은 GoalDto.charStage --%>
+             체중 감량 = kg, 탄탄한 몸 = 체지방률 %. 단계 계산은 GoalDto.charStage
+             11/20 막대 양 끝 = 시작 → 목표(고정), 지금 값은 막대 위 말풍선 + 동그라미(진행 %에 따라 움직임) --%>
         <c:choose>
           <c:when test="${g != null and g.hasCurrent()}">
           <c:set var="cs" value="${g.charStage()}"/>
@@ -142,8 +143,11 @@
             <div class="gp-main">
               <p class="gp-head"><b>${fn:escapeXml(g.goalType)}</b> 목표로 ${g.charSay(cs)}</p>
               <div class="gp-road num">
-                <div class="end"><span class="v">${g.currentValue()}</span><span class="k">${g.currentLabel()}</span></div>
-                <div class="mid"><div class="gp-track ${gp >= 100 ? 'full' : ''}" role="img" aria-label="목표 진행 ${gp}퍼센트"><i style="width:${gp}%"></i></div><span class="gap">${g.remainingText()} 남음 (<b>${gp}%</b>)</span></div>
+                <div class="end start"><span class="v">${g.startValue()}</span><span class="k">${g.startLabel()}</span></div>
+                <div class="mid">
+                  <div class="gp-now"><span style="left:${gp < 14 ? 14 : (gp > 86 ? 86 : gp)}%">지금 ${g.currentValue()}</span></div>
+                  <div class="gp-track ${gp >= 100 ? 'full' : ''}" role="img" aria-label="${g.currentLabel() += ' ' += g.currentValue()}, 목표 진행 ${gp}퍼센트"><i style="width:${gp}%"></i><b style="left:${gp}%"></b></div>
+                  <span class="gap">${g.remainingText()} 남음 (<b>${gp}%</b>)</span></div>
                 <div class="end goal"><span class="v">${g.targetText()}</span><span class="k">${g.targetLabel()}</span></div>
               </div>
             </div>
