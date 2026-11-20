@@ -1086,3 +1086,11 @@ body:has(.home){background:#F3F5F4}
 .gp-now span.l{left:0;transform:none}.gp-now span.l::after{left:4px;transform:none}
 .gp-now span.r{right:0;transform:none}.gp-now span.r::after{left:auto;right:4px;transform:none}
 .gp-track b{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--green);transform:translate(-50%,-50%)}
+/* 11/20 기록 화면 비만두 안내 카드 (체성분·식단·운동) */
+.rc-guide{display:flex;align-items:center;gap:20px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 24px 8px 8px;margin:0 0 24px}
+.rc-guide img{height:118px;width:auto;flex:none;border-radius:8px;mix-blend-mode:multiply}
+.rc-say{position:relative;background:var(--bg-2);border-radius:12px;padding:14px 18px;flex:1;min-width:0}
+.rc-say::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:0;border-right-color:var(--bg-2)}
+.rc-say b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px}
+.rc-say p{margin:0;font-size:13.5px;color:var(--ink-3);line-height:1.6}
+@media (max-width:640px){.rc-guide{gap:12px;padding:6px 12px 6px 6px}.rc-guide img{height:84px}.rc-say{padding:10px 12px}.rc-say b{font-size:14px}.rc-say p{font-size:12.5px}}

@@ -21,7 +21,8 @@
   </div>
   </c:if>
   <c:if test="${not empty error}"><p class="hint amber" style="margin-bottom:16px">${fn:escapeXml(error)}</p></c:if>
-  <p class="note">체성분은 7일마다 새로 측정해 올려 주세요. 오늘의 추천은 오늘 날짜 체성분을 저장하면 만들어져요. 최근 값 불러오기로 저장해도 되지만, 7일마다 새로 측정한 값으로 업데이트해 주세요.</p>
+  <%-- 11/20 비만두 안내 카드 --%>
+  <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 7일마다 새로 재서 올려 주세요</b><p>오늘 날짜 체성분을 저장하면 오늘의 추천이 만들어져요. 최근 값 불러오기로 저장해도 되지만, 7일마다 새로 측정한 값으로 업데이트해 주세요.</p></div></div>
 
   <div class="grid-main mt24">
     <form class="stack" action="${ctx}/record/body/upload" method="post" enctype="multipart/form-data">
