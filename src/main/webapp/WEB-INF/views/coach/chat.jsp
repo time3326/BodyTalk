@@ -4,13 +4,11 @@
 <html lang="ko">
 <head><bt:head title="AI 코치"/>
 <style>
-/* 대화창은 높이를 고정하고 안에서만 스크롤, 오른쪽 칸은 줄이지 않고 전부 보여 줌 */
-@media (min-width: 900px) {
-  body.coach-chat .grid-main { align-items: start; }
-  body.coach-chat .grid-main > section.chat { display: flex; flex-direction: column; height: calc(100dvh - 260px); min-height: 420px; }
-  body.coach-chat .chat .msgs { flex: 1; min-height: 0; overflow-y: auto; }
-  body.coach-chat .chat .composer { flex: none; }
-}
+/* 대화창은 화면 크기와 상관없이 높이를 고정하고 안에서만 스크롤 (좁은 화면에서도 동일) */
+body.coach-chat .grid-main { align-items: start; }
+body.coach-chat .grid-main > section.chat { display: flex; flex-direction: column; height: calc(100dvh - 280px); min-height: 380px; }
+body.coach-chat .chat .msgs { flex: 1; min-height: 0; overflow-y: auto; }
+body.coach-chat .chat .composer { flex: none; }
 </style></head>
 <body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>

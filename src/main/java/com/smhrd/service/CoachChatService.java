@@ -66,7 +66,7 @@ public class CoachChatService {
         try {
             AiChatDto res = ai.chat(req);
             answer = res.answer == null || res.answer.isBlank() ? FALLBACK : res.answer.trim();
-            if (answer.contains("상담")) safety = "CONSULT";
+            if ("CONSULT".equals(res.safetyLevel)) safety = "CONSULT";   // AI 서버가 위험 단어를 보고 정함
         } catch (AiServerException e) {
             log.error("AI 코치 답변 실패: {}", e.getMessage());
             answer = FALLBACK;
@@ -103,7 +103,10 @@ public class CoachChatService {
             boolean dietDrug = "DIET_DRUG".equals(m.medicationType) || "OBESITY".equals(m.medicationType);
             // FastAPI가 약 복용자 전용 자료를 열어 주는 기준 (main.py _is_glp1_user). 약 이름은 보내지 않고,
             // 민감정보(복용약) 동의를 한 회원만 보냄
-            if (dietDrug && "USING".equals(m.medicationStatus) && m.sensitiveConsent) member.put("on_glp1", true);
+            boolean dietDrugUsing = dietDrug && "USING".equals(m.medicationStatus);
+            boolean onMedication = m.sensitiveConsent && (dietDrugUsing || "OTHER".equals(m.medicationType));
+            if (dietDrugUsing && m.sensitiveConsent) member.put("on_glp1", true);
+            member.put("on_medication", onMedication);   // 약 복용 여부만 (약 이름은 보내지 않음). 복용 안 하면 코치가 "의사와 상의" 말을 안 꺼냄
         }
         req.put("member", member);
         req.put("goal", goalLabel(data.goal(memberId)));
