@@ -74,7 +74,13 @@
   //         직접 고치면(bmiManual) 그 값을 그대로 쓰고, 체중을 다시 고치면 자동 계산으로 돌아간다.
   //  - 체지방률 % = 체지방량 ÷ 체중 × 100. DB에는 체지방량만 저장하므로(체지방률은 읽을 때 계산),
   //         체지방률을 직접 고치면 체지방량(= 체중 × 체지방률 ÷ 100)을 그 값에 맞춰 바꾼다.
-  var ocrBmi = null, bmiManual = false;
+  //  - 기초대사량(kcal): 사진에 있으면 그 값, 없으면 인바디와 같은 방식으로 계산 = 370 + 21.6 × 제지방량(체중 − 체지방량). 직접 고칠 수도 있다.
+  var ocrBmi = null, bmiManual = false, bmrManual = false;
+  function calcBmr() {
+    if (bmrManual) return;
+    var w = parseFloat($('w').value), f = parseFloat($('fm').value);
+    $('bmr').value = (w > 0 && f >= 0 && f < w) ? Math.round(370 + 21.6 * (w - f)) : '';
+  }
   function calcBmi() {
     if (bmiManual) return;
     if (ocrBmi != null) { $('bmi').value = ocrBmi; return; }
@@ -85,17 +91,20 @@
     var w = parseFloat($('w').value), f = parseFloat($('fm').value);
     $('fr').value = (w > 0 && f >= 0) ? (f / w * 100).toFixed(1) : '';
   }
-  $('w').addEventListener('input', function () { ocrBmi = null; bmiManual = false; calcBmi(); calcFat(); });
-  $('fm').addEventListener('input', calcFat);
+  // 체중·체지방량을 고치면 BMI·체지방률·기초대사량이 자동 계산으로 돌아간다 (직접 고친 값은 그 뒤에 다시 고치면 됨)
+  $('w').addEventListener('input', function () { ocrBmi = null; bmiManual = false; bmrManual = false; calcBmi(); calcFat(); calcBmr(); });
+  $('fm').addEventListener('input', function () { bmrManual = false; calcFat(); calcBmr(); });
   $('bmi').addEventListener('input', function () { bmiManual = true; });
+  $('bmr').addEventListener('input', function () { bmrManual = true; });
   $('fr').addEventListener('input', function () {
     var w = parseFloat($('w').value), r = parseFloat($('fr').value);
-    if (w > 0 && r >= 0) $('fm').value = (w * r / 100).toFixed(1);
+    if (w > 0 && r >= 0) { $('fm').value = (w * r / 100).toFixed(1); bmrManual = false; calcBmr(); }
   });
-  // 오류로 돌아왔을 때: 직접 고쳤던 BMI가 있으면 그대로 두고, 아니면 자동 계산
-  var prevBmi = $('bmi').value;
-  calcBmi(); calcFat();
+  // 오류로 돌아왔을 때: 직접 고쳤던 BMI·기초대사량이 있으면 그대로 두고, 아니면 자동 계산
+  var prevBmi = $('bmi').value, prevBmr = $('bmr').value;
+  calcBmi(); calcFat(); calcBmr();
   if (prevBmi) { $('bmi').value = prevBmi; bmiManual = true; }
+  if (prevBmr) { $('bmr').value = prevBmr; bmrManual = true; }
 
   // 오늘 날짜(YYYY-MM-DD). 측정일 칸의 max가 오늘이고, 없으면 브라우저 날짜
   function today() {
@@ -109,7 +118,7 @@
     var d = btn.dataset;
     $('w').value = d.weight || ''; $('sm').value = d.muscle || ''; $('fm').value = d.fatMass || '';
     $('bmr').value = d.bmr || '';
-    ocrBmi = null; bmiManual = false;
+    ocrBmi = null; bmiManual = false; bmrManual = true;   // 불러온 기초대사량은 그대로 쓴다
     calcBmi(); calcFat();
     $('copied').disabled = false;   // 불러오기로 시작한 저장 → 서버에서 COPY로 기록
     $('source').disabled = true;    // 사진으로 채웠던 표시는 해제
@@ -141,17 +150,21 @@
           .forEach(function (p) {
             if (j[p[1]] != null && j[p[1]] !== '') { $(p[0]).value = j[p[1]]; filled++; }
           });
+        var noBmr = !(j.bmr != null && j.bmr !== '');
+        if (noBmr) $('bmr').value = '';        // 이전 값이 남아 있으면 지우고 아래에서 계산
+        bmrManual = !noBmr;                    // 사진에 기초대사량이 있으면 그 값, 없으면 체중·체지방량으로 계산
         var noDate = !(j.inputDate != null && j.inputDate !== '');
         if (noDate) $('d').value = today();   // 사진에 측정일이 없으면 오늘 날짜
         ocrBmi = (j.bmi != null && j.bmi !== '') ? j.bmi : null;   // 사진에 BMI가 없으면 키로 계산
         bmiManual = false;
-        calcBmi(); calcFat();
+        calcBmi(); calcFat(); calcBmr();
         $('copied').disabled = true;    // 불러오기 표시 해제
         $('source').disabled = false;   // 사진으로 채움 → 저장할 때 OCR로 기록
         $('loadedMsg').hidden = true;
         msg.className = 'hint green';
         msg.textContent = filled + '개 항목을 채웠어요. 숫자가 맞는지 확인하고 틀린 건 고쳐 주세요.'
           + (noDate ? ' 사진에 측정일이 없어 오늘 날짜로 두었어요.' : '')
+          + (noBmr && $('bmr').value ? ' 기초대사량은 사진에 없어 체중·체지방량으로 계산했어요.' : '')
           + (j.warnings && j.warnings.length ? ' ' + j.warnings.join(' · ') : '');
       })
       .catch(function (e) { msg.className = 'hint amber'; msg.textContent = e.message; })
@@ -165,6 +178,12 @@
     if (bmiVal !== '' && !(parseFloat(bmiVal) >= 8 && parseFloat(bmiVal) <= 80)) {
       e.preventDefault();
       alert('BMI를 확인해 주세요 (8~80 사이 숫자)');
+      return;
+    }
+    var bmrVal = parseFloat($('bmr').value);   // 기초대사량도 이상한 값이면 막는다
+    if (!(bmrVal >= 500 && bmrVal <= 4000)) {
+      e.preventDefault();
+      alert('기초대사량을 확인해 주세요 (500~4000 kcal)');
       return;
     }
     var b = $('saveBtn');

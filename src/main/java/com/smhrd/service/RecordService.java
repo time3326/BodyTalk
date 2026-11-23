@@ -377,8 +377,16 @@ public class RecordService {
         BigDecimal muscle = decimal(form.get("skeletalMuscle"));
         BigDecimal fat = decimal(form.get("bodyFatMass"));
         BigDecimal bmr = decimal(form.get("bmr"));
-        if (weight == null || muscle == null || fat == null || bmr == null) {
-            return "체중, 골격근량, 체지방량, 기초대사량을 숫자로 입력해 주세요";
+        if (weight == null || muscle == null || fat == null) {
+            return "체중, 골격근량, 체지방량을 숫자로 입력해 주세요";
+        }
+        // 기초대사량이 비어 있으면(결과지에 없는 기종) 인바디와 같은 공식으로 계산: 370 + 21.6 × 제지방량(체중 − 체지방량)
+        if (bmr == null && fat.compareTo(weight) < 0) {
+            bmr = weight.subtract(fat).multiply(new BigDecimal("21.6")).add(new BigDecimal("370"));
+        }
+        if (bmr == null) return "체지방량은 체중보다 작아야 해요";
+        if (bmr.compareTo(new BigDecimal("500")) < 0 || bmr.compareTo(new BigDecimal("4000")) > 0) {
+            return "기초대사량을 확인해 주세요 (kcal)";
         }
         if (weight.compareTo(new BigDecimal("20")) < 0 || weight.compareTo(new BigDecimal("300")) > 0) {
             return "체중을 확인해 주세요 (kg)";
