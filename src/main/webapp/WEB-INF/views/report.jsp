@@ -137,6 +137,8 @@
         ]
       },
       options: {
+        clip: false,                                  // 11/23 끝 점이 그래프 칸 경계에서 잘리지 않게
+        layout: { padding: { right: 18, top: 6 } },  // 오른쪽 끝 날짜 글자·점 여백
         maintainAspectRatio: false,
         plugins: {
           legend: { labels: { boxWidth: 16, boxHeight: 2, font: { family: 'Pretendard Variable', size: 12 } } },
