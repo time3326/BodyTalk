@@ -58,7 +58,10 @@ public class RecommendService {
     /** 서로 다른 운동 최소 개수(스트레칭 제외). AI 서버에도 보낸다. 하루 운동 시간(60/120분)은 회원 설정(member_preference)에서 읽는다 */
     private static final int MIN_EXERCISES = 3;
     private static final int STRETCH_COUNT = 2;         // 맨 위에 넣을 스트레칭 종목 수 (exercise_db에 있는 만큼)
-    private static final int MIN_CARDIO_MINUTES = 10;   // 유산소에 남은 시간이 이보다 적으면 유산소는 넣지 않음
+    // 유산소는 1개만, 목표별로 하루 운동의 몇 분의 몇을 쓸지 (60분 기준 체중 감량 40분 · 탄탄한 몸 20분, 나머지는 웨이트). 120분이면 같은 비율로 늘어남
+    private static final double CARDIO_SHARE_LOSS = 2.0 / 3;
+    private static final double CARDIO_SHARE_FIRM = 1.0 / 3;
+    private static final double CARDIO_SHARE_OTHER = 0.5;
 
     /** AI에게 알려 줄 최근 기록 기간(일). 세트·횟수를 기록 기준으로 올릴지 볼 때도 같은 기간을 쓴다 */
     private static final int RECENT_DAYS = 7;
@@ -125,7 +128,7 @@ public class RecommendService {
                 recentMeals(memberId), recentExercises(memberId), exerciseMinutes, focusLabel(weightRatio)));
         verifyAndFill(res, foodList, exerciseList, excludeDietDrug);
         if (!isDietOnly(p)) {   // 코칭 범위가 '식단만'이면 운동은 건드리지 않음
-            Set<String> weightParts = fitExercises(res, exerciseList, exerciseMinutes, weightRatio, latestLogs(memberId));
+            Set<String> weightParts = fitExercises(res, exerciseList, exerciseMinutes, cardioMinutes(goal, exerciseMinutes), latestLogs(memberId));
             addStretching(res, stretchList, weightParts);   // 스트레칭은 맨 위에, 운동 시간에는 포함하지 않음
         }
         return res;
@@ -413,15 +416,23 @@ public class RecommendService {
         return e.getCategory() != null && CAT_WEIGHT.contains(e.getCategory());
     }
 
+    /** 목표별 유산소 시간(분, 5분 단위): 체중 감량 = 하루의 2/3 (60분이면 40분), 탄탄한 몸 = 1/3 (20분), 그 밖 = 절반 */
+    private static int cardioMinutes(GoalDto g, int total) {
+        String t = g == null ? null : g.goalType;
+        double share = RecordService.GOAL_LOSS.equals(t) ? CARDIO_SHARE_LOSS
+                     : RecordService.GOAL_FIRM.equals(t) ? CARDIO_SHARE_FIRM : CARDIO_SHARE_OTHER;
+        return Math.max(5, (int) Math.round(total * share / 5.0) * 5);
+    }
+
     /**
-     * 운동 추천을 '합계 total분(스트레칭 제외)'으로 맞추고 유산소·웨이트 비율을 목표에 맞춘다.
-     * AI는 어떤 운동을 고를지(순서·이유)만 쓰고, 시간은 여기서 다시 정한다.
-     * 1) 웨이트(근력·맨몸): 한 종목 시간은 default_minutes 그대로. 늘리지 않고 종목 수로 채운다
-     *    (웨이트 예산 = total × 웨이트 비중, 한 부위는 3종목까지, 120분이면 4종목까지). AI가 고른 것을 먼저 쓰고 모자라면 후보에서 더함
-     * 2) 유산소: 시간 조절이 되므로 남은 시간을 채운다 (기본 시간 비율대로 5분 단위, 차이는 가장 긴 운동에)
+     * 운동 추천을 '합계 total분(스트레칭 제외)'으로 맞춘다. AI는 어떤 운동을 고를지(순서·이유)만 쓰고, 시간은 여기서 다시 정한다.
+     * 1) 유산소는 딱 1개: AI가 먼저 고른 유산소(없으면 후보 중 첫 번째)를 cardioMin분으로 쓴다
+     * 2) 웨이트(근력·맨몸): 남은 시간(total - cardioMin)을 한 종목 default_minutes(기록이 더 많으면 기록 기준)로 채운다
+     *    (한 부위는 3종목까지, 120분이면 4종목까지). AI가 고른 것을 먼저 쓰고 모자라면 후보에서 더함
+     * 3) 웨이트가 예산을 정확히 못 채워 남은 분은 유산소 시간에 더해 합계를 total로 맞춘다
      * 순서는 웨이트 → 유산소. 오늘 웨이트로 쓴 부위 목록을 돌려준다 (같은 부위 스트레칭을 고르려고)
      */
-    private Set<String> fitExercises(AiRecommendDto res, List<ExerciseDb> candidates, int total, double weightRatio,
+    private Set<String> fitExercises(AiRecommendDto res, List<ExerciseDb> candidates, int total, int cardioMin,
                                      Map<String, ExerciseLog> latest) {
         Map<Long, ExerciseDb> byId = new HashMap<>();
         for (ExerciseDb e : candidates) byId.put(e.getExerciseId().longValue(), e);
@@ -442,8 +453,10 @@ public class RecommendService {
             if (seen.add(e.getExerciseId().longValue())) (isWeight(e) ? weightPool : cardioPool).add(e);
         }
 
+        // 유산소 후보가 없으면(장소 제한 등) 웨이트가 전체 시간을 채운다
+        int weightBudget = cardioPool.isEmpty() ? total : Math.max(0, total - cardioMin);
+
         // 1) 웨이트
-        int weightBudget = (int) Math.round(total * weightRatio);
         int maxPerPart = total >= 120 ? 4 : 3;
         Map<String, Integer> perPart = new HashMap<>();
         List<AiRecommendDto.Exercise> weightOut = new ArrayList<>();
@@ -464,26 +477,12 @@ public class RecommendService {
             weightOut.add(ex);
         }
 
-        // 2) 유산소: 남은 시간 채우기
-        int remain = total - weightUsed;
-        List<ExerciseDb> pickedCardio = new ArrayList<>();
-        int defaultSum = 0;
-        for (ExerciseDb e : cardioPool) {
-            if (remain < MIN_CARDIO_MINUTES || defaultSum >= remain) break;
-            pickedCardio.add(e);
-            defaultSum += RecordService.defaultMinutes(e);
-        }
+        // 2) 유산소 1개: 웨이트 뒤 남은 시간 (웨이트가 예산을 다 채우면 cardioMin과 같음)
         List<AiRecommendDto.Exercise> cardioOut = new ArrayList<>();
-        AiRecommendDto.Exercise longest = null;
-        int newSum = 0;
-        for (ExerciseDb e : pickedCardio) {
-            int m = Math.max(5, (int) Math.round(RecordService.defaultMinutes(e) * (double) remain / defaultSum / 5.0) * 5);
-            AiRecommendDto.Exercise ex = exerciseOf(e, m, reasonOf(reasons, e), false);
-            cardioOut.add(ex);
-            newSum += m;
-            if (longest == null || m > longest.minutes) longest = ex;
+        if (!cardioPool.isEmpty()) {
+            ExerciseDb c = cardioPool.get(0);
+            cardioOut.add(exerciseOf(c, Math.max(5, total - weightUsed), reasonOf(reasons, c), false));
         }
-        if (longest != null) longest.minutes = Math.max(5, longest.minutes + (remain - newSum));
 
         if (weightOut.isEmpty() && cardioOut.isEmpty()) return new HashSet<>();   // 후보가 없으면 AI 응답을 그대로 둠
         res.exercises.clear();
