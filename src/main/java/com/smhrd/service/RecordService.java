@@ -685,6 +685,30 @@ public class RecordService {
         return null;
     }
 
+    /** 운동 장소로 고를 수 있는 값 (화면 칩과 같은 글자). "모두"는 장소 상관없이 추천 */
+    public static final List<String> PLACES = List.of("집", "야외", "헬스장");
+
+    /**
+     * 운동 장소 저장 (member_preference, EXERCISE_PLACE).
+     * "모두"(기본)는 행을 지우고, 집/야외/헬스장일 때만 행을 하나 둔다. 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.
+     */
+    @Transactional
+    public String setExercisePlace(String memberId, String place) {
+        if (memberId == null) return "로그인이 필요해요";
+        String p = trim(place);
+        boolean all = RecommendService.PLACE_ALL.equals(p);
+        if (!all && (p == null || !PLACES.contains(p))) return "운동 장소를 확인해 주세요";
+        prefs.deleteAll(prefs.findByMember_MemberIdAndPrefTypeOrderByPrefIdAsc(memberId, "EXERCISE_PLACE"));
+        if (!all) {
+            MemberPreference pref = new MemberPreference();
+            pref.setMember(members.getReferenceById(memberId));
+            pref.setPrefType("EXERCISE_PLACE");
+            pref.setItemName(p);
+            prefs.save(pref);
+        }
+        return null;
+    }
+
     /** 문의 분류 (new.jsp의 분류 버튼과 같은 글자) */
     private static final List<String> INQUIRY_CATEGORIES = List.of("계정·로그인", "기록", "코칭", "운동·영상", "기타");
 

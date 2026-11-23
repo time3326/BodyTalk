@@ -100,12 +100,11 @@ public class CoachController {
     public String chat(HttpSession session, Model model) {
         String id = loginId(session);
         model.addAttribute("chats", data.chatToday(id));
-        model.addAttribute("plan", data.todayPlan(id));
         model.addAttribute("memory", data.coachMemory(id));
         // 추천에 반영할 제약(못 먹는 음식·못 하는 운동): 홈의 '다시 추천 받기'와 AI 코치 메뉴 모두 이 화면
         model.addAttribute("avoidFoods", data.avoidFoods(id));
         model.addAttribute("avoidExercises", data.avoidExercises(id));
-        model.addAttribute("exerciseMinutes", data.exerciseMinutes(id));   // 하루 운동 시간(60 또는 120)
+        model.addAttribute("exercisePlace", data.exercisePlace(id));   // 운동 장소: 집/야외/헬스장/모두(기본)
         return "coach/chat";
     }
 
@@ -137,13 +136,12 @@ public class CoachController {
         return "redirect:/coach";
     }
 
-    /** 하루 운동 시간 바꾸기 (minutes=60 또는 120). 다음 추천부터 반영되고, 바로 보려면 '이대로 추천 받기' */
-    @PostMapping("/preference/exercise-minutes")
-    public String exerciseMinutes(@RequestParam int minutes, HttpSession session, RedirectAttributes ra) {
-        String error = record.setExerciseMinutes(loginId(session), minutes);
-        ra.addAttribute("msg", error != null ? error : (minutes == 120
-                ? "하루 운동 시간을 2시간으로 바꿨어요. '이대로 추천 받기'를 누르면 바로 반영돼요"
-                : "하루 운동 시간을 1시간으로 바꿨어요. '이대로 추천 받기'를 누르면 바로 반영돼요"));
+    /** 운동 장소 바꾸기 (place=집/야외/헬스장/모두). 다음 추천부터 반영되고, 바로 보려면 '이대로 추천 받기' */
+    @PostMapping("/preference/exercise-place")
+    public String exercisePlace(@RequestParam String place, HttpSession session, RedirectAttributes ra) {
+        String error = record.setExercisePlace(loginId(session), place);
+        ra.addAttribute("msg", error != null ? error
+                : "운동 장소를 '" + place.trim() + "'(으)로 바꿨어요. '이대로 추천 받기'를 누르면 바로 반영돼요");
         return "redirect:/coach";
     }
 

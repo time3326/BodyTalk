@@ -47,6 +47,9 @@ public class AiRecommendDto {
         public String exerciseName;
         public String videoUrl;        // 없으면 null
         public boolean stretch;        // 스트레칭이면 true (운동 시간 합계에서 빠지고 맨 위에 나옴). 예전 저장 추천에는 없어서 false
+        public Integer sets;           // 웨이트 세트 (세트×횟수 운동만, 나머지·예전 저장 추천은 null)
+        public Integer reps;           // 웨이트 횟수
+        public boolean fromLog;        // true면 최근 7일 내 내 기록(더 많이 한 값)을 반영한 세트·횟수
 
         public Long getExerciseId() { return exerciseId; }
         public Integer getMinutes() { return minutes; }
@@ -54,6 +57,9 @@ public class AiRecommendDto {
         public String getExerciseName() { return exerciseName; }
         public String getVideoUrl() { return videoUrl; }
         public boolean isStretch() { return stretch; }
+        public Integer getSets() { return sets; }
+        public Integer getReps() { return reps; }
+        public boolean isFromLog() { return fromLog; }
     }
 
     public List<Meal> getMeals() { return meals; }
