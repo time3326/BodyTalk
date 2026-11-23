@@ -2,6 +2,8 @@ package com.smhrd.service;
 
 import com.smhrd.entity.Member;
 import com.smhrd.repository.MemberRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,9 @@ public class ProfileService {
     private final MemberRepository members;
     /** 가입·로그인(RecordService)과 같은 BCrypt 방식 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    @PersistenceContext
+    private EntityManager em;
 
     public ProfileService(MemberRepository members) {
         this.members = members;
@@ -49,7 +54,8 @@ public class ProfileService {
                 return Result.fail("currentPassword", "현재 비밀번호가 맞지 않아요");
             }
             if (isBlank(newPassword)) return Result.fail("newPassword", "새 비밀번호를 입력해 주세요");
-            if (newPassword.length() < 8) return Result.fail("newPassword", "비밀번호는 8자 이상으로 입력해 주세요");   // 11/19 가입과 같은 규칙
+            if (!newPassword.matches("[0-9]{8}"))   // 11/23 숫자 8자리만
+                return Result.fail("newPassword", "새 비밀번호는 숫자 8자리로 입력해 주세요");
             if (!newPassword.equals(newPasswordCheck)) return Result.fail("newPassword", "새 비밀번호와 확인 칸이 같지 않아요");
             m.setPassword(encoder.encode(newPassword));
         }
@@ -57,6 +63,32 @@ public class ProfileService {
         if (nickChanged) m.setNickname(nick);
         if (!nickChanged && !wantsPwChange) return Result.fail(null, "바뀐 내용이 없어요");
         members.save(m);
+        return Result.ok();
+    }
+
+    /**
+     * 11/23 회원 탈퇴: 비밀번호가 맞으면 이 회원의 모든 기록을 DB에서 지운다 (되돌릴 수 없음).
+     * 자식 표부터 지우고 마지막에 member. 하나라도 실패하면 @Transactional 로 전부 되돌아간다.
+     * 관리자로서 남긴 흔적(챌린지 개설자, 문의 답변자)은 지우지 않고 NULL 로 비운다.
+     */
+    private static final String[] MEMBER_TABLES = {
+        "member_memory", "chatbot_log", "body_image", "body_composition", "meal_image", "meal_log",
+        "exercise_log", "daily_check", "challenge_comment", "challenge_member", "coaching",
+        "member_goal", "member_preference", "member_profile", "customer_inquiry", "consent_history"
+    };
+
+    @Transactional
+    public Result withdraw(String memberId, String password) {
+        Member m = memberId == null ? null : members.findById(memberId).orElse(null);
+        if (m == null) return Result.fail(null, "회원 정보를 찾을 수 없어요");
+        if (isBlank(password) || !encoder.matches(password, m.getPassword()))
+            return Result.fail("leavePassword", "비밀번호가 맞지 않아 탈퇴하지 않았어요");
+        em.createNativeQuery("UPDATE challenge SET created_by = NULL WHERE created_by = ?1").setParameter(1, memberId).executeUpdate();
+        em.createNativeQuery("UPDATE customer_inquiry SET answered_by = NULL WHERE answered_by = ?1").setParameter(1, memberId).executeUpdate();
+        for (String t : MEMBER_TABLES)
+            em.createNativeQuery("DELETE FROM " + t + " WHERE member_id = ?1").setParameter(1, memberId).executeUpdate();
+        em.createNativeQuery("DELETE FROM member WHERE member_id = ?1").setParameter(1, memberId).executeUpdate();
+        em.clear();
         return Result.ok();
     }
 

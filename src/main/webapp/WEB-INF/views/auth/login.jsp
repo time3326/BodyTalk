@@ -24,5 +24,33 @@
     </form>
   </main>
 </div>
+<%-- 11/23 회원 탈퇴 직후 한 번만 뜨는 창 (ProfileController.leave 의 flash leaveDone) --%>
+<c:if test="${leaveDone}">
+<style>
+.bye-pop{position:fixed;inset:0;background:rgba(20,24,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.bye-pop[hidden]{display:none}
+.bye-pop .card{background:#fff;border-radius:16px;width:min(360px,100%);padding:28px 24px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.bye-pop img{width:120px;height:120px;object-fit:contain;mix-blend-mode:multiply}
+.bye-pop h2{margin:4px 0 0;font-size:19px}
+.bye-pop p{margin:0;font-size:14px;color:var(--ink-3);line-height:1.6}
+.bye-pop .btn{width:100%;height:46px;justify-content:center;margin-top:10px}
+</style>
+<div class="bye-pop" id="byePop" role="dialog" aria-modal="true" aria-labelledby="byeTitle">
+  <div class="card">
+    <img src="${ctx}/img/char/coach-green.png" alt="">
+    <h2 id="byeTitle">탈퇴가 완료되었습니다</h2>
+    <p>회원님의 기록은 모두 삭제되었어요.<br>그동안 바디톡과 함께해 주셔서 고마워요.</p>
+    <button class="btn dark" type="button" id="byeOk">확인</button>
+  </div>
+</div>
+<script>
+(function () {
+  var pop = document.getElementById('byePop'), ok = document.getElementById('byeOk');
+  ok.focus();
+  ok.addEventListener('click', function () { pop.hidden = true; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pop.hidden = true; });
+})();
+</script>
+</c:if>
 </body>
 </html>

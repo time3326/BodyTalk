@@ -45,4 +45,17 @@ public class ProfileController {
         ra.addAttribute("msg", "개인정보를 저장했어요");
         return "redirect:/settings/profile";
     }
+
+    /** 11/23 회원 탈퇴: 확인 창에서 비밀번호를 한 번 더 받고, 맞으면 DB에서 삭제 후 로그아웃 */
+    @PostMapping("/settings/profile/leave")
+    public String leave(@RequestParam(required = false) String password, HttpSession session, RedirectAttributes ra) {
+        ProfileService.Result r = profile.withdraw(SessionKeys.loginId(session), password);
+        if (!r.success()) {
+            ra.addFlashAttribute("leaveError", r.error());
+            return "redirect:/settings/profile";
+        }
+        session.invalidate();
+        ra.addFlashAttribute("leaveDone", true);          // 로그인 화면에 "탈퇴가 완료되었습니다" 창
+        return "redirect:/login";
+    }
 }
