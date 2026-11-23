@@ -1,8 +1,11 @@
 <%@ page pageEncoding="UTF-8" %>
 <%-- 기록 화면 위쪽 제목과 탭. 넣기 전에 recordTab(body/meal/exercise)을 c:set 해 둔다 --%>
-<div class="phead"><div><h1>기록</h1><p class="sub"><bt:date value="${today}" pattern="M월 d일 EEEE"/></p></div></div>
+<%-- 11/23 날짜는 제목 밑 대신 탭 줄 오른쪽 끝에 작게 --%>
+<style>.tabs .rt-date{margin-left:auto;align-self:flex-start;padding-top:2px;font-size:13px;color:var(--ink-3);font-variant-numeric:tabular-nums}.tabs .rt-date b{font-weight:600;color:var(--ink-2);margin-right:4px}</style>
+<div class="phead"><div><h1>기록</h1></div></div>
 <nav class="tabs" aria-label="기록 종류">
   <a href="${ctx}/record/body" class="${recordTab == 'body' ? 'on' : ''}">체성분</a>
   <a href="${ctx}/record/meal" class="${recordTab == 'meal' ? 'on' : ''}">식단</a>
   <a href="${ctx}/record/exercise" class="${recordTab == 'exercise' ? 'on' : ''}">운동</a>
+  <span class="rt-date"><b>오늘</b><bt:date value="${today}" pattern="M.d (E)"/></span>
 </nav>
