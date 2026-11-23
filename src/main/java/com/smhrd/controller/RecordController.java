@@ -5,10 +5,12 @@ import static com.smhrd.controller.SessionKeys.loginId;
 import com.smhrd.dto.BodyCompDto;
 import com.smhrd.dto.GoalDto;
 import com.smhrd.service.AiServerException;
+import com.smhrd.service.BodyOcrService;
 import com.smhrd.service.CoachingService;
 import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -30,11 +32,13 @@ public class RecordController {
     private final PageDataService data;
     private final RecordService record;
     private final CoachingService coaching;
+    private final BodyOcrService bodyOcr;
 
-    public RecordController(PageDataService data, RecordService record, CoachingService coaching) {
+    public RecordController(PageDataService data, RecordService record, CoachingService coaching, BodyOcrService bodyOcr) {
         this.data = data;
         this.record = record;
         this.coaching = coaching;
+        this.bodyOcr = bodyOcr;
     }
 
     // ---------- 체성분 ----------
@@ -73,10 +77,22 @@ public class RecordController {
         return res;
     }
 
-    @PostMapping("/body/upload")
-    public String bodyUpload(@RequestParam MultipartFile file) {
-        // TODO: 캡처를 FastAPI OCR로 보내고, 결과를 ocrResult()에서 꺼낼 수 있게 저장
-        return "redirect:/record/body/confirm";
+    /**
+     * 체성분 캡처 → 수치 읽기 (body.jsp가 fetch로 부름). 저장은 하지 않고, 화면 입력칸에 채울 값만 JSON으로 돌려준다.
+     * 돌려주는 값: weight, skeletalMuscle, bodyFatMass, bmr, bmi(없으면 null → 화면이 키로 계산), inputDate(없으면 null), warnings
+     * 실패하면 { "message": "화면에 보여 줄 문장" } + 400(사진 문제) / 502(AI 서버 문제)
+     */
+    @PostMapping("/body/ocr")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> bodyOcrApi(@RequestParam MultipartFile file, HttpSession session) {
+        loginId(session);   // 로그인한 회원만 (다른 메서드와 같은 방식)
+        try {
+            return ResponseEntity.ok(bodyOcr.read(file));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (AiServerException e) {
+            return ResponseEntity.status(502).body(Map.of("message", "사진을 읽지 못했어요. 잠시 뒤 다시 시도하거나 직접 입력해 주세요"));
+        }
     }
 
     /** S-07 체성분 인식 결과 확인·수정 (manual=true면 빈 칸으로 직접 입력) */
@@ -96,10 +112,13 @@ public class RecordController {
     @PostMapping("/body/save")
     public String bodySave(@RequestParam Map<String, String> form,
                            @RequestParam(required = false) String copied,   // 최근 값 불러오기 버튼을 눌렀으면 값이 옴
+                           @RequestParam(required = false) String source,   // 사진(OCR)으로 채웠으면 "OCR"
                            HttpSession session, RedirectAttributes ra) {
         String id = loginId(session);
         GoalDto goalBefore = data.goal(id);   // 11/16 비만두 단계가 올랐는지 비교하려고 저장 전 단계를 기억
-        String error = record.saveBody(id, form, copied != null ? "COPY" : "MANUAL"); // TODO(AI): OCR 결과를 고친 값이면 OCR
+        // 입력 방식: 불러오기 = COPY, 사진으로 채웠으면 OCR(고쳐서 저장해도 OCR), 그 밖 = MANUAL
+        String method = copied != null ? "COPY" : "OCR".equals(source) ? "OCR" : "MANUAL";
+        String error = record.saveBody(id, form, method);
         if (error != null) {
             ra.addFlashAttribute("error", error);
             ra.addFlashAttribute("form", form);   // 입력했던 값을 칸에 다시 채움 (body.jsp)

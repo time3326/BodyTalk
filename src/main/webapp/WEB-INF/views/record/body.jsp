@@ -25,13 +25,14 @@
   <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 7일마다 새로 재서 올려 주세요</b><p>오늘 날짜 체성분을 저장하면 오늘의 추천이 만들어져요. 최근 값 불러오기로 저장해도 되지만, 7일마다 새로 측정한 값으로 업데이트해 주세요.</p></div></div>
 
   <div class="grid-main mt24">
-    <form class="stack" action="${ctx}/record/body/upload" method="post" enctype="multipart/form-data">
+    <div class="stack">
       <label class="drop">
-        <input type="file" name="file" accept="image/*" hidden onchange="this.form.submit()">
+        <input type="file" id="shot" accept="image/jpeg,image/png,image/webp" hidden>
         <span class="plus">+</span>
         <b>측정 결과 화면 캡처 올리기</b>
         <span class="small muted">눌러서 고르세요 · JPG, PNG</span>
       </label>
+      <p class="hint" id="ocrMsg" hidden></p>
       <c:choose>
         <c:when test="${last != null}">
         <button type="button" class="btn" id="loadLast"
@@ -43,19 +44,20 @@
       </c:choose>
       <p class="label">잘 인식되는 캡처</p>
       <div class="samples"><div class="good">숫자가 다 보임</div><div>숫자 잘림</div><div>흐림</div></div>
-    </form>
+    </div>
 
     <form class="box" id="bodyForm" action="${ctx}/record/body/save" method="post">
       <div class="spread"><h2>체성분 입력</h2><a class="link gray" href="${ctx}/report">지난 기록 보기 ›</a></div>
       <p class="hint green" id="loadedMsg" style="margin-bottom:14px" hidden></p>
       <input type="hidden" name="copied" id="copied" value="1" disabled>
+      <input type="hidden" name="source" id="source" value="OCR" disabled>
       <div class="fgrid">
         <div class="f" style="grid-column:1/-1"><label class="lbl" for="d">측정일</label><div class="field"><input id="d" type="date" name="inputDate" value="${not empty form.inputDate ? fn:escapeXml(form.inputDate) : today}" max="${today}"></div></div>
         <div class="f"><label class="lbl" for="w">체중</label><div class="field"><input id="w" class="num" name="weight" inputmode="decimal" value="${fn:escapeXml(form.weight)}" required><span class="unit">kg</span></div></div>
         <div class="f"><label class="lbl" for="sm">골격근량</label><div class="field"><input id="sm" class="num" name="skeletalMuscle" inputmode="decimal" value="${fn:escapeXml(form.skeletalMuscle)}" required><span class="unit">kg</span></div></div>
         <div class="f"><label class="lbl" for="fm">체지방량</label><div class="field"><input id="fm" class="num" name="bodyFatMass" inputmode="decimal" value="${fn:escapeXml(form.bodyFatMass)}" required><span class="unit">kg</span></div></div>
-        <div class="f"><label class="lbl" for="fr">체지방률</label><div class="field"><input id="fr" class="num" name="bodyFatRate" inputmode="decimal" value="${fn:escapeXml(form.bodyFatRate)}"><span class="unit">%</span></div></div>
-        <div class="f"><label class="lbl" for="bmi">BMI</label><div class="field auto"><input id="bmi" class="num" name="bmi" readonly tabindex="-1"><span class="unit">자동 계산</span></div></div>
+        <div class="f"><label class="lbl" for="fr">체지방률</label><div class="field"><input id="fr" class="num" name="bodyFatRate" inputmode="decimal"><span class="unit">% 자동</span></div></div>
+        <div class="f"><label class="lbl" for="bmi">BMI</label><div class="field"><input id="bmi" class="num" name="bmi" inputmode="decimal" value="${fn:escapeXml(form.bmi)}"><span class="unit">자동</span></div></div>
         <div class="f"><label class="lbl" for="bmr">기초대사량</label><div class="field"><input id="bmr" class="num" name="bmr" inputmode="numeric" value="${fn:escapeXml(form.bmr)}" required><span class="unit">kcal</span></div></div>
       </div>
       <button class="btn dark mt16" id="saveBtn" style="width:100%;height:48px" type="submit">저장하고 오늘의 추천 받기</button>
@@ -67,28 +69,104 @@
 (function () {
   var heightCm = ${me != null and me.height != null ? me.height : 0};
   var $ = function (id) { return document.getElementById(id); };
-  // BMI = 체중(kg) ÷ 키(m)². 키가 없으면 비워 두고 서버가 계산
+  // BMI·체지방률은 자동으로 채우되 직접 고칠 수도 있다.
+  //  - BMI: 사진(OCR)에서 읽은 값이 있으면 그 값, 없으면 체중(kg) ÷ 키(m)². 키가 없으면 비워 두고 서버가 계산.
+  //         직접 고치면(bmiManual) 그 값을 그대로 쓰고, 체중을 다시 고치면 자동 계산으로 돌아간다.
+  //  - 체지방률 % = 체지방량 ÷ 체중 × 100. DB에는 체지방량만 저장하므로(체지방률은 읽을 때 계산),
+  //         체지방률을 직접 고치면 체지방량(= 체중 × 체지방률 ÷ 100)을 그 값에 맞춰 바꾼다.
+  var ocrBmi = null, bmiManual = false;
   function calcBmi() {
+    if (bmiManual) return;
+    if (ocrBmi != null) { $('bmi').value = ocrBmi; return; }
     var w = parseFloat($('w').value), h = heightCm / 100;
     $('bmi').value = (w > 0 && h > 0) ? (w / (h * h)).toFixed(1) : '';
   }
-  $('w').addEventListener('input', calcBmi);
-  calcBmi(); // 오류로 돌아왔을 때 다시 채운 체중으로 BMI 계산
+  function calcFat() {
+    var w = parseFloat($('w').value), f = parseFloat($('fm').value);
+    $('fr').value = (w > 0 && f >= 0) ? (f / w * 100).toFixed(1) : '';
+  }
+  $('w').addEventListener('input', function () { ocrBmi = null; bmiManual = false; calcBmi(); calcFat(); });
+  $('fm').addEventListener('input', calcFat);
+  $('bmi').addEventListener('input', function () { bmiManual = true; });
+  $('fr').addEventListener('input', function () {
+    var w = parseFloat($('w').value), r = parseFloat($('fr').value);
+    if (w > 0 && r >= 0) $('fm').value = (w * r / 100).toFixed(1);
+  });
+  // 오류로 돌아왔을 때: 직접 고쳤던 BMI가 있으면 그대로 두고, 아니면 자동 계산
+  var prevBmi = $('bmi').value;
+  calcBmi(); calcFat();
+  if (prevBmi) { $('bmi').value = prevBmi; bmiManual = true; }
+
+  // 오늘 날짜(YYYY-MM-DD). 측정일 칸의 max가 오늘이고, 없으면 브라우저 날짜
+  function today() {
+    if ($('d').max) return $('d').max;
+    var t = new Date();
+    return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  }
+
   var btn = $('loadLast');
   if (btn) btn.addEventListener('click', function () {
     var d = btn.dataset;
     $('w').value = d.weight || ''; $('sm').value = d.muscle || ''; $('fm').value = d.fatMass || '';
-    $('fr').value = d.fatRate || ''; $('bmr').value = d.bmr || '';
-    calcBmi();
+    $('bmr').value = d.bmr || '';
+    ocrBmi = null; bmiManual = false;
+    calcBmi(); calcFat();
     $('copied').disabled = false;   // 불러오기로 시작한 저장 → 서버에서 COPY로 기록
+    $('source').disabled = true;    // 사진으로 채웠던 표시는 해제
     var msg = $('loadedMsg');
     msg.textContent = d.date + ' 측정값을 불러왔어요. 바뀐 값만 고쳐서 저장하세요.';
     msg.hidden = false;
   });
 
+  // 캡처 사진을 고르면 페이지 이동 없이 AI로 수치를 읽어서 오른쪽 칸을 채운다 (저장은 사용자가 확인한 뒤 저장 버튼으로)
+  var shot = $('shot');
+  shot.addEventListener('change', function () {
+    var file = shot.files[0];
+    if (!file) return;
+    var msg = $('ocrMsg');
+    if (file.size > 10 * 1024 * 1024) {
+      msg.className = 'hint amber'; msg.textContent = '사진은 10MB 이하로 올려 주세요'; msg.hidden = false;
+      shot.value = ''; return;
+    }
+    msg.className = 'hint'; msg.textContent = '사진을 읽는 중이에요… (5~15초)'; msg.hidden = false;
+
+    var fd = new FormData();
+    fd.append('file', file);
+    fetch('${ctx}/record/body/ocr', { method: 'POST', body: fd })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.message || '사진을 읽지 못했어요');
+        var j = res.j, filled = 0;
+        [['w', 'weight'], ['sm', 'skeletalMuscle'], ['fm', 'bodyFatMass'], ['bmr', 'bmr'], ['d', 'inputDate']]
+          .forEach(function (p) {
+            if (j[p[1]] != null && j[p[1]] !== '') { $(p[0]).value = j[p[1]]; filled++; }
+          });
+        var noDate = !(j.inputDate != null && j.inputDate !== '');
+        if (noDate) $('d').value = today();   // 사진에 측정일이 없으면 오늘 날짜
+        ocrBmi = (j.bmi != null && j.bmi !== '') ? j.bmi : null;   // 사진에 BMI가 없으면 키로 계산
+        bmiManual = false;
+        calcBmi(); calcFat();
+        $('copied').disabled = true;    // 불러오기 표시 해제
+        $('source').disabled = false;   // 사진으로 채움 → 저장할 때 OCR로 기록
+        $('loadedMsg').hidden = true;
+        msg.className = 'hint green';
+        msg.textContent = filled + '개 항목을 채웠어요. 숫자가 맞는지 확인하고 틀린 건 고쳐 주세요.'
+          + (noDate ? ' 사진에 측정일이 없어 오늘 날짜로 두었어요.' : '')
+          + (j.warnings && j.warnings.length ? ' ' + j.warnings.join(' · ') : '');
+      })
+      .catch(function (e) { msg.className = 'hint amber'; msg.textContent = e.message; })
+      .then(function () { shot.value = ''; });   // 같은 사진을 다시 골라도 동작하게
+  });
+
   // 저장하면 AI 추천까지 만드느라 시간이 걸려서, 중복 제출을 막고 안내를 보여 준다
   var form = $('bodyForm');
-  form.addEventListener('submit', function () {
+  form.addEventListener('submit', function (e) {
+    var bmiVal = $('bmi').value.trim();   // 직접 고친 BMI가 이상한 값이면 저장 전에 막는다
+    if (bmiVal !== '' && !(parseFloat(bmiVal) >= 8 && parseFloat(bmiVal) <= 80)) {
+      e.preventDefault();
+      alert('BMI를 확인해 주세요 (8~80 사이 숫자)');
+      return;
+    }
     var b = $('saveBtn');
     b.disabled = true;
     b.textContent = '추천을 만들고 있어요… (10~30초)';
