@@ -161,6 +161,7 @@ public class DailyService {
                 if (runStart == null) runStart = x;
                 run++;
                 roundGreen++;
+                if (run == 7 || run == 14 || run == 30) d.cardsGot.add(0, new DailyDto.CardGot(run, runStart, x)); // 11/23 카드 모음집
             } else if ("o".equals(tn)) {
                 runOrange++;
                 if (runOrange > DailyDto.ORANGE_LIMIT) {   // 3번째 주황 → 끊김

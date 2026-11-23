@@ -4,68 +4,256 @@
 <html lang="ko">
 <head><bt:head title="내 정보"/></head>
 <body>
-<%-- S-14 내 정보·설정 (mypage_settings_01) · 값: me (member), goal (member_goal), profile (member_profile), myInquiries --%>
+<%-- S-14 내 정보 (11/23 새 배치, 목업 DeqWkDnbsLTUXj8G7EixAx v8)
+     왼쪽: 개인정보 수정 · 비만두 + 맞춤 코칭 정보(목표·생활 패턴·건강 정보·코칭 제약) · 지난 기록 캘린더(기록한 모든 날짜)
+     오른쪽: 챌린지 기록(진행 중 / 끝난 챌린지) · 데일리 챌린지 카드 모음집 · 챌린지 뱃지(받은 것만)
+     값: me, goal, profile, calJson, daily(DailyDto), chOn, chDone, chAchieved, chFailed --%>
 <bt:gnb active="settings"/>
 <c:set var="onMed" value="${me != null and me.onMedication()}"/>
+<c:set var="cs" value="${goal != null ? goal.charStage() : 1}"/>
+<c:set var="track" value="${goal != null ? goal.charTrack() : 'diet'}"/>
+<c:set var="trackLabel" value="${goal != null ? goal.charLabel() : '다이어트'}"/>
 <main class="wrap page">
-  <div class="phead"><div><h1>내 정보</h1><c:if test="${me != null}"><p class="sub">${fn:escapeXml(me.memberId)} · 가입 <bt:date value="${me.joinDate}" pattern="yyyy.MM.dd"/></p></c:if></div></div>
+  <div class="phead"><div>
+    <h1>내 정보</h1>
+    <div class="my-top"><a class="btn sm" href="${ctx}/settings/profile">개인정보 수정</a><span>닉네임 · 비밀번호 바꾸기</span></div>
+  </div></div>
+
   <div class="grid2">
+    <%-- ===== 왼쪽 ===== --%>
     <div>
-      <div class="box">
-        <h2>목표와 생활 패턴</h2>
-        <ul class="list">
-          <li><span class="grow"><span class="sub">목표</span><span><c:choose><c:when test="${goal != null}">${fn:escapeXml(goal.summary())}</c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/goal?mode=edit">변경</a></li>
-          <li><span class="grow"><span class="sub">생활 패턴</span><span><c:choose><c:when test="${profile != null}">${profile.coachingScope == 'DIET' ? '식단만' : (profile.coachingScope == 'EXERCISE' ? '운동만' : '식단+운동')}<c:if test="${profile.dailyMealCount != null}"> · 하루 ${profile.dailyMealCount == 4 ? '3끼+야식' : profile.dailyMealCount}<c:if test="${profile.dailyMealCount != 4}">끼</c:if></c:if> · <c:choose><c:when test="${empty profile.weeklyWorkout or profile.weeklyWorkout == 0}">운동 안 함</c:when><c:otherwise>주 ${profile.weeklyWorkout}회 운동</c:otherwise></c:choose></c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/routine?mode=edit">세부 조정</a></li>
-        </ul>
-      </div>
-      <div class="box">
-        <h2>코칭 제약</h2>
-        <p class="label" style="margin-top:0">못 먹는 음식</p>
-        <div class="chips">
-          <c:forEach var="f" items="${profile.avoidFoods}"><button class="chip x" type="button" data-remove=".chip">${fn:escapeXml(f)}</button></c:forEach>
-          <button class="chip" type="button" data-toast="음식 추가 창이 열려요">+ 추가</button></div>
-        <p class="label">못 하는 운동</p>
-        <div class="chips">
-          <c:forEach var="x" items="${profile.avoidExercises}"><button class="chip x" type="button" data-remove=".chip">${fn:escapeXml(x)}</button></c:forEach>
-          <button class="chip" type="button" data-toast="운동 추가 창이 열려요">+ 추가</button></div>
-      </div>
+      <section class="box">
+        <div class="my-card">
+          <div class="my-char">
+            <img src="${ctx}/img/char/${track}-${cs}.png" alt="비만두 ${trackLabel += ' ' += cs}단계">
+            <span class="my-nm">비만두 ${trackLabel += ' ' += cs}단계</span>
+            <div class="my-stp"><c:forEach begin="1" end="6" var="n"><i class="${n <= cs ? 'on' : ''}"></i></c:forEach></div>
+            <c:if test="${goal != null}"><small>${goal.charName(cs)}</small></c:if>
+          </div>
+          <div class="my-info">
+            <h2>${fn:escapeXml(me.nickname)}님의 맞춤 코칭 정보</h2>
+            <ul class="list">
+              <li><span class="grow"><span class="sub">목표</span><span><c:choose><c:when test="${goal != null}">${fn:escapeXml(goal.summary())}</c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/goal?mode=edit">변경</a></li>
+              <li><span class="grow"><span class="sub">생활 패턴</span><span><c:choose><c:when test="${profile != null}">${profile.coachingScope == 'DIET' ? '식단만' : (profile.coachingScope == 'EXERCISE' ? '운동만' : '식단+운동')}<c:if test="${profile.dailyMealCount != null}"> · 하루 ${profile.dailyMealCount == 4 ? '3끼+야식' : profile.dailyMealCount}<c:if test="${profile.dailyMealCount != 4}">끼</c:if></c:if> · <c:choose><c:when test="${empty profile.weeklyWorkout or profile.weeklyWorkout == 0}">운동 안 함</c:when><c:otherwise>주 ${profile.weeklyWorkout}회 운동</c:otherwise></c:choose></c:when><c:otherwise>정하지 않음</c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/onboarding/routine?mode=edit">변경</a></li>
+              <li><span class="grow"><span class="sub">건강 정보</span>
+                <span><c:choose><c:when test="${!onMed}">복용 중인 약 없음</c:when><c:otherwise>${me.medicationType == 'DIET_DRUG' ? (me.medicationStatus == 'STOPPED' ? '다이어트약 중단' : '다이어트약 사용 중') : '질환 약 복용 중'}<c:if test="${me.medicationName != null}"> · ${fn:escapeXml(me.medicationName)}</c:if><c:if test="${me.sensitiveConsent}"> · 민감정보 동의함</c:if></c:otherwise></c:choose></span></span>
+                <a class="btn sm" href="${ctx}/onboarding/health?mode=edit">변경</a></li>
+              <%-- 코칭 제약: AI 코치 화면과 같은 저장(member_preference). [변경]을 누르면 이 자리에서 바로 추가·삭제 --%>
+              <li class="my-cx"><span class="grow"><span class="sub">코칭 제약 <em class="my-hint">AI 추천에서 빼 줄 것</em></span>
+                <span class="my-cx-view" ${param.edit == 'cx' ? 'hidden' : ''}>못 먹는 음식: <c:choose><c:when test="${empty profile.avoidFoods}">없음</c:when><c:otherwise>${fn:escapeXml(fn:join(profile.avoidFoods.toArray(), ', '))}</c:otherwise></c:choose><br>못 하는 운동: <c:choose><c:when test="${empty profile.avoidExercises}">없음</c:when><c:otherwise>${fn:escapeXml(fn:join(profile.avoidExercises.toArray(), ', '))}</c:otherwise></c:choose></span>
+                <div class="my-cx-edit" ${param.edit == 'cx' ? '' : 'hidden'}>
+                  <p class="my-lb">못 먹는 음식</p>
+                  <div class="chips">
+                    <c:forEach var="f" items="${profile.avoidFoods}">
+                    <form action="${ctx}/settings/preference/remove" method="post" style="display:inline"><input type="hidden" name="type" value="AVOID_FOOD"><input type="hidden" name="item" value="${fn:escapeXml(f)}"><button class="chip x" type="submit" aria-label="${fn:escapeXml(f)} 삭제">${fn:escapeXml(f)}</button></form>
+                    </c:forEach>
+                    <c:if test="${empty profile.avoidFoods}"><span class="small muted">아직 없어요</span></c:if>
+                  </div>
+                  <form class="row mt8" action="${ctx}/settings/preference/add" method="post"><input type="hidden" name="type" value="AVOID_FOOD"><div class="field" style="flex:1"><input name="item" placeholder="예: 우유, 새우" maxlength="100" required></div><button class="btn sm" type="submit">추가</button></form>
+                  <p class="my-lb">못 하는 운동</p>
+                  <div class="chips">
+                    <c:forEach var="x" items="${profile.avoidExercises}">
+                    <form action="${ctx}/settings/preference/remove" method="post" style="display:inline"><input type="hidden" name="type" value="AVOID_EXERCISE"><input type="hidden" name="item" value="${fn:escapeXml(x)}"><button class="chip x" type="submit" aria-label="${fn:escapeXml(x)} 삭제">${fn:escapeXml(x)}</button></form>
+                    </c:forEach>
+                    <c:if test="${empty profile.avoidExercises}"><span class="small muted">아직 없어요</span></c:if>
+                  </div>
+                  <form class="row mt8" action="${ctx}/settings/preference/add" method="post"><input type="hidden" name="type" value="AVOID_EXERCISE"><div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div><button class="btn sm" type="submit">추가</button></form>
+                  <p class="small muted mt8">쉼표(,)로 여러 개를 한 번에 넣을 수 있어요. 다음 추천부터 반영돼요.</p>
+                </div></span>
+                <button class="btn sm my-cx-btn ${param.edit == 'cx' ? 'on' : ''}" type="button" id="cxBtn">${param.edit == 'cx' ? '완료' : '변경'}</button></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="box">
+        <div class="my-cal-head">
+          <h2 style="margin:0">지난 기록 캘린더</h2>
+          <div class="my-cal-mo"><span class="num" id="calMo"></span>
+            <button type="button" id="calPrev" aria-label="이전 달">‹</button><button type="button" id="calNext" aria-label="다음 달">›</button></div>
+        </div>
+        <div class="my-legend"><span><i class="lg-in"></i>먹은 칼로리</span><span><i class="lg-out"></i>운동으로 뺀 칼로리</span><span><i class="lg-bd"></i>체성분 잰 날</span></div>
+        <div class="my-cal" id="cal"></div>
+        <p class="my-cal-foot">기록한 모든 날짜를 볼 수 있어요. ‹ › 로 달을 넘기고, 날짜를 누르면 그날 기록이 아래에 나와요.</p>
+        <div class="my-day" id="calDay"></div>
+      </section>
     </div>
+
+    <%-- ===== 오른쪽: 챌린지 ===== --%>
     <div>
-      <div class="box">
-        <div class="spread"><h2>건강 정보</h2><a class="btn sm" href="${ctx}/onboarding/health?mode=edit">변경</a></div>
-        <ul class="list">
-          <li><span class="grow"><span class="sub">복용 중인 약</span>
-            <span><c:choose><c:when test="${!onMed}">없음</c:when><c:otherwise>${me.medicationType == 'DIET_DRUG' ? (me.medicationStatus == 'STOPPED' ? '다이어트약 중단' : '다이어트약 사용 중') : '질환 약 복용 중'}<c:if test="${me.medicationName != null}"> · ${fn:escapeXml(me.medicationName)}</c:if></c:otherwise></c:choose></span></span></li>
-          <c:if test="${onMed}">
-          <li><span class="grow"><span class="sub">민감정보 수집·이용</span>
-            <span><c:choose><c:when test="${me.sensitiveConsent}">동의함<c:if test="${me.consentDate != null}"> · <bt:date value="${me.consentDate}" pattern="yyyy.MM.dd"/></c:if></c:when><c:otherwise>동의 안 함</c:otherwise></c:choose></span></span>
-            <c:if test="${me.sensitiveConsent}"><button class="link gray" type="button" data-toast="철회하면 약 정보가 삭제되고 일반 코칭으로 바뀌어요">동의 철회</button></c:if></li>
+      <section class="box">
+        <div class="spread"><h2 style="margin:0">챌린지 기록</h2><a class="my-go" href="${ctx}/challenge">챌린지 보러 가기 ›</a></div>
+        <c:set var="onCnt" value="${fn:length(chOn) + (daily.started ? 1 : 0)}"/>
+        <p class="my-cnt">참여한 챌린지 <b>${onCnt + fn:length(chDone)}개</b> · 진행 중 ${onCnt} · 달성 ${fn:length(chAchieved)} · 실패 ${chFailed}</p>
+        <div class="my-tabs"><button type="button" class="on" data-tab="chOnList">진행 중<em>${onCnt}</em></button><button type="button" data-tab="chEndList">끝난 챌린지<em>${fn:length(chDone)}</em></button></div>
+        <ul class="my-chl" id="chOnList">
+          <c:if test="${daily.started}">
+          <li><a href="${ctx}/challenge/daily"><span class="my-ic daily">데일리</span><span class="my-g"><b>데일리 기록 챌린지</b><small>지금 ${daily.streak}일 연속 · ${daily.roundNo}번째 판 <bt:date value="${daily.roundStart}" pattern="M.d"/> ~ (${daily.roundDay}/30일)</small><span class="pb"><i style="width:${daily.roundDay * 100 / 30}%"></i></span></span><span class="my-st s-on">진행 중</span></a></li>
           </c:if>
+          <c:forEach var="c" items="${chOn}">
+          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb"><i style="width:${c.progressPct}%"></i></span></span><span class="my-st s-on">진행 중</span></a></li>
+          </c:forEach>
+          <c:if test="${onCnt == 0}"><li class="my-empty">진행 중인 챌린지가 없어요. <a href="${ctx}/challenge">챌린지 보러 가기</a></li></c:if>
         </ul>
-      </div>
-      <div class="box">
-        <div class="spread"><h2>최근 체성분</h2><a class="btn sm" href="${ctx}/record/body">기록하기</a></div>
+        <ul class="my-chl" id="chEndList" hidden>
+          <c:forEach var="c" items="${chDone}">
+          <c:set var="ok" value="${c.myStatus == 'ACHIEVED'}"/>
+          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb"><i class="${ok ? 'ok' : 'fail'}" style="width:${ok ? 100 : c.progressPct}%"></i></span></span><span class="my-st ${ok ? 's-ok' : 's-fail'}">${ok ? '달성' : '실패'}</span></a></li>
+          </c:forEach>
+          <c:if test="${empty chDone}"><li class="my-empty">아직 끝난 챌린지가 없어요.</li></c:if>
+        </ul>
+      </section>
+
+      <section class="box">
+        <h2>챌린지 카드 모음집</h2>
+        <p class="my-sub">데일리 챌린지 카드</p>
         <c:choose>
-          <c:when test="${lastBody != null}">
-          <p class="sub num ${lastBody.expired() ? 'warn' : ''}">측정일 <bt:date value="${lastBody.inputDate}" pattern="yyyy.MM.dd"/> · ${lastBody.daysAgo()}일 전</p>
-          <ul class="list num">
-            <li><span class="grow"><span class="sub">체중</span><span>${lastBody.weight}kg</span></span></li>
-            <li><span class="grow"><span class="sub">골격근량</span><span>${lastBody.skeletalMuscle}kg</span></span></li>
-            <li><span class="grow"><span class="sub">체지방량</span><span>${lastBody.bodyFatMass}kg<c:if test="${lastBody.bodyFatRate != null}"> · 체지방률 ${lastBody.bodyFatRate}%</c:if></span></span></li>
-            <c:if test="${lastBody.bmi != null}"><li><span class="grow"><span class="sub">BMI</span><span>${lastBody.bmi}</span></span></li></c:if>
-            <li><span class="grow"><span class="sub">기초대사량</span><span><fmt:formatNumber value="${lastBody.bmr}" pattern="#,##0"/>kcal</span></span></li>
-          </ul>
-          <c:if test="${lastBody.expired()}"><p class="note mt8">측정한 지 7일이 지났어요. 새로 측정해 보세요.</p></c:if>
-          </c:when>
-          <c:otherwise><p class="first-empty">아직 측정 기록이 없어요.</p></c:otherwise>
+          <c:when test="${empty daily.cardsGot}"><p class="note">데일리 기록 챌린지에서 7일 · 14일 · 30일을 채우면 카드가 한 장씩 모여요.</p></c:when>
+          <c:otherwise>
+          <p class="my-cnt">모은 카드 <b>${fn:length(daily.cardsGot)}장</b> · 최근에 모은 순서예요.</p>
+          <div class="my-cards" id="myCards">
+            <c:forEach var="k" items="${daily.cardsGot}" varStatus="st">
+            <figure ${st.index > 1 ? 'hidden' : ''}>
+              <div class="pcard"><img class="pc-img" src="${ctx}/img/card-${k.css}.png" alt="${k.days}일 연속 기록 카드"><span class="pc-n">${k.days}</span><div class="pc-bar"><i style="width:100%"></i></div></div>
+              <figcaption><span>${k.days}일 카드</span><span><bt:date value="${k.from}" pattern="M.d"/> ~ <bt:date value="${k.to}" pattern="M.d"/></span></figcaption>
+            </figure>
+            </c:forEach>
+          </div>
+          <c:if test="${fn:length(daily.cardsGot) > 2}"><button type="button" class="btn sm my-more" id="moreCards" data-more="더보기 (${fn:length(daily.cardsGot) - 2}장 더)">더보기 (${fn:length(daily.cardsGot) - 2}장 더)</button></c:if>
+          </c:otherwise>
         </c:choose>
-      </div>
-      <div class="box">
-        <div class="spread" style="margin:0"><span><b>이용 플랜</b><br><span class="small muted"><c:choose><c:when test="${me != null and me.plan == 'PAID'}">유료</c:when><c:otherwise>무료<c:if test="${me != null and me.chatLimit != null}"> · AI 코치 하루 ${me.chatLimit}회</c:if></c:otherwise></c:choose></span></span><a class="btn sm" href="${ctx}/plan">플랜 보기</a></div>
-      </div>
-      <a class="link gray mt24" style="display:inline-block" href="${ctx}/logout">로그아웃</a>
+      </section>
+
+      <section class="box">
+        <h2>챌린지 뱃지</h2>
+        <c:set var="dailyKinds" value="${(daily.badge7 > 0 ? 1 : 0) + (daily.badge14 > 0 ? 1 : 0) + (daily.special > 0 ? 1 : 0)}"/>
+        <c:choose>
+          <c:when test="${dailyKinds == 0 and empty chAchieved}"><p class="note">아직 받은 뱃지가 없어요. 챌린지를 달성하면 여기에 모여요.</p></c:when>
+          <c:otherwise>
+          <p class="my-cnt">받은 뱃지 <b>${daily.badge7 + daily.badge14 + daily.special + fn:length(chAchieved)}개</b> · 달성한 뱃지만 보여요.</p>
+          <c:if test="${dailyKinds > 0}">
+          <p class="my-sub">데일리 기록 챌린지</p>
+          <div class="my-bdg">
+            <c:if test="${daily.badge7 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-7.png" alt="7일 배지"><c:if test="${daily.badge7 > 1}"><em class="cnt">×${daily.badge7}</em></c:if></span><small>7일 초록</small></div></c:if>
+            <c:if test="${daily.badge14 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-14.png" alt="14일 배지"><c:if test="${daily.badge14 > 1}"><em class="cnt">×${daily.badge14}</em></c:if></span><small>14일 파랑</small></div></c:if>
+            <c:if test="${daily.special > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-special.png" alt="30일 스페셜 배지"><c:if test="${daily.special > 1}"><em class="cnt">×${daily.special}</em></c:if></span><small>30일 스페셜 만두</small></div></c:if>
+          </div>
+          </c:if>
+          <c:if test="${not empty chAchieved}">
+          <p class="my-sub">목표 챌린지 달성 뱃지</p>
+          <div class="my-bdg">
+            <c:forEach var="c" items="${chAchieved}">
+            <c:set var="gb" value="${c.verifyType == 'BODY' ? 'body' : (c.verifyType == 'EXERCISE' ? 'exercise' : 'diet')}"/>
+            <div class="bd"><span class="bd-i"><img class="bd-img gb" src="${ctx}/img/gb-${gb}.png" alt="${c.verifyLabel} 챌린지 완료 뱃지"></span><small>${fn:escapeXml(c.title)}<br><bt:date value="${c.endDate}" pattern="M.d"/> 달성</small></div>
+            </c:forEach>
+          </div>
+          </c:if>
+          </c:otherwise>
+        </c:choose>
+      </section>
     </div>
   </div>
 </main>
+
+<script type="application/json" id="calData">${calJson}</script>
+<script>
+(function () {
+  // 코칭 제약 [변경] ↔ [완료]
+  var cxBtn = document.getElementById('cxBtn'), cxView = document.querySelector('.my-cx-view'), cxEdit = document.querySelector('.my-cx-edit');
+  cxBtn.addEventListener('click', function () {
+    var open = cxEdit.hidden;
+    cxEdit.hidden = !open; cxView.hidden = open;
+    cxBtn.textContent = open ? '완료' : '변경'; cxBtn.classList.toggle('on', open);
+    if (!open && location.search.indexOf('edit=cx') >= 0) history.replaceState(null, '', location.pathname);
+  });
+
+  // 챌린지 기록 탭
+  var tabs = document.querySelectorAll('.my-tabs button');
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      tabs.forEach(function (x) { x.classList.toggle('on', x === b); document.getElementById(x.dataset.tab).hidden = x !== b; });
+    });
+  });
+
+  // 카드 더보기
+  var more = document.getElementById('moreCards');
+  if (more) {
+    var opened = false;
+    more.addEventListener('click', function () {
+      opened = !opened;
+      document.querySelectorAll('#myCards figure').forEach(function (f, i) { if (i > 1) f.hidden = !opened; });
+      more.textContent = opened ? '접기' : more.dataset.more;
+    });
+  }
+
+  // 지난 기록 캘린더: 기록한 모든 날짜 (가입일 ~ 오늘)
+  var DATA = {};
+  try { DATA = JSON.parse(document.getElementById('calData').textContent || '{}'); } catch (e) {}
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var key = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var parse = function (k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  var fmt = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+  var TODAY = parse('${today}');
+  var keys = Object.keys(DATA).sort();
+  var join = '${me.joinDate}';
+  var OLDEST = join ? parse(join) : (keys.length ? parse(keys[0]) : TODAY);
+  if (keys.length && parse(keys[0]) < OLDEST) OLDEST = parse(keys[0]);   // 가입일 전 기록이 있으면 그날부터
+  var bodyKeys = keys.filter(function (k) { return DATA[k].b; });
+  var view = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), sel = key(TODAY);
+  var cal = document.getElementById('cal'), mo = document.getElementById('calMo'), day = document.getElementById('calDay');
+  var sum = function (list) { return list.reduce(function (a, x) { return a + (x[2] || 0); }, 0); };
+
+  function draw() {
+    mo.textContent = view.getFullYear() + '년 ' + (view.getMonth() + 1) + '월';
+    var h = '';
+    ['일', '월', '화', '수', '목', '금', '토'].forEach(function (w, i) { h += '<div class="dw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; });
+    var y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
+    for (var i = 0; i < first; i++) h += '<div></div>';
+    for (var n = 1; n <= last; n++) {
+      var d = new Date(y, m, n), k = key(d), x = DATA[k];
+      if (d > TODAY || d < OLDEST) { h += '<div class="mc mc-off"><span class="mc-d">' + n + '</span></div>'; continue; }
+      var cls = 'mc' + (k === key(TODAY) ? ' mc-today' : '') + (k === sel ? ' mc-sel' : '');
+      h += '<button type="button" class="' + cls + '" data-k="' + k + '"><span class="mc-d">' + n + '</span>';
+      if (x) {
+        var kin = sum(x.m), kout = sum(x.e);
+        if (x.m.length) h += '<span class="mc-in">' + fmt(kin) + '</span>';
+        if (x.e.length) h += '<span class="mc-out">-' + fmt(kout) + '</span>';
+        if (x.b) h += '<i class="bd-dot"></i>';
+      }
+      h += '</button>';
+    }
+    cal.innerHTML = h;
+    document.getElementById('calPrev').disabled = view <= new Date(OLDEST.getFullYear(), OLDEST.getMonth(), 1);
+    document.getElementById('calNext').disabled = view >= new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+    drawDay();
+  }
+
+  function drawDay() {
+    var d = parse(sel), x = DATA[sel];
+    var h = '<h3>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')</h3>';
+    if (!x) { day.innerHTML = h + '<p class="dnone">이날은 기록이 없어요.</p>'; return; }
+    h += '<div class="ds"><div class="dt">먹은 칼로리<b class="din">' + fmt(sum(x.m)) + ' kcal</b></div>';
+    h += x.m.length ? '<ul>' + x.m.map(function (q) { return '<li><span>' + esc(q[0]) + ' · ' + esc(q[1]) + '</span><span>' + fmt(q[2]) + ' kcal</span></li>'; }).join('') + '</ul>' : '<p class="dnone">이날은 식단 기록이 없어요.</p>';
+    h += '</div><div class="ds"><div class="dt">운동으로 뺀 칼로리<b class="dout">' + fmt(sum(x.e)) + ' kcal</b></div>';
+    h += x.e.length ? '<ul>' + x.e.map(function (q) { return '<li><span>' + esc(q[0]) + (q[1] ? ' · ' + esc(q[1]) : '') + '</span><span>' + fmt(q[2]) + ' kcal</span></li>'; }).join('') + '</ul>' : '<p class="dnone">이날은 운동 기록이 없어요.</p>';
+    h += '</div>';
+    // 체성분: 그날 잰 값, 없으면 그 전 가장 최근 값
+    var bk = x.b ? sel : null;
+    if (!bk) for (var i = bodyKeys.length - 1; i >= 0; i--) if (bodyKeys[i] < sel) { bk = bodyKeys[i]; break; }
+    h += '<div class="ds"><div class="dt">체성분<span class="small muted">' + (x.b ? '이날 측정' : bk ? '최근 측정 ' + (+bk.slice(5, 7)) + '.' + (+bk.slice(8)) + ' 값' : '측정 기록 없음') + '</span></div>';
+    if (bk) {
+      var b = DATA[bk].b, cell = function (t, v, u) { return '<div><small>' + t + '</small><b>' + (v == null ? '-' : v + u) + '</b></div>'; };
+      h += '<div class="dbg">' + cell('체중', b[0], 'kg') + cell('골격근량', b[1], 'kg') + cell('체지방량', b[2], 'kg') + cell('체지방률', b[3], '%') + '</div>';
+    }
+    day.innerHTML = h + '</div>';
+  }
+
+  cal.addEventListener('click', function (e) { var c = e.target.closest('[data-k]'); if (!c) return; sel = c.dataset.k; draw(); });
+  document.getElementById('calPrev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); });
+  document.getElementById('calNext').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); });
+  draw();
+})();
+</script>
 </body>
 </html>

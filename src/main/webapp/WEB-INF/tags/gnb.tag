@@ -16,7 +16,8 @@
       <a href="${ctx}/coach" class="${active == 'coach' ? 'on' : ''}">AI 코치</a>
       <a href="${ctx}/challenge" class="${active == 'challenge' ? 'on' : ''}">챌린지</a>
       <a href="${ctx}/report" class="${active == 'report' ? 'on' : ''}">목표 리포트</a>
-      <a href="${ctx}/settings" class="${active == 'settings' ? 'on' : ''}">내 정보</a>
+      <%-- 11/23 휴대폰 폭에서는 오른쪽(닉네임·내 정보·로그아웃)이 숨겨져서, 내 정보 메뉴만 여기에 한 번 더 둠 (PC에선 안 보임) --%>
+      <a href="${ctx}/settings" class="my-m ${active == 'settings' ? 'on' : ''}">내 정보</a>
       <c:if test="${!isAdmin}"><a href="${ctx}/support" class="${active == 'support' ? 'on' : ''}">고객센터</a></c:if>
       <c:if test="${isAdmin}"><a href="${ctx}/admin/inquiries" class="${active == 'admin' ? 'on' : ''}">문의 관리</a></c:if>
       <c:if test="${isAdmin}"><a href="${ctx}/admin/challenges" class="${active == 'adminChallenge' ? 'on' : ''}">챌린지 관리</a></c:if>
@@ -25,7 +26,9 @@
       <c:if test="${isAdmin}"><span class="st done">관리자</span></c:if>
       <c:if test="${me != null}">
         <span class="nick">${fn:escapeXml(me.nickname)}님</span>
-        <a class="profile-link" href="${ctx}/settings/profile">개인정보 수정</a>
+        <span class="sep" aria-hidden="true"></span>
+        <%-- 11/23 내 정보는 로그아웃 옆으로, 개인정보 수정은 내 정보 화면 제목 밑으로 옮김 --%>
+        <a class="my-link ${active == 'settings' ? 'on' : ''}" href="${ctx}/settings">내 정보</a>
         <span class="sep" aria-hidden="true"></span>
         <a href="${ctx}/logout">로그아웃</a>
       </c:if>
