@@ -60,8 +60,13 @@ public class RecommendService {
     private static final int STRETCH_COUNT = 2;         // 맨 위에 넣을 스트레칭 종목 수 (exercise_db에 있는 만큼)
     private static final int MIN_CARDIO_MINUTES = 10;   // 유산소에 남은 시간이 이보다 적으면 유산소는 넣지 않음
 
-    /** AI에게 알려 줄 최근 기록 기간(일) */
+    /** AI에게 알려 줄 최근 기록 기간(일). 세트·횟수를 기록 기준으로 올릴지 볼 때도 같은 기간을 쓴다 */
     private static final int RECENT_DAYS = 7;
+
+    /** 기록 기반 세트·횟수 상한 (잘못 입력한 값이 그대로 추천되지 않게). 맨몸 운동에만 적용 */
+    private static final int MAX_SETS = 6;
+    private static final int MAX_REPS = 30;
+    private static final String CAT_BODYWEIGHT = "맨몸";
 
     private final PageDataService data;
     private final DailyService daily;
@@ -120,7 +125,7 @@ public class RecommendService {
                 recentMeals(memberId), recentExercises(memberId), exerciseMinutes, focusLabel(weightRatio)));
         verifyAndFill(res, foodList, exerciseList, excludeDietDrug);
         if (!isDietOnly(p)) {   // 코칭 범위가 '식단만'이면 운동은 건드리지 않음
-            Set<String> weightParts = fitExercises(res, exerciseList, exerciseMinutes, weightRatio);
+            Set<String> weightParts = fitExercises(res, exerciseList, exerciseMinutes, weightRatio, latestLogs(memberId));
             addStretching(res, stretchList, weightParts);   // 스트레칭은 맨 위에, 운동 시간에는 포함하지 않음
         }
         return res;
@@ -416,7 +421,8 @@ public class RecommendService {
      * 2) 유산소: 시간 조절이 되므로 남은 시간을 채운다 (기본 시간 비율대로 5분 단위, 차이는 가장 긴 운동에)
      * 순서는 웨이트 → 유산소. 오늘 웨이트로 쓴 부위 목록을 돌려준다 (같은 부위 스트레칭을 고르려고)
      */
-    private Set<String> fitExercises(AiRecommendDto res, List<ExerciseDb> candidates, int total, double weightRatio) {
+    private Set<String> fitExercises(AiRecommendDto res, List<ExerciseDb> candidates, int total, double weightRatio,
+                                     Map<String, ExerciseLog> latest) {
         Map<Long, ExerciseDb> byId = new HashMap<>();
         for (ExerciseDb e : candidates) byId.put(e.getExerciseId().longValue(), e);
 
@@ -443,12 +449,19 @@ public class RecommendService {
         List<AiRecommendDto.Exercise> weightOut = new ArrayList<>();
         int weightUsed = 0;
         for (ExerciseDb e : weightPool) {
-            int m = RecordService.defaultMinutes(e);
             String part = e.getBodyPart() == null ? "기타" : e.getBodyPart();
-            if (weightUsed + m > weightBudget || perPart.getOrDefault(part, 0) >= maxPerPart) continue;
+            if (perPart.getOrDefault(part, 0) >= maxPerPart) continue;
+            // 내 기록이 DB보다 많으면 기록 기준(시간도 같이 늘어남). 예산에 안 맞으면 DB 기본값으로 다시 시도
+            Plan plan = progressedPlan(e, latest);
+            if (plan == null || weightUsed + plan.minutes() > weightBudget) plan = basePlan(e);
+            if (weightUsed + plan.minutes() > weightBudget) continue;
             perPart.merge(part, 1, Integer::sum);
-            weightUsed += m;
-            weightOut.add(exerciseOf(e, m, reasonOf(reasons, e), false));
+            weightUsed += plan.minutes();
+            AiRecommendDto.Exercise ex = exerciseOf(e, plan.minutes(), reasonOf(reasons, e), false);
+            ex.sets = plan.sets();
+            ex.reps = plan.reps();
+            ex.fromLog = plan.fromLog();
+            weightOut.add(ex);
         }
 
         // 2) 유산소: 남은 시간 채우기
@@ -489,6 +502,58 @@ public class RecommendService {
             out.add(exerciseOf(s, RecordService.defaultMinutes(s), "운동 전에 몸을 풀어 줘요", true));
         }
         res.exercises.addAll(0, out);
+    }
+
+    // ───────────── 세트·횟수 (DB 기본값 / 내 최근 기록) ─────────────
+
+    /** 웨이트 1종목의 세트·횟수·시간. 세트×횟수 운동이 아니면 sets·reps는 null */
+    private record Plan(Integer sets, Integer reps, int minutes, boolean fromLog) {}
+
+    /** DB 기본값 그대로 */
+    private static Plan basePlan(ExerciseDb e) {
+        int m = RecordService.defaultMinutes(e);
+        if (!hasSetsReps(e)) return new Plan(null, null, m, false);
+        return new Plan(e.getDefaultSets().intValue(), e.getDefaultReps().intValue(), m, false);
+    }
+
+    /**
+     * 내 최근 기록이 DB 기본값보다 많으면 그 값(상한 적용)으로 만든 계획, 아니면 null.
+     * 맨몸 운동만 (기구 운동은 무게가 기록에 없어서 횟수만으로 강도를 알 수 없음).
+     * 세트와 횟수를 따로 max 하지 않고, 총량(세트×횟수)이 DB보다 클 때만 기록의 세트·횟수를 통째로 쓴다.
+     * 시간은 RecordService.saveExercises와 같은 공식: 기본 시간 × (세트×횟수) ÷ (기본 세트×기본 횟수)
+     */
+    private static Plan progressedPlan(ExerciseDb e, Map<String, ExerciseLog> latest) {
+        if (!CAT_BODYWEIGHT.equals(e.getCategory()) || !hasSetsReps(e)) return null;
+        ExerciseLog l = latest.get("id:" + e.getExerciseId());
+        if (l == null) l = latest.get("name:" + e.getExerciseName());
+        if (l == null || l.getSets() == null || l.getReps() == null) return null;
+
+        int sets = Math.min(l.getSets(), MAX_SETS);
+        int reps = Math.min(l.getReps(), MAX_REPS);
+        int ds = e.getDefaultSets(), dr = e.getDefaultReps();
+        if (sets < 1 || reps < 1 || sets * reps <= ds * dr) return null;
+
+        int minutes = Math.max(1, (int) Math.round(RecordService.defaultMinutes(e) * (double) (sets * reps) / (ds * dr)));
+        return new Plan(sets, reps, minutes, true);
+    }
+
+    private static boolean hasSetsReps(ExerciseDb e) {
+        return e.getDefaultSets() != null && e.getDefaultSets() > 0 && e.getDefaultReps() != null && e.getDefaultReps() > 0;
+    }
+
+    /** 최근 7일 운동 기록 중 운동별 가장 최근 1건. 키: "id:운동번호"(운동이 지워졌으면 "name:이름") */
+    private Map<String, ExerciseLog> latestLogs(String memberId) {
+        LocalDate to = LocalDate.now();
+        LocalDate from = to.minusDays(RECENT_DAYS - 1);
+        List<ExerciseLog> logs = new ArrayList<>(
+            exerciseLogs.findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(memberId, from, to));
+        logs.sort(Comparator.comparing(ExerciseLog::getLogDate).thenComparing(ExerciseLog::getLogId));   // 같은 날이면 나중에 저장한 것이 뒤
+        Map<String, ExerciseLog> out = new HashMap<>();
+        for (ExerciseLog l : logs) {   // 뒤의 것이 앞의 것을 덮어씀 → 가장 최근 1건
+            if (l.getExercise() != null) out.put("id:" + l.getExercise().getExerciseId(), l);
+            else out.put("name:" + l.getExerciseName(), l);
+        }
+        return out;
     }
 
     private static AiRecommendDto.Exercise exerciseOf(ExerciseDb e, int minutes, String reason, boolean stretch) {
