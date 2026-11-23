@@ -25,6 +25,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,8 +42,14 @@ import java.util.Set;
 public class RecommendService {
 
     // ---- 후보 고르는 기준 (필요하면 숫자만 바꾸면 됨) ----
-    private static final int MAX_FOODS = 90;             // AI에게 보낼 후보 음식 수 (많을수록 느리고 비용이 늘어남)
-    private static final int FOODS_PER_CATEGORY = 10;    // 한 분류에서 최대 몇 개까지
+    // 끼니 4개: 화면·AI에 쓰는 이름 / food_db.meal_types·meal_log에 쓰는 코드 / 하루 칼로리 중 차지하는 비율 (합 100%)
+    private static final String[] MEAL_KO = {"아침", "점심", "저녁", "간식"};
+    private static final String[] MEAL_CODE = {"BREAKFAST", "LUNCH", "DINNER", "SNACK"};
+    private static final double[] MEAL_RATIO = {0.25, 0.35, 0.30, 0.10};
+    private static final int[] FOODS_PER_MEAL = {20, 25, 25, 20};   // 끼니마다 AI에게 보낼 후보 음식 수 (합계 90. 많을수록 느리고 비용이 늘어남)
+    private static final int FOODS_PER_CATEGORY_PER_MEAL = 6;       // 한 끼니 후보에서 한 분류가 최대 몇 개까지
+    private static final int MIN_FOODS_PER_MEAL = 3;                // 한 끼니 후보가 이보다 적으면 추천하지 않음
+    private static final double MEAL_FOOD_MAX_RATIO = 1.3;          // 음식 하나가 그 끼니 목표 칼로리의 130%를 넘으면 그 끼니 후보에서 뺌
     private static final int MIN_FOOD_KCAL = 30;         // 1인분 칼로리가 이 범위 밖이면 후보에서 뺌
     private static final int MAX_FOOD_KCAL = 800;
     /** 식사 추천에서 뺄 음식 분류 (예: 과자, 주류). food_category 값과 똑같이 적기. 분류를 확인한 뒤 채우면 됨 */
@@ -123,15 +130,16 @@ public class RecommendService {
         String place = data.exercisePlace(memberId);            // AI 코치 화면에서 고른 운동 장소 (집/야외/헬스장, 기본 모두)
         double weightRatio = weightRatio(goal);                 // 목표별 웨이트 비중 (체중 감량 0.3 / 탄탄한 몸 0.7)
 
-        List<Map<String, Object>> foodList = pickFoods(excludeDietDrug, avoidFoods);
+        MealPick pick = pickFoods(excludeDietDrug, avoidFoods, target);   // 끼니별(아침·점심·저녁·간식) 후보
+        List<Map<String, Object>> foodList = pick.foods();
         List<ExerciseDb> allExercises = new ArrayList<>(exercises.findAll());
         List<ExerciseDb> exerciseList = pickExercises(allExercises, avoidExercises, place);   // 유산소·근력·맨몸 (스트레칭 제외, 고른 장소에서 할 수 있는 것만)
         List<ExerciseDb> stretchList = pickStretching(allExercises, avoidExercises, place);
 
-        AiRecommendDto res = ai.recommend(buildRequest(m, goal, bodies.get(0), p, target,
+        AiRecommendDto res = ai.recommend(buildRequest(m, goal, bodies.get(0), p, target, pick.targets(),
                 foodList, toExerciseMaps(exerciseList),
                 recentMeals(memberId), recentExercises(memberId), MIN_TOTAL_MINUTES, focusLabel(weightRatio)));
-        verifyAndFill(res, foodList, exerciseList, excludeDietDrug);
+        verifyAndFill(res, foodList, pick.idsByMeal(), exerciseList, excludeDietDrug);
         if (!isDietOnly(p)) {   // 코칭 범위가 '식단만'이면 운동은 건드리지 않음
             Set<String> weightParts = fitExercises(res, exerciseList, cardioMinutes(goal, MIN_TOTAL_MINUTES), latestLogs(memberId));
             addStretching(res, stretchList, weightParts);   // 스트레칭은 맨 위에, 운동 시간에는 포함하지 않음
@@ -147,6 +155,7 @@ public class RecommendService {
 
     /** AI 서버로 보낼 JSON (키 이름은 FastAPI 쪽 RecommendRequest와 같게) */
     private Map<String, Object> buildRequest(MemberDto m, GoalDto g, BodyCompDto b, ProfileDto p, int target,
+                                             Map<String, Integer> mealTargets,
                                              List<Map<String, Object>> foodList,
                                              List<Map<String, Object>> exerciseList,
                                              List<Map<String, Object>> recentMeals,
@@ -180,6 +189,7 @@ public class RecommendService {
         }
 
         req.put("target_kcal", target);
+        req.put("meal_targets", mealTargets);   // 끼니별 목표 칼로리 {"아침":.., "점심":.., "저녁":.., "간식":..} (25/35/30/10%). AI 서버가 끼니별 ±30%로 검사
         req.put("summary_max_chars", 30);   // 11/18 홈 코치 한마디 길이: summary는 공백 포함 30자 이내 한 문장 (AI 서버 프롬프트에서 읽어야 적용됨)
         if (!isDietOnly(p)) {
             req.put("exercise_total_minutes", exerciseMinutes);   // 하루 운동 합계 최소값 (스트레칭 제외): 60분 이상 (스프링이 120분 안으로 맞춤)
@@ -237,32 +247,77 @@ public class RecommendService {
 
     // ───────────── 후보 음식 (food_db) ─────────────
 
+    /** 끼니별 후보 결과: foods = AI에게 보낼 음식(중복 없음, 각 음식에 meal_types 포함), idsByMeal = 끼니별 후보 id, targets = 끼니별 목표 칼로리 */
+    private record MealPick(List<Map<String, Object>> foods, Map<String, Set<Long>> idsByMeal, Map<String, Integer> targets) {}
+
     /**
-     * 후보 음식 고르기. 약 복용자면 avoid_for_diet_drug=0(괜찮음)인 음식만 쓴다. 1(금지)과 NULL(모름)은 DB에서부터 뺀다.
-     * 매번 섞어서 고르고, 분류별로 개수를 제한해 한 분류로 쏠리지 않게 한다.
+     * 후보 음식 고르기 (끼니별). 끼니마다 food_db.meal_types에 그 끼니가 있는 음식만 따로 뽑는다.
+     * 약 복용자면 avoid_for_diet_drug=0(괜찮음)인 음식만 쓴다. 1(금지)과 NULL(모름)은 DB에서부터 뺀다.
+     * 매번 섞어서 고르고, 한 끼니 안에서 분류별로 개수를 제한해 한 분류로 쏠리지 않게 한다.
+     * 한 음식이 여러 끼니 후보에 뽑히면 AI에게는 한 번만 보내고, 그 음식의 meal_types에 뽑힌 끼니를 모두 적는다.
      */
-    private List<Map<String, Object>> pickFoods(boolean excludeDietDrug, List<String> avoid) {
+    private MealPick pickFoods(boolean excludeDietDrug, List<String> avoid, int target) {
         List<FoodDb> all = new ArrayList<>(excludeDietDrug ? foods.findByAvoidForDietDrugFalse() : foods.findAll());
-        Collections.shuffle(all);
 
-        List<Map<String, Object>> picked = new ArrayList<>();
-        Map<String, Integer> perCategory = new HashMap<>();
-        for (FoodDb f : all) {
-            if (picked.size() >= MAX_FOODS) break;
-            if (EXCLUDE_FOOD_CATEGORIES.contains(f.getFoodCategory())) continue;
-            if (containsAny(f.getFoodName(), avoid)) continue;
+        Map<String, Integer> targets = new LinkedHashMap<>();
+        Map<String, Set<Long>> idsByMeal = new LinkedHashMap<>();
+        Map<Long, Map<String, Object>> union = new LinkedHashMap<>();   // food_id → AI에게 보낼 음식 정보
+        Map<Long, List<String>> mealsOf = new HashMap<>();              // food_id → 이 음식이 후보로 뽑힌 끼니들
 
-            BigDecimal portion = portionOf(f);
-            int kcal = kcalOf(f, portion);
-            if (kcal < MIN_FOOD_KCAL || kcal > MAX_FOOD_KCAL) continue;
+        for (int i = 0; i < MEAL_KO.length; i++) {
+            String ko = MEAL_KO[i];
+            int mealTarget = (int) Math.round(target * MEAL_RATIO[i]);
+            targets.put(ko, mealTarget);
+            int maxKcal = Math.min(MAX_FOOD_KCAL, (int) Math.round(mealTarget * MEAL_FOOD_MAX_RATIO));
 
-            int n = perCategory.getOrDefault(f.getFoodCategory(), 0);
-            if (n >= FOODS_PER_CATEGORY) continue;
-            perCategory.put(f.getFoodCategory(), n + 1);
-            picked.add(foodMap(f, portion, kcal));
+            List<FoodDb> pool = new ArrayList<>(all);
+            Collections.shuffle(pool);
+            Set<Long> ids = new LinkedHashSet<>();
+            Map<String, Integer> perCategory = new HashMap<>();
+            for (FoodDb f : pool) {
+                if (ids.size() >= FOODS_PER_MEAL[i]) break;
+                if (!hasMealType(f, MEAL_CODE[i])) continue;
+                if (EXCLUDE_FOOD_CATEGORIES.contains(f.getFoodCategory())) continue;
+                if (containsAny(f.getFoodName(), avoid)) continue;
+
+                BigDecimal portion = portionOf(f);
+                int kcal = kcalOf(f, portion);
+                if (kcal < MIN_FOOD_KCAL || kcal > maxKcal) continue;
+
+                int n = perCategory.getOrDefault(f.getFoodCategory(), 0);
+                if (n >= FOODS_PER_CATEGORY_PER_MEAL) continue;
+                perCategory.put(f.getFoodCategory(), n + 1);
+
+                long id = f.getFoodId().longValue();
+                ids.add(id);
+                union.computeIfAbsent(id, k -> foodMap(f, portion, kcal));
+                mealsOf.computeIfAbsent(id, k -> new ArrayList<>()).add(ko);
+            }
+            if (ids.size() < MIN_FOODS_PER_MEAL)
+                throw new IllegalStateException("추천에 쓸 " + ko + " 음식 데이터가 부족해요");
+            idsByMeal.put(ko, ids);
         }
-        if (picked.size() < 3) throw new IllegalStateException("추천에 쓸 음식 데이터가 부족해요");
-        return picked;
+        for (Map.Entry<Long, Map<String, Object>> e : union.entrySet())
+            e.getValue().put("meal_types", mealsOf.get(e.getKey()));   // 예: ["아침","간식"] → AI는 이 끼니에만 이 음식을 쓸 수 있음
+        return new MealPick(new ArrayList<>(union.values()), idsByMeal, targets);
+    }
+
+    /** food_db.meal_types("BREAKFAST,LUNCH,SNACK")에 그 끼니 코드가 있는지. 비어 있거나 NULL이면 어느 끼니에도 추천하지 않음 */
+    private static boolean hasMealType(FoodDb f, String code) {
+        String t = f.getMealTypes();
+        if (t == null || t.isBlank()) return false;
+        for (String s : t.split("[,，]")) {
+            if (code.equals(s.trim())) return true;
+        }
+        return false;
+    }
+
+    /** 끼니 이름(아침·점심·저녁·간식) → food_db.meal_types 코드. 모르는 이름이면 null */
+    private static String mealCode(String ko) {
+        for (int i = 0; i < MEAL_KO.length; i++) {
+            if (MEAL_KO[i].equals(ko)) return MEAL_CODE[i];
+        }
+        return null;
     }
 
     /** 1인분 용량. 없으면 영양성분 기준량(100g)을 1인분으로 본다 */
@@ -361,10 +416,12 @@ public class RecommendService {
 
     /**
      * 1) AI가 후보에 없는 음식·운동을 쓰지 않았는지 확인 (AI 서버도 확인하지만 스프링에서 한 번 더)
-     * 2) 약 복용자면 추천 음식이 금지 음식이 아닌지 DB에서 한 번 더 확인
+     * 2) 끼니 구성(아침·점심·저녁·간식 한 번씩)과, 각 음식이 그 끼니 후보·DB 끼니 태그(meal_types)에 맞는지 확인
+     *    약 복용자면 추천 음식이 금지 음식이 아닌지 DB에서 한 번 더 확인
      * 3) 화면에 보여 줄 음식·운동 이름, 끼니 칼로리, 영상 URL 채우기
      */
     private void verifyAndFill(AiRecommendDto res, List<Map<String, Object>> foodList,
+                               Map<String, Set<Long>> idsByMeal,
                                List<ExerciseDb> exerciseList, boolean excludeDietDrug) {
         Map<Long, String> names = new HashMap<>();
         Map<Long, Integer> kcals = new HashMap<>();
@@ -374,12 +431,23 @@ public class RecommendService {
             kcals.put(id, ((Number) f.get("kcal")).intValue());
         }
 
+        // 끼니는 아침·점심·저녁·간식이 한 번씩 (AI 서버도 확인하지만 스프링에서 한 번 더)
+        List<String> types = new ArrayList<>();
+        for (AiRecommendDto.Meal meal : res.meals) types.add(meal.type);
+        if (types.size() != MEAL_KO.length || !types.containsAll(List.of(MEAL_KO)))
+            throw new AiServerException("추천 끼니가 아침·점심·저녁·간식 한 번씩이 아니에요 (" + types + ")");
+
         Set<Integer> usedFoodIds = new HashSet<>();
+        Map<Long, Set<String>> usedIn = new HashMap<>();   // food_id → 쓰인 끼니 이름들
         for (AiRecommendDto.Meal meal : res.meals) {
             int sum = 0;
+            Set<Long> allowed = idsByMeal.get(meal.type);
             for (Long id : meal.foodIds) {
                 String name = names.get(id);
                 if (name == null) throw new AiServerException("추천에 후보에 없는 음식이 들어 있어요 (food_id=" + id + ")");
+                if (allowed == null || !allowed.contains(id))
+                    throw new AiServerException("추천 음식이 그 끼니 후보가 아니에요 (" + meal.type + ", " + name + ")");
+                usedIn.computeIfAbsent(id, k -> new HashSet<>()).add(meal.type);
                 meal.foodNames.add(name);
                 sum += kcals.get(id);
                 usedFoodIds.add(id.intValue());
@@ -390,10 +458,16 @@ public class RecommendService {
         // 하루 총 권장 섭취량 = 추천한 끼니 칼로리를 다 더한 값 (AI 값 대신 후보 음식 칼로리로 직접 계산)
         res.totalKcal = res.meals.stream().mapToInt(x -> x.kcal == null ? 0 : x.kcal).sum();
 
-        if (excludeDietDrug && !usedFoodIds.isEmpty()) {
+        if (!usedFoodIds.isEmpty()) {
             for (FoodDb f : foods.findAllById(usedFoodIds)) {
-                if (!Boolean.FALSE.equals(f.getAvoidForDietDrug())) {   // 0만 통과, 1(금지)·NULL(모름)은 막음
+                if (excludeDietDrug && !Boolean.FALSE.equals(f.getAvoidForDietDrug())) {   // 0만 통과, 1(금지)·NULL(모름)은 막음
                     throw new AiServerException("약 복용 중 피해야 하거나 확인되지 않은 음식이 추천에 들어 있어요 (" + f.getFoodName() + ")");
+                }
+                // DB 끼니 태그로 마지막 확인 (예: 비빔밥이 아침에 들어가면 막음)
+                for (String ko : usedIn.getOrDefault(f.getFoodId().longValue(), Set.of())) {
+                    String code = mealCode(ko);
+                    if (code == null || !hasMealType(f, code))
+                        throw new AiServerException("그 끼니에 맞지 않는 음식이 추천에 들어 있어요 (" + ko + ", " + f.getFoodName() + ")");
                 }
             }
         }
