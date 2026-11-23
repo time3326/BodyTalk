@@ -12,6 +12,8 @@
 <main class="wrap page">
   <c:set var="recordTab" value="meal"/>
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
+  <%-- 11/20 비만두 안내 카드 --%>
+  <div class="rc-guide"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>인분을 고르고, 칼로리·탄단지가 다르면 [수정]으로 바꿀 수 있어요. 끼니를 고르고 [저장하기]를 눌러 주세요.</p></div></div>
   <form class="mu-cols" id="muForm" action="${ctx}/record/meal/save" method="post">
     <input type="hidden" name="inputMethod" id="muMethod" value="SEARCH">
     <input type="hidden" name="mealType" id="muMeal" value="">
