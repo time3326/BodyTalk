@@ -156,8 +156,7 @@
     sug.hidden = false; q.setAttribute('aria-expanded', 'true');
     hi = Math.min(hi, Math.max(hits.length - 1, 0));
     sug.innerHTML = hits.length ? hits.map((d, i) =>
-      '<button type="button" role="option" class="' + (i === hi ? 'on' : '') + '" data-a="' + i + '"><span class="nm">' + esc(d.name) + '</span><span class="kc num">' + Math.round(num(d.kcal)) + ' kcal</span>'
-      + '<span class="mm num">1인분' + (d.portion ? ' ' + esc(d.portion) : '') + ' · 탄 ' + num(d.carb) + 'g · 단 ' + num(d.protein) + 'g · 지 ' + num(d.fat) + 'g</span></button>').join('')
+      '<button type="button" role="option" class="' + (i === hi ? 'on' : '') + '" data-a="' + i + '"><span class="nm">' + esc(d.name) + '</span><span class="kc num">' + Math.round(num(d.kcal)) + ' kcal</span></button>').join('')
       : '<div class="none">"' + esc(v) + '"은(는) 음식 목록에 없어요. 다른 이름으로 찾아보세요.</div>';
   }
   function search() {
