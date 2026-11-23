@@ -72,29 +72,22 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
           <div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div>
           <button class="btn sm" type="submit">추가</button>
         </form>
-        <p class="label">하루 운동 시간</p>
+        <p class="label">운동 장소</p>
         <div class="chips">
-          <form action="${ctx}/coach/preference/exercise-minutes" method="post" style="display:inline">
-            <input type="hidden" name="minutes" value="60">
-            <button class="chip ${exerciseMinutes != 120 ? 'on' : ''}" type="submit" aria-pressed="${exerciseMinutes != 120}">1시간</button>
+          <c:forEach var="pl" items="집,야외,헬스장,모두">
+          <form action="${ctx}/coach/preference/exercise-place" method="post" style="display:inline">
+            <input type="hidden" name="place" value="${pl}">
+            <button class="chip ${exercisePlace == pl ? 'on' : ''}" type="submit" aria-pressed="${exercisePlace == pl}">${pl}</button>
           </form>
-          <form action="${ctx}/coach/preference/exercise-minutes" method="post" style="display:inline">
-            <input type="hidden" name="minutes" value="120">
-            <button class="chip ${exerciseMinutes == 120 ? 'on' : ''}" type="submit" aria-pressed="${exerciseMinutes == 120}">2시간</button>
-          </form>
+          </c:forEach>
         </div>
-        <p class="note mt8">스트레칭은 시간에 포함하지 않아요. 더 하고 싶을 때 2시간으로 바꿔 보세요.</p>
+        <p class="note mt8">고른 장소에서 할 수 있는 운동만 추천해요. 모두를 고르면 장소 상관없이 추천해요.</p>
         <form action="${ctx}/coach/regenerate" method="post"
               onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요… (10~30초)';">
           <button class="btn dark full mt16" type="submit">이대로 추천 받기</button>
         </form>
         <p class="note mt8">누르면 바뀐 추천이 홈 화면에 나와요.</p>
       </div>
-      <div class="box"><h2>오늘 계획</h2>
-        <c:choose>
-          <c:when test="${empty plan}"><div class="ch-empty"><img src="${ctx}/img/char/coach.png" alt="" style="width:84px;height:84px"><p>오늘 계획이 아직 없어요.<br>코치에게 "오늘 뭐 먹을까?"라고 물어보세요.</p></div></c:when>
-          <c:otherwise><bt:list items="${plan}" emptyText="오늘 계획이 아직 없어요."/></c:otherwise>
-        </c:choose></div>
       <c:if test="${me == null or me.plan != 'PAID'}"><a class="lock mt24" href="${ctx}/plan"><span><b>질문 무제한 · 맞춤 코칭</b><br>유료 플랜에서 쓸 수 있어요</span><span>›</span></a></c:if>
     </aside>
   </div>

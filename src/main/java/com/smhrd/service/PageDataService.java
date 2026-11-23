@@ -246,6 +246,16 @@ public class PageDataService {
         return 60;
     }
 
+    /** 운동 장소 (member_preference, EXERCISE_PLACE). 집 / 야외 / 헬스장 중 저장한 값, 없으면 기본 "모두" (장소 필터 없음) */
+    public String exercisePlace(String memberId) {
+        List<String> v = prefNames(memberId, "EXERCISE_PLACE");
+        if (!v.isEmpty()) {
+            String p = v.get(0).trim();
+            if (RecordService.PLACES.contains(p)) return p;
+        }
+        return RecommendService.PLACE_ALL;
+    }
+
     private List<String> prefNames(String memberId, String type) {
         if (memberId == null) return List.of();
         return prefs.findByMember_MemberIdAndPrefTypeOrderByPrefIdAsc(memberId, type).stream()
