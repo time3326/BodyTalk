@@ -55,6 +55,13 @@ public class RecommendService {
     /** 식사 추천에서 뺄 음식 분류 (예: 과자, 주류). food_category 값과 똑같이 적기. 분류를 확인한 뒤 채우면 됨 */
     private static final Set<String> EXCLUDE_FOOD_CATEGORIES = Set.of();
 
+    // ---- 목표별 식단 방향 (체중 감량 = 저칼로리 / 탄탄한 몸 = 고단백) ----
+    private static final String FOCUS_LOW_KCAL = "저칼로리";
+    private static final String FOCUS_HIGH_PROTEIN = "고단백";
+    private static final double LOW_DENSITY_KCAL_PER_G = 1.5;     // 저칼로리 음식: 1g당 열량이 이 값 이하 (예: 국·나물·생선·두부·샐러드)
+    private static final double HIGH_PROTEIN_RATIO = 0.25;        // 고단백 음식: 열량 중 단백질(g×4kcal) 비율이 이 값 이상
+    private static final double PROTEIN_G_PER_KG = 1.6;           // 탄탄한 몸: 하루 단백질 목표 = 체중 × 1.6g
+
     private static final int MAX_EXERCISES = 50;
     private static final int EXERCISES_PER_CATEGORY = 20;   // 근력이 20개라 전부 후보에 들어가야 120분 웨이트 위주를 채울 수 있음
 
@@ -130,7 +137,15 @@ public class RecommendService {
         String place = data.exercisePlace(memberId);            // AI 코치 화면에서 고른 운동 장소 (집/야외/헬스장, 기본 모두)
         double weightRatio = weightRatio(goal);                 // 목표별 웨이트 비중 (체중 감량 0.3 / 탄탄한 몸 0.7)
 
-        MealPick pick = pickFoods(excludeDietDrug, avoidFoods, target);   // 끼니별(아침·점심·저녁·간식) 후보
+        // 목표별 식단 방향: 체중 감량 = 저칼로리, 탄탄한 몸 = 고단백 (+ 하루 단백질 목표 g)
+        String foodFocus = goal == null ? null
+            : RecordService.GOAL_LOSS.equals(goal.goalType) ? FOCUS_LOW_KCAL
+            : RecordService.GOAL_FIRM.equals(goal.goalType) ? FOCUS_HIGH_PROTEIN : null;
+        Double weightKg = bodies.get(0).weight;
+        Integer proteinTarget = FOCUS_HIGH_PROTEIN.equals(foodFocus) && weightKg != null
+            ? (int) Math.round(weightKg * PROTEIN_G_PER_KG) : null;
+
+        MealPick pick = pickFoods(excludeDietDrug, avoidFoods, target, foodFocus);   // 끼니별(아침·점심·저녁·간식) 후보
         List<Map<String, Object>> foodList = pick.foods();
         List<ExerciseDb> allExercises = new ArrayList<>(exercises.findAll());
         List<ExerciseDb> exerciseList = pickExercises(allExercises, avoidExercises, place);   // 유산소·근력·맨몸 (스트레칭 제외, 고른 장소에서 할 수 있는 것만)
@@ -138,7 +153,8 @@ public class RecommendService {
 
         AiRecommendDto res = ai.recommend(buildRequest(m, goal, bodies.get(0), p, target, pick.targets(),
                 foodList, toExerciseMaps(exerciseList),
-                recentMeals(memberId), recentExercises(memberId), MIN_TOTAL_MINUTES, focusLabel(weightRatio)));
+                recentMeals(memberId), recentExercises(memberId), MIN_TOTAL_MINUTES, focusLabel(weightRatio),
+                foodFocus, proteinTarget));
         verifyAndFill(res, foodList, pick.idsByMeal(), exerciseList, excludeDietDrug);
         if (!isDietOnly(p)) {   // 코칭 범위가 '식단만'이면 운동은 건드리지 않음
             Set<String> weightParts = fitExercises(res, exerciseList, cardioMinutes(goal, MIN_TOTAL_MINUTES), latestLogs(memberId));
@@ -160,7 +176,8 @@ public class RecommendService {
                                              List<Map<String, Object>> exerciseList,
                                              List<Map<String, Object>> recentMeals,
                                              List<Map<String, Object>> recentExercises,
-                                             int exerciseMinutes, String exerciseFocus) {
+                                             int exerciseMinutes, String exerciseFocus,
+                                             String foodFocus, Integer proteinTarget) {
         Map<String, Object> req = new LinkedHashMap<>();
 
         // 개인정보 최소화: 아이디·닉네임·복용 약 정보는 AI에게 보내지 않음 (약 복용자 처리는 스프링이 후보에서 끝냄)
@@ -189,6 +206,8 @@ public class RecommendService {
         }
 
         req.put("target_kcal", target);
+        if (foodFocus != null) req.put("food_focus", foodFocus);               // 저칼로리 / 고단백 (AI 서버 프롬프트가 읽음)
+        if (proteinTarget != null) req.put("protein_target_g", proteinTarget); // 탄탄한 몸: 하루 단백질 목표(g). AI 서버가 합계를 검사
         req.put("meal_targets", mealTargets);   // 끼니별 목표 칼로리 {"아침":.., "점심":.., "저녁":.., "간식":..} (25/35/30/10%). AI 서버가 끼니별 ±30%로 검사
         req.put("summary_max_chars", 30);   // 11/18 홈 코치 한마디 길이: summary는 공백 포함 30자 이내 한 문장 (AI 서버 프롬프트에서 읽어야 적용됨)
         if (!isDietOnly(p)) {
@@ -256,7 +275,7 @@ public class RecommendService {
      * 매번 섞어서 고르고, 한 끼니 안에서 분류별로 개수를 제한해 한 분류로 쏠리지 않게 한다.
      * 한 음식이 여러 끼니 후보에 뽑히면 AI에게는 한 번만 보내고, 그 음식의 meal_types에 뽑힌 끼니를 모두 적는다.
      */
-    private MealPick pickFoods(boolean excludeDietDrug, List<String> avoid, int target) {
+    private MealPick pickFoods(boolean excludeDietDrug, List<String> avoid, int target, String foodFocus) {
         List<FoodDb> all = new ArrayList<>(excludeDietDrug ? foods.findByAvoidForDietDrugFalse() : foods.findAll());
 
         Map<String, Integer> targets = new LinkedHashMap<>();
@@ -272,6 +291,9 @@ public class RecommendService {
 
             List<FoodDb> pool = new ArrayList<>(all);
             Collections.shuffle(pool);
+            // 목표에 맞는 음식을 앞으로 (정렬은 안정 정렬이라 같은 그룹 안에서는 섞인 순서 유지 → 매번 다른 추천).
+            // 맞는 음식이 모자라면 나머지가 뒤에서 채워서 '후보 부족' 오류가 나지 않음
+            if (foodFocus != null) pool.sort(Comparator.comparing((FoodDb f) -> !fitsFocus(f, foodFocus)));
             Set<Long> ids = new LinkedHashSet<>();
             Map<String, Integer> perCategory = new HashMap<>();
             for (FoodDb f : pool) {
@@ -300,6 +322,22 @@ public class RecommendService {
         for (Map.Entry<Long, Map<String, Object>> e : union.entrySet())
             e.getValue().put("meal_types", mealsOf.get(e.getKey()));   // 예: ["아침","간식"] → AI는 이 끼니에만 이 음식을 쓸 수 있음
         return new MealPick(new ArrayList<>(union.values()), idsByMeal, targets);
+    }
+
+    /** 목표 방향에 맞는 음식인지. 저칼로리 = 1g당 열량이 낮음, 고단백 = 열량 중 단백질 비율이 높음 (1인분 기준) */
+    private static boolean fitsFocus(FoodDb f, String focus) {
+        BigDecimal portion = portionOf(f);
+        int kcal = kcalOf(f, portion);
+        if (kcal <= 0) return false;
+        if (FOCUS_LOW_KCAL.equals(focus)) {
+            double g = portion.doubleValue();
+            return g > 0 && kcal / g <= LOW_DENSITY_KCAL_PER_G;
+        }
+        if (FOCUS_HIGH_PROTEIN.equals(focus)) {
+            double protein = nutrient(f.getProtein(), portion, f.getServingSizeG());
+            return protein * 4 / kcal >= HIGH_PROTEIN_RATIO;
+        }
+        return false;
     }
 
     /** food_db.meal_types("BREAKFAST,LUNCH,SNACK")에 그 끼니 코드가 있는지. 비어 있거나 NULL이면 어느 끼니에도 추천하지 않음 */
