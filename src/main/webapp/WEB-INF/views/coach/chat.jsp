@@ -11,6 +11,15 @@ body.coach-chat .chat .msgs { flex: 1; min-height: 0; overflow-y: auto; }
 body.coach-chat .chat .composer { flex: none; }
 body.coach-chat .chat .msgs b { font-weight: 700; }
 body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
+/* 11/23 코치 소개 칸 */
+.co-head { display: flex; gap: 14px; align-items: center; }
+.co-head img { width: 84px; height: 84px; object-fit: contain; flex: none; mix-blend-mode: multiply; }
+.co-head h2 { margin: 0; }
+.co-role { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+.co-can { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+.co-can li { display: grid; grid-template-columns: 84px 1fr; gap: 8px; font-size: 13px; line-height: 1.55; }
+.co-can b { font-weight: 700; color: var(--ink); }
+.co-can span { color: var(--ink-2); }
 </style></head>
 <body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>
@@ -25,11 +34,6 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       <div class="msgs">
         <c:if test="${onMed}"><span class="sys">복용 중인 약과 관련된 결정은 꼭 의사와 상의해 주세요</span></c:if>
         <bt:chat chats="${chats}"/>
-        <div class="chips">
-          <button class="chip" type="button" data-ask="메스꺼워요">메스꺼워요</button>
-          <button class="chip" type="button" data-ask="변비가 있어요">변비가 있어요</button>
-          <button class="chip" type="button" data-ask="다른 추천 해 주세요">대체 추천 요청</button>
-        </div>
       </div>
       <form class="composer" action="${ctx}/coach/send" method="post"
             onsubmit="this.querySelector('button[type=submit]').disabled=true;this.querySelector('input[name=message]').readOnly=true;">
@@ -39,15 +43,20 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       </form>
     </section>
     <aside>
-      <%-- 11/20 오늘 계획을 오른쪽 맨 위로 --%>
-      <div class="box"><h2>오늘 계획</h2>
-        <c:choose>
-          <c:when test="${empty plan}"><div class="ch-empty"><img src="${ctx}/img/char/coach-green.png" alt="" style="width:84px;height:84px"><p>오늘 계획이 아직 없어요.<br>코치에게 "오늘 뭐 먹을까?"라고 물어보세요.</p></div></c:when>
-          <c:otherwise><bt:list items="${plan}" emptyText="오늘 계획이 아직 없어요."/></c:otherwise>
-        </c:choose></div>
+      <%-- 11/23 오늘 계획 칸 → 코치 소개·여기서 할 수 있는 것 --%>
+      <div class="box co-intro">
+        <div class="co-head">
+          <img src="${ctx}/img/char/coach-green.png" alt="">
+          <div><h2>코치 비만두</h2><p class="co-role">식단 · 운동 담당 코치</p></div>
+        </div>
+        <ul class="co-can">
+          <li><b>물어보기</b><span>먹은 음식, 운동 방법, 몸 상태를 편하게 물어보세요. 예) "오늘 저녁 뭐 먹을까?"</span></li>
+          <li><b>추천 바꾸기</b><span>아래에 못 먹는 음식 · 못 하는 운동 · 운동 장소를 넣고 [이대로 추천 받기]를 누르면 홈 추천이 바뀌어요.</span></li>
+          <li><b>사진으로 기록</b><span>대화창 왼쪽 + 를 누르면 식단 기록 화면으로 가요.</span></li>
+        </ul>
+      </div>
       <div class="box">
         <h2>추천에 반영할 내용</h2>
-        <p class="note">저장한 내용은 이번 추천과 다음 추천에 계속 반영돼요. 쉼표(,)로 여러 개를 한 번에 넣을 수 있어요.</p>
         <p class="label" style="margin-top:0">못 먹는 음식</p>
         <div class="chips">
           <c:forEach var="f" items="${avoidFoods}">
@@ -73,7 +82,7 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
           </c:forEach>
           <c:if test="${empty avoidExercises}"><span class="small muted">아직 없어요</span></c:if>
         </div>
-        <form class="row mt8" action="${ctx}/coach/preference/add" method="post">
+        <form class="row mt8" id="exAddForm" action="${ctx}/coach/preference/add" method="post">
           <input type="hidden" name="type" value="AVOID_EXERCISE">
           <div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div>
           <button class="btn sm" type="submit">추가</button>
@@ -94,7 +103,6 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
         </form>
         <p class="note mt8">누르면 바뀐 추천이 홈 화면에 나와요.</p>
       </div>
-      <c:if test="${me == null or me.plan != 'PAID'}"><a class="lock mt24" href="${ctx}/plan"><span><b>질문 무제한 · 맞춤 코칭</b><br>유료 플랜에서 쓸 수 있어요</span><span>›</span></a></c:if>
     </aside>
   </div>
 </main>
@@ -115,6 +123,17 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       });
       t.parentNode.replaceChild(f, t);
     });
+  })();
+  // 11/23 PC(901px 이상)에서는 대화창 아래 끝을 오른쪽 '못 하는 운동' 입력칸 아래 끝에 맞춤
+  (function () {
+    var chat = document.querySelector('section.chat'), end = document.getElementById('exAddForm');
+    if (!chat || !end) return;
+    function fit() {
+      if (window.innerWidth < 901) { chat.style.height = ''; return; }
+      var h = end.getBoundingClientRect().bottom - chat.getBoundingClientRect().top;
+      chat.style.height = Math.max(380, Math.round(h)) + 'px';
+    }
+    fit(); window.addEventListener('resize', fit);
   })();
   // 대화창을 맨 아래(가장 최근 대화)로
   (function () { var m = document.querySelector('.chat .msgs'); if (m) m.scrollTop = m.scrollHeight; })();
