@@ -67,4 +67,10 @@ public class FoodDb {
 
     @Column(length = 200)
     private String source;                       // 자료 출처
+
+    // 먹을 수 있는 끼니 태그 (쉼표로 연결, 예: "BREAKFAST,LUNCH,SNACK")
+    // 값: BREAKFAST(아침) / LUNCH(점심) / DINNER(저녁) / SNACK(간식)
+    // 빈 값 = 추천 제외(소스·주류 등). 이미 있는 DB엔 NULL 가능
+    @Column(name = "meal_types", length = 60)
+    private String mealTypes;                    // 끼니 태그
 }
