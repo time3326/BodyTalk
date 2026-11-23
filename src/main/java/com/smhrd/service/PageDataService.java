@@ -285,6 +285,78 @@ public class PageDataService {
         return d;
     }
 
+    /**
+     * 11/23 내 정보 '지난 기록 캘린더' 값 (JSON 문자열, 화면 스크립트가 읽음).
+     * 기록한 모든 날짜(기간 제한 없음): 날짜별 먹은 음식(meal_log) · 한 운동(exercise_log) · 체성분(body_composition)
+     * 모양: {"2026-11-23":{"m":[["아침","현미밥",580],...],"e":[["조깅","30분",240],...],"b":[체중,골격근량,체지방량,체지방률]}}
+     */
+    public String calendarJson(String memberId) {
+        if (memberId == null) return "{}";
+        LocalDate from = LocalDate.of(2000, 1, 1), to = LocalDate.now();
+        Map<LocalDate, StringBuilder[]> days = new java.util.TreeMap<>();   // [0]=식단, [1]=운동, [2]=체성분
+        java.util.function.Function<LocalDate, StringBuilder[]> day =
+            d -> days.computeIfAbsent(d, k -> new StringBuilder[]{new StringBuilder(), new StringBuilder(), new StringBuilder()});
+
+        List<MealLog> meals = new ArrayList<>(mealLogs.findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(memberId, from, to));
+        List<String> order = new ArrayList<>(MEAL_NAMES.keySet());   // 아침 → 점심 → 저녁 → 간식
+        meals.sort(Comparator.comparing(MealLog::getLogDate)
+            .thenComparing(m -> order.indexOf(m.getMealType()) < 0 ? 99 : order.indexOf(m.getMealType()))
+            .thenComparing(MealLog::getLogId));
+        for (MealLog m : meals) {
+            StringBuilder sb = day.apply(m.getLogDate())[0];
+            if (sb.length() > 0) sb.append(',');
+            sb.append('[').append(js(MEAL_NAMES.getOrDefault(m.getMealType(), m.getMealType()))).append(',')
+              .append(js(m.getFoodName())).append(',')
+              .append(m.getCalories() == null ? 0 : Math.round(m.getCalories().doubleValue())).append(']');
+        }
+        for (ExerciseLog e : exerciseLogs.findByMember_MemberIdAndLogDateBetweenOrderByLogDateAsc(memberId, from, to)) {
+            StringBuilder sb = day.apply(e.getLogDate())[1];
+            if (sb.length() > 0) sb.append(',');
+            String amount;
+            if (e.getSets() != null && e.getReps() != null) amount = e.getSets() + "세트 × " + e.getReps() + "회";
+            else if (e.getSets() != null) amount = e.getSets() + "세트" + (e.getDurationMin() != null ? " · " + e.getDurationMin() + "분" : "");
+            else amount = e.getDurationMin() != null ? e.getDurationMin() + "분" : "";
+            sb.append('[').append(js(e.getExerciseName())).append(',').append(js(amount)).append(',')
+              .append(e.getCaloriesBurned() == null ? 0 : Math.round(e.getCaloriesBurned().doubleValue())).append(']');
+        }
+        for (BodyComposition b : bodies.findByMember_MemberIdOrderByInputDateDesc(memberId)) {
+            StringBuilder sb = day.apply(b.getInputDate())[2];
+            if (sb.length() > 0) continue;   // 같은 날 여러 개면 하나만
+            Double rate = fatRate(b.getBodyFatMass(), b.getWeight());
+            sb.append(num(b.getWeight())).append(',').append(num(b.getSkeletalMuscleMass())).append(',')
+              .append(num(b.getBodyFatMass())).append(',').append(rate == null ? "null" : rate.toString());
+        }
+
+        StringBuilder out = new StringBuilder("{");
+        for (Map.Entry<LocalDate, StringBuilder[]> en : days.entrySet()) {
+            if (out.length() > 1) out.append(',');
+            StringBuilder[] v = en.getValue();
+            out.append('"').append(en.getKey()).append("\":{\"m\":[").append(v[0]).append("],\"e\":[").append(v[1]).append(']');
+            if (v[2].length() > 0) out.append(",\"b\":[").append(v[2]).append(']');
+            out.append('}');
+        }
+        return out.append('}').toString();
+    }
+
+    /** JSON 문자열 값 ("<" 도 바꿔서 화면 script 안에 넣어도 안전하게) */
+    private static String js(String s) {
+        if (s == null) return "\"\"";
+        StringBuilder sb = new StringBuilder("\"");
+        for (char c : s.toCharArray()) {
+            switch (c) {
+                case '"' -> sb.append("\\\"");
+                case '\\' -> sb.append("\\\\");
+                case '<' -> sb.append("\\u003c");
+                case '>' -> sb.append("\\u003e");
+                case '&' -> sb.append("\\u0026");
+                default -> { if (c < 0x20) sb.append(' '); else sb.append(c); }
+            }
+        }
+        return sb.append('"').toString();
+    }
+
+    private static String num(java.math.BigDecimal v) { return v == null ? "null" : v.stripTrailingZeros().toPlainString(); }
+
     /** 방금 올린 캡처의 OCR 결과 (FastAPI) */
     public BodyCompDto ocrResult(String memberId) { return null; }
 

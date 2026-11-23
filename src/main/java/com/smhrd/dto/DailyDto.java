@@ -63,6 +63,9 @@ public class DailyDto {
     public boolean specialPossible;  // 이번 판에 아직 주황·하양이 없음
     public LocalDate specialStart, specialEnd;   // 가장 최근 스페셜 만두를 받은 판 (없으면 null)
 
+    // ---- 11/23 모은 인증 카드 (내 정보 카드 모음집): 한 구간이 7·14·30일째가 된 날마다 1장, 최근 것이 앞 ----
+    public List<CardGot> cardsGot = new ArrayList<>();
+
     // ---- 목록 카드: 최근 7일 ----
     public List<Day> week = new ArrayList<>();
 
@@ -226,6 +229,19 @@ public class DailyDto {
 
         public String getMark() {
             return css.startsWith("g") ? "✓" : css.startsWith("o") ? "!" : "";
+        }
+    }
+
+    /** 11/23 모은 인증 카드 1장: days = 7 / 14 / 30, css = t7 / t21 / t30 */
+    @Getter
+    public static class CardGot {
+        public int days;
+        public String css;
+        public LocalDate from;       // 그 연속 구간 시작일
+        public LocalDate to;         // 7·14·30일째가 된 날
+        public CardGot(int days, LocalDate from, LocalDate to) {
+            this.days = days; this.from = from; this.to = to;
+            this.css = days >= 30 ? "t30" : days >= 14 ? "t21" : "t7";
         }
     }
 

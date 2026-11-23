@@ -3,11 +3,18 @@ package com.smhrd.controller;
 import static com.smhrd.controller.SessionKeys.loginId;
 
 import com.smhrd.dto.BodyCompDto;
+import com.smhrd.dto.ChallengeDto;
+import com.smhrd.service.ChallengeService;
+import com.smhrd.service.DailyService;
 import com.smhrd.service.PageDataService;
+import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -22,9 +29,15 @@ import java.util.Map;
 public class HomeController {
 
     private final PageDataService data;
+    private final DailyService daily;
+    private final ChallengeService challenges;
+    private final RecordService record;
 
-    public HomeController(PageDataService data) {
+    public HomeController(PageDataService data, DailyService daily, ChallengeService challenges, RecordService record) {
         this.data = data;
+        this.daily = daily;
+        this.challenges = challenges;
+        this.record = record;
     }
 
     /** S-05 홈 */
@@ -56,16 +69,40 @@ public class HomeController {
         return "report";
     }
 
-    /** S-14 내 정보 */
+    /** S-14 내 정보 (11/23 새 배치: 맞춤 코칭 정보 · 지난 기록 캘린더 · 챌린지 기록 · 카드 모음집 · 뱃지) */
     @GetMapping("/settings")
     public String settings(HttpSession session, Model model) {
         String id = loginId(session);
         model.addAttribute("goal", data.goal(id));
         model.addAttribute("profile", data.profile(id));
-        model.addAttribute("inquiries", data.myInquiries(id));
-        List<BodyCompDto> body = data.bodyHistory(id);   // 최신순 → 첫 번째가 최근 측정
-        model.addAttribute("lastBody", body.isEmpty() ? null : body.get(0));
+        model.addAttribute("calJson", data.calendarJson(id));      // 기록한 모든 날짜 (식단·운동·체성분)
+        model.addAttribute("daily", daily.view(id));                // 데일리: 연속 일수 · 배지 · 모은 카드
+        Map<String, List<ChallengeDto>> ch = challenges.list(id);
+        List<ChallengeDto> done = ch.get("done");                   // 달성 + 실패, 끝난 날 늦은 순
+        model.addAttribute("chOn", ch.get("joined"));               // 진행 중 (데일리 제외)
+        model.addAttribute("chDone", done);
+        model.addAttribute("chAchieved", done.stream().filter(c -> "ACHIEVED".equals(c.myStatus)).toList());
+        model.addAttribute("chFailed", done.stream().filter(c -> "FAILED".equals(c.myStatus)).count());
         return "settings";
+    }
+
+    /** 11/23 내 정보에서 코칭 제약(못 먹는 음식·못 하는 운동) 추가. AI 코치 화면과 같은 저장(member_preference) */
+    @PostMapping("/settings/preference/add")
+    public String preferenceAdd(@RequestParam String type, @RequestParam String item,
+                                HttpSession session, RedirectAttributes ra) {
+        String error = record.addPreference(loginId(session), type, item);
+        if (error != null) ra.addAttribute("msg", error);
+        ra.addAttribute("edit", "cx");   // 돌아와서도 고치는 칸이 열려 있게
+        return "redirect:/settings";
+    }
+
+    /** 11/23 내 정보에서 코칭 제약 하나 삭제 */
+    @PostMapping("/settings/preference/remove")
+    public String preferenceRemove(@RequestParam String type, @RequestParam String item,
+                                   HttpSession session, RedirectAttributes ra) {
+        record.removePreference(loginId(session), type, item);
+        ra.addAttribute("edit", "cx");
+        return "redirect:/settings";
     }
 
     /** S-15 무료·유료 안내 */
