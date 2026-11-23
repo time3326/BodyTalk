@@ -19,16 +19,19 @@
   @media (prefers-reduced-motion:reduce){.coach .cz-sk i{animation:none}}
   .coach .cz-old{align-self:flex-start;display:inline-block;font-size:12px;border-radius:999px;padding:2px 10px;background:rgba(244,213,138,.18);color:#F4D58A}
   /* 11/20 식단·운동 글씨 키우기 + 긴 이름은 2줄까지 */
-  .coach .cz-box h3{font-size:15px}
-  .coach .cz-box h3 b{font-size:18px}
-  .coach .cz-r{align-items:center;gap:16px;padding:15px 0}
-  .coach .cz-r .k{flex:none;min-width:2.8em;font-size:18px;font-weight:700}
-  .coach .cz-r .v{flex:1;min-width:0;font-size:18px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-  .coach .cz-r .v.w{font-size:19px;font-weight:700;line-height:1.4}
-  .coach .cz-r .e{flex:none;margin-left:auto;min-width:3.4em;text-align:right;font-size:18px;white-space:nowrap}
-  .coach .cz-r .pv{flex:none;padding:4px 14px;font-size:14px;line-height:1.5}
+  .coach .cz-box h3{font-size:14px}
+  .coach .cz-box h3 b{font-size:16px}
+  .coach .cz-r{align-items:center;gap:12px;padding:11px 0}
+  .coach .cz-r .k{flex:none;min-width:2.8em;font-size:14px;font-weight:700}
+  .coach .cz-r .v{flex:1;min-width:0;font-size:15px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  .coach .cz-r .v.w{font-size:15px;font-weight:700;line-height:1.4;-webkit-line-clamp:3;line-clamp:3}
+  .coach .cz-r .e{flex:none;margin-left:auto;min-width:3.4em;text-align:right;font-size:15px;white-space:nowrap}
+  .coach .cz-r .pv{flex:none;padding:2px 12px;font-size:12px;line-height:1.5}
   /* 11/20 운동 카드: 스트레칭 표시 (운동 시간에는 포함 안 함) */
-  .coach .cz-stn{font-size:13px;font-weight:400;opacity:.8}
+  .coach .cz-stn{font-size:12px;font-weight:400;opacity:.8}
+  /* 기록 기반 세트·횟수: 운동 이름 아래 한 줄 ("4세트 × 15회 · 내 기록 반영") */
+  .coach .cz-sub{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
+  .coach .cz-log{color:#9EE6B8;font-weight:500}
   .coach .cz-tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;margin-right:6px;border-radius:999px;background:rgba(255,255,255,.16);vertical-align:2px}
 </style>
 </head>
