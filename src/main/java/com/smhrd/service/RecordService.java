@@ -136,8 +136,8 @@ public class RecordService {
         } catch (NumberFormatException | NullPointerException e) {
             return "키는 숫자로 입력해 주세요";
         }
-        if (height.compareTo(new BigDecimal("50")) < 0 || height.compareTo(new BigDecimal("250")) > 0) {
-            return "키를 확인해 주세요 (cm)";
+        if (height.compareTo(new BigDecimal("100")) < 0 || height.compareTo(new BigDecimal("220")) > 0) {   // 11/24 100~220cm
+            return "키는 100~220cm 사이로 입력해 주세요";
         }
 
         // 의료 판단 안내 확인 + [필수] 이용약관 동의, 둘 다 체크해야 가입
@@ -388,8 +388,8 @@ public class RecordService {
         if (bmr.compareTo(new BigDecimal("500")) < 0 || bmr.compareTo(new BigDecimal("4000")) > 0) {
             return "기초대사량을 확인해 주세요 (kcal)";
         }
-        if (weight.compareTo(new BigDecimal("20")) < 0 || weight.compareTo(new BigDecimal("300")) > 0) {
-            return "체중을 확인해 주세요 (kg)";
+        if (weight.compareTo(new BigDecimal("30")) < 0 || weight.compareTo(new BigDecimal("250")) > 0) {   // 11/24 30~250kg
+            return "체중은 30~250kg 사이로 입력해 주세요";
         }
         if (muscle.compareTo(weight) >= 0 || fat.compareTo(weight) >= 0) return "골격근량과 체지방량은 체중보다 작아야 해요";
 
