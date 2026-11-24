@@ -60,6 +60,7 @@ public class DailyDto {
 
     // ---- 배지 (모든 판 합계) ----
     public int badge7, badge14, special;
+    public int roundBadge7, roundBadge14, roundSpecial;   // 11/24 이번 판에서 받은 것만 (데일리 화면 '내 배지'용, 내 정보는 누적)
     public boolean specialPossible;  // 이번 판에 아직 주황·하양이 없음
     public LocalDate specialStart, specialEnd;   // 가장 최근 스페셜 만두를 받은 판 (없으면 null)
 
@@ -193,11 +194,11 @@ public class DailyDto {
         return (getBarDays() < 7 ? "7일 초록 배지까지 " + (7 - getBarDays()) + "일 · " : "") + "14일 파랑 배지까지 " + left + "일";
     }
 
-    /** 7일 배지 아래 글: 받았으면 개수, 아니면 남은 일수 */
-    public String getBadge7Text()  { return badge7 > 0 ? badge7 + "개 받음" : (7 - getBarDays() % 7) + "일 남음"; }
-    public String getBadge14Text() { return badge14 > 0 ? badge14 + "개 받음" : (14 - getBarDays()) + "일 남음"; }
+    /** 7일 배지 아래 글: 이번 판에서 받았으면 개수, 아니면 남은 일수 */
+    public String getBadge7Text()  { return roundBadge7 > 0 ? roundBadge7 + "개 받음" : (7 - getBarDays() % 7) + "일 남음"; }
+    public String getBadge14Text() { return roundBadge14 > 0 ? roundBadge14 + "개 받음" : (14 - getBarDays()) + "일 남음"; }
     public String getSpecialText() {
-        if (special > 0) return special + "개 받음";
+        if (roundSpecial > 0) return "이번 판 받음";
         if (!started) return "첫 인증부터 30일 모두 초록";
         if (!specialPossible) return "이번 판은 어려워요 · " + roundEnd.plusDays(1).getMonthValue() + "월 " + roundEnd.plusDays(1).getDayOfMonth() + "일 새 판에 도전";
         return (ROUND_DAYS - green) + "일 남음";

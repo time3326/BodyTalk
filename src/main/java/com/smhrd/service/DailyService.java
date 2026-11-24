@@ -158,6 +158,7 @@ public class DailyService {
                     if (roundGreen == DailyDto.ROUND_DAYS) markSpecial(d, x.minusDays(1));
                 }
                 run = 0; runOrange = 0; runStart = null; roundGreen = 0;
+                d.roundBadge7 = 0; d.roundBadge14 = 0; d.roundSpecial = 0;   // 11/24 새 판: 데일리 '내 배지'는 다시 0부터
             }
             String tn = tones.get(x);
             if (tn == null) continue;              // 오늘 아직 안 누름
@@ -206,6 +207,7 @@ public class DailyService {
     /** 한 판 30일 모두 초록 → 스페셜 만두 +1, 축하 띠용으로 그 판 기간을 기억 (마지막 것이 남음) */
     private static void markSpecial(DailyDto d, LocalDate roundEnd) {
         d.special++;
+        d.roundSpecial++;
         d.specialEnd = roundEnd;
         d.specialStart = roundEnd.minusDays(DailyDto.ROUND_DAYS - 1);
     }
@@ -213,7 +215,8 @@ public class DailyService {
     /** 한 구간의 초록 일수로 배지: 14일마다 14일 배지, 남은 7일 이상이면 7일 배지 */
     private static void addBadges(DailyDto d, int run) {
         d.badge14 += run / 14;
-        if (run % 14 >= 7) d.badge7++;
+        d.roundBadge14 += run / 14;
+        if (run % 14 >= 7) { d.badge7++; d.roundBadge7++; }
     }
 
     /** 판정 이유 → 칸 색 */
