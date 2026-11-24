@@ -121,42 +121,6 @@
         </c:choose>
       </div>
 
-      <%-- 11/24 오늘 기록: 다시 왼쪽(코칭 카드 아래), 가로 3칸 --%>
-      <div class="today">
-        <div class="sec-h"><h2>오늘 기록</h2><a href="${ctx}/record/body">전체 기록 ›</a></div>
-        <div class="rec">
-          <a href="${ctx}/record/body" class="${b == null ? 'empty' : ''}">
-            <span class="k">체성분<span class="go">›</span></span>
-            <c:choose>
-              <c:when test="${b == null}">
-                <span class="v">—</span>
-                <span class="s">아직 측정 기록이 없어요</span>
-              </c:when>
-              <c:otherwise>
-                <c:if test="${!b.expired()}"><span class="v num"><span>${b.weight}</span><small>kg</small></span></c:if>
-                <c:if test="${b.expired()}"><span class="v num"><span>${b.daysAgo()}</span><small>일 경과</small></span></c:if>
-                <span class="s num ${b.expired() ? 'warn' : ''}"><bt:date value="${b.inputDate}" pattern="M/d"/> 측정 · ${b.daysAgo()}일 전</span>
-              </c:otherwise>
-            </c:choose>
-          </a>
-          <a href="${ctx}/record/meal" class="${h.mealsToday == 0 ? 'empty' : ''}">
-            <span class="k">식단<span class="go">›</span></span>
-            <span class="v num"><span>${h.mealsToday}</span><small>끼</small></span>
-            <c:if test="${n != null}"><span class="s num"><fmt:formatNumber value="${n.kcal}" pattern="#,##0"/> / <fmt:formatNumber value="${n.kcalGoal}" pattern="#,##0"/> kcal</span></c:if>
-            <c:if test="${n == null and h.mealKcalToday > 0}"><span class="s num"><fmt:formatNumber value="${h.mealKcalToday}" pattern="#,##0"/> kcal</span></c:if>
-            <c:if test="${n == null and h.mealKcalToday == 0}"><span class="s">기록 없음</span></c:if>
-            <span class="meter"><i style="width:${n != null ? n.kcalPct() : 0}%"></i></span>
-          </a>
-          <c:set var="exGoal" value="${h.exerciseGoalMin}"/>
-          <c:set var="exPct" value="${exGoal != null and exGoal > 0 ? (h.exerciseMinToday * 100 / exGoal > 100 ? 100 : h.exerciseMinToday * 100 / exGoal) : 0}"/>
-          <a href="${ctx}/record/exercise" class="${h.exerciseMinToday == 0 ? 'empty' : ''}">
-            <span class="k">운동<span class="go">›</span></span>
-            <span class="v num"><span>${h.exerciseMinToday}</span><small>분</small></span>
-            <span class="s">${exGoal != null ? '목표 ' += exGoal += '분' : '기록 없음'}</span>
-            <span class="meter"><i style="width:<fmt:formatNumber value="${exPct}" maxFractionDigits="0"/>%"></i></span>
-          </a>
-        </div>
-      </div>
     </section>
 
     <aside class="side">
@@ -207,6 +171,48 @@
       </div></div>
       </c:if>
 
+
+      <%-- 11/24 오늘 기록: 오른쪽 칸 오늘의 챌린지 위로 (좁은 칸이라 세로 3줄, 위 .home .side .today 스타일). 운동은 분 + 소비 kcal(exercise_log.calories_burned 합) --%>
+      <div class="today side-today">
+        <div class="sec-h"><h2>오늘 기록</h2><a href="${ctx}/record/body">전체 기록 ›</a></div>
+        <div class="rec">
+          <a href="${ctx}/record/body" class="${b == null ? 'empty' : ''}">
+            <span class="k">체성분<span class="go">›</span></span>
+            <c:choose>
+              <c:when test="${b == null}">
+                <span class="v">—</span>
+                <span class="s">아직 측정 기록이 없어요</span>
+              </c:when>
+              <c:otherwise>
+                <c:if test="${!b.expired()}"><span class="v num"><span>${b.weight}</span><small>kg</small></span></c:if>
+                <c:if test="${b.expired()}"><span class="v num"><span>${b.daysAgo()}</span><small>일 경과</small></span></c:if>
+                <span class="s num ${b.expired() ? 'warn' : ''}"><bt:date value="${b.inputDate}" pattern="M/d"/> 측정 · ${b.daysAgo()}일 전</span>
+              </c:otherwise>
+            </c:choose>
+          </a>
+          <a href="${ctx}/record/meal" class="${h.mealsToday == 0 ? 'empty' : ''}">
+            <span class="k">식단<span class="go">›</span></span>
+            <span class="v num"><span>${h.mealsToday}</span><small>끼</small></span>
+            <c:if test="${n != null}"><span class="s num"><fmt:formatNumber value="${n.kcal}" pattern="#,##0"/> / <fmt:formatNumber value="${n.kcalGoal}" pattern="#,##0"/> kcal</span></c:if>
+            <c:if test="${n == null and h.mealKcalToday > 0}"><span class="s num"><fmt:formatNumber value="${h.mealKcalToday}" pattern="#,##0"/> kcal</span></c:if>
+            <c:if test="${n == null and h.mealKcalToday == 0}"><span class="s">기록 없음</span></c:if>
+            <span class="meter"><i style="width:${n != null ? n.kcalPct() : 0}%"></i></span>
+          </a>
+          <c:set var="exGoal" value="${h.exerciseGoalMin}"/>
+          <c:set var="exPct" value="${exGoal != null and exGoal > 0 ? (h.exerciseMinToday * 100 / exGoal > 100 ? 100 : h.exerciseMinToday * 100 / exGoal) : 0}"/>
+          <a href="${ctx}/record/exercise" class="${h.exerciseMinToday == 0 ? 'empty' : ''}">
+            <span class="k">운동<span class="go">›</span></span>
+            <span class="v num"><span>${h.exerciseMinToday}</span><small>분</small></span>
+            <c:set var="exKcal" value="0"/>
+            <c:forEach var="ex" items="${h.exerciseList}"><c:set var="exKcal" value="${exKcal + (ex.kcal == null ? 0 : ex.kcal)}"/></c:forEach>
+            <c:choose>
+              <c:when test="${h.exerciseMinToday > 0}"><span class="s num"><fmt:formatNumber value="${exKcal}" pattern="#,##0"/> kcal 소비</span></c:when>
+              <c:otherwise><span class="s">기록 없음</span></c:otherwise>
+            </c:choose>
+            <span class="meter"><i style="width:<fmt:formatNumber value="${exPct}" maxFractionDigits="0"/>%"></i></span>
+          </a>
+        </div>
+      </div>
 
       <%-- 11/18 오늘의 챌린지: 데일리(DailyService.view) + 참여 중·진행 중 챌린지(ChallengeService.list joined) --%>
       <c:set var="dy" value="${daily}"/>
