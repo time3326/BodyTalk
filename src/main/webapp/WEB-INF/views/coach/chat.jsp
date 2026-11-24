@@ -46,7 +46,7 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       <%-- 11/23 오늘 계획 칸 → 코치 소개·여기서 할 수 있는 것 --%>
       <div class="box co-intro">
         <div class="co-head">
-          <img src="${ctx}/img/char/coach-green.png" alt="">
+          <img src="${ctx}/img/char/coach-ai.png" alt="">
           <div><h2>코치 비만두</h2><p class="co-role">식단 · 운동 담당 코치</p></div>
         </div>
         <ul class="co-can">

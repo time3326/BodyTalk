@@ -798,9 +798,9 @@ textarea.area:focus{outline:0;border-color:var(--ink)}
 .ch-empty{display:flex;gap:12px;align-items:center}
 .ch-empty img{width:64px;height:76px;object-fit:contain;flex:0 0 auto;mix-blend-mode:multiply}
 .ch-empty p{margin:0;font-size:13px;color:var(--ink-3);line-height:1.5}
-.who-bot .coach-av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#F1F6EE;box-shadow:0 0 0 1px #C8D9BE}
+.who-bot .coach-av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#EEF4FC;box-shadow:0 0 0 1px #BFD3F2}
 .ch-bot{display:flex;gap:10px;align-items:flex-start}
-.ch-bot .coach-av{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#F1F6EE;box-shadow:0 0 0 2px #fff,0 0 0 3px #C8D9BE}
+.ch-bot .coach-av{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#EEF4FC;box-shadow:0 0 0 2px #fff,0 0 0 3px #BFD3F2}
 .ch-bot .who{display:block;font-size:12px;color:var(--ink-3);margin-bottom:4px}
 .ch-bot .bub{max-width:100%}
 @media (max-width:760px){.ch-road{grid-template-columns:repeat(3,1fr)}.ch-road img{height:84px}.ch-goal img{width:90px;height:116px}}
