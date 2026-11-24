@@ -140,9 +140,9 @@
         <h2>내 배지</h2>
         <%-- 배지 그림은 자르지 않고 칸 안에 통째로(contain). 아직 못 받은 배지는 회색으로 흐리게 --%>
         <div class="bdg">
-          <div class="bd t7 ${d.badge7 > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-7.png" alt="7일 배지"><c:if test="${d.badge7 > 1}"><em class="cnt">×${d.badge7}</em></c:if></span><small>7일 초록<br>${d.badge7Text}</small></div>
-          <div class="bd t21 ${d.badge14 > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-14.png" alt="14일 배지"><c:if test="${d.badge14 > 1}"><em class="cnt">×${d.badge14}</em></c:if></span><small>14일 파랑<br>${d.badge14Text}</small></div>
-          <div class="bd t30 ${d.special > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-special.png" alt="30일 스페셜 배지"><c:if test="${d.special > 1}"><em class="cnt">×${d.special}</em></c:if></span><small>30일 스페셜 만두<br>${d.specialText}</small></div>
+          <div class="bd t7 ${d.roundBadge7 > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-7.png" alt="7일 배지"><c:if test="${d.roundBadge7 > 1}"><em class="cnt">×${d.roundBadge7}</em></c:if></span><small>7일 초록<br>${d.badge7Text}</small></div>
+          <div class="bd t21 ${d.roundBadge14 > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-14.png" alt="14일 배지"><c:if test="${d.roundBadge14 > 1}"><em class="cnt">×${d.roundBadge14}</em></c:if></span><small>14일 파랑<br>${d.badge14Text}</small></div>
+          <div class="bd t30 ${d.roundSpecial > 0 ? '' : 'off'}"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-special.png" alt="30일 스페셜 배지"><c:if test="${d.roundSpecial > 1}"><em class="cnt">×${d.roundSpecial}</em></c:if></span><small>30일 스페셜 만두<br>${d.specialText}</small></div>
         </div>
         <%-- 11/24 데일리 뱃지는 저장하지 않고 내 정보에 모아 보기 --%>
         <a class="btn mt16" href="${ctx}/settings" style="display:flex;justify-content:center;align-items:center;height:42px">내 정보에서 뱃지 모아 보기 ›</a>
