@@ -41,6 +41,11 @@
   .home .side .today .rec>a .v{grid-column:2}
   .home .side .today .rec>a .s{grid-column:3;text-align:right;min-width:0}
   .home .side .today .rec>a .meter{grid-column:1/-1;margin-top:8px}
+  /* 11/24 오른쪽 오늘 기록 세 줄 간격 맞추기: 막대 없는 체성분 줄도 같은 높이(아래 11px 칸), 줄 위아래 여백 같게, 마우스 올림 회색 배경 없앰 */
+  .home .side .today .rec>a{grid-template-rows:auto 11px;padding:16px 0 14px}
+  .home .side .today .rec>a .meter{grid-row:2;align-self:end;margin-top:0}
+  .home .side .today .rec>a:hover{background:none}
+  .home .side .today .rec>a:hover .k{color:var(--ink)}
   /* 11/24 코칭 카드 위쪽 세 줄 1px 크게 (app.css 16·24·13px) */
   .coach .who#coach-h{font-size:17px}
   .coach .cz-h{font-size:25px}
