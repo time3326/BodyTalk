@@ -74,8 +74,9 @@ public class HomeController {
 
     /**
      * 11/24 목표 리포트 '체성분 변화' 막대 (시작 → 현재 → 목표). 기준 = 목표 시작 값(member_goal) → 최근 체성분 기록.
-     *  - 체중: 체중 감량이면 목표 체중까지 몇 % 왔는지, 탄탄한 몸이면 시작 → 현재 변화만
-     *  - 체지방량: DB에 목표 칸이 없어서 목표 체중(탄탄한 몸은 시작 체중) × 목표 체지방률로 계산.
+     *  - 체중: 목표 체중까지 몇 % 왔는지. 탄탄한 몸은 목표 체중이 없어서 (시작 체중 − 체지방량) ÷ (1 − 목표 체지방률)로 계산.
+     *    목표 체중이 시작 체중 이상이면 '지킬 선' 막대 (늘면 주황)
+     *  - 체지방량: DB에 목표 칸이 없어서 목표 체중 × 목표 체지방률로 계산. 이미 목표 이하면 '지킬 선' 막대
      *    목표 체지방률 = 탄탄한 몸은 고른 값, 체중 감량은 목표 화면 추천 카드 값(여 23% · 남 15%)
      *  - 골격근량: 늘리기보다 '줄지 않기' → 시작 값을 지킬 선으로
      * 목표 시작 후 체성분 기록이 없으면 빈 목록 (화면에서 "기록하면 보여요")
@@ -93,30 +94,23 @@ public class HomeController {
         }
 
         Double sw = g.startWeight;
-        if (sw != null && now.weight != null) {
-            if (!muscleGoal && g.targetWeight != null && !g.targetWeight.equals(sw)) bars.add(goalBar("체중", sw, now.weight, g.targetWeight));
-            else bars.add(plainBar("체중", sw, now.weight));
-        }
         Double sf = g.startFatRate != null && sw != null ? Double.valueOf(round1(sw * g.startFatRate / 100)) : startRec.bodyFatMass;
+        // 목표 체지방률: 탄탄한 몸은 고른 값(아직 모르면 추천 값), 체중 감량은 추천 카드 값(여 23% · 남 15%)
+        double rate = muscleGoal && g.targetFatRate != null ? g.targetFatRate : ("M".equals(gender) ? 15.0 : 23.0);
+        // 목표 체중: 체중 감량은 고른 값, 탄탄한 몸은 지방 아닌 무게는 그대로 두고 체지방률만 목표까지 내렸을 때 체중
+        Double tw = !muscleGoal ? g.targetWeight
+                : (sw != null && sf != null ? Double.valueOf(round1((sw - sf) / (1 - rate / 100))) : null);
+        if (sw != null && now.weight != null) {
+            if (tw != null && tw < sw) bars.add(goalBar("체중", sw, now.weight, tw));
+            else bars.add(keepBar("체중", tw != null ? tw : sw, now.weight, false));   // 목표 = 지금 체중 유지
+        }
         if (sf != null && now.bodyFatMass != null) {
-            Double rate = muscleGoal ? g.targetFatRate : ("M".equals(gender) ? 15.0 : 23.0);
-            Double base = muscleGoal ? sw : g.targetWeight;
-            Double tf = rate == null || base == null ? null : round1(base * rate / 100);
+            Double tf = tw == null ? null : round1(tw * rate / 100);
             if (tf != null && tf < sf) bars.add(goalBar("체지방량", sf, now.bodyFatMass, tf));
-            else bars.add(plainBar("체지방량", sf, now.bodyFatMass));
+            else bars.add(keepBar("체지방량", sf, now.bodyFatMass, false));            // 이미 목표 이하 → 늘지 않기
         }
         Double sm = g.startMuscle != null ? g.startMuscle : startRec.skeletalMuscle;
-        if (sm != null && now.skeletalMuscle != null) {
-            double s = sm, c = now.skeletalMuscle, lo = s - 1.5, hi = s + 1.5;
-            Map<String, Object> m = base("골격근량", s, c);
-            m.put("kind", "keep");
-            m.put("ok", c >= s);
-            m.put("linePos", pos(s, lo, hi));
-            m.put("nowPos", pos(c, lo, hi));
-            m.put("fillLeft", Math.min(pos(s, lo, hi), pos(c, lo, hi)));
-            m.put("fillWidth", Math.abs(pos(c, lo, hi) - pos(s, lo, hi)));
-            bars.add(m);
-        }
+        if (sm != null && now.skeletalMuscle != null) bars.add(keepBar("골격근량", sm, now.skeletalMuscle, true));
         return bars;
     }
 
@@ -141,9 +135,18 @@ public class HomeController {
         return m;
     }
 
-    private static Map<String, Object> plainBar(String name, double start, double now) {
-        Map<String, Object> m = base(name, start, now);
-        m.put("kind", "plain");
+    /** 지킬 선 막대: 시작(또는 목표) 값에 점선, 지금 위치 표시. downIsBad=true면 줄면 주황(골격근량), false면 늘면 주황 */
+    private static Map<String, Object> keepBar(String name, double line, double now, boolean downIsBad) {
+        Map<String, Object> m = base(name, line, now);
+        double lo = line - 1.5, hi = line + 1.5;
+        boolean ok = downIsBad ? now >= line : now <= line;
+        m.put("kind", "keep");
+        m.put("ok", ok);
+        m.put("state", ok ? "지키는 중" : (downIsBad ? "줄었어요" : "늘었어요"));
+        m.put("linePos", pos(line, lo, hi));
+        m.put("nowPos", pos(now, lo, hi));
+        m.put("fillLeft", Math.min(pos(line, lo, hi), pos(now, lo, hi)));
+        m.put("fillWidth", Math.abs(pos(now, lo, hi) - pos(line, lo, hi)));
         return m;
     }
 

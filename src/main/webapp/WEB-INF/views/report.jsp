@@ -132,7 +132,7 @@
               </c:when>
               <c:when test="${b.kind == 'keep'}">
               <div class="pg-track keep"><i class="${b.ok ? '' : 'bad'}" style="left:${b.fillLeft}%;width:${b.fillWidth}%"></i><s style="left:${b.linePos}%"></s><em style="left:${b.nowPos}%"></em></div>
-              <div class="pg-lab"><span class="m" style="left:${b.linePos}%">지킬 선<br><b>${b.start}kg</b></span><span class="r"><b class="${b.ok ? 'g' : 'o'}">${(b.ok ? '지키는 중' : '줄었어요') += ' ' += b.change}</b><br>현재 ${b.now}kg</span></div>
+              <div class="pg-lab"><span class="m" style="left:${b.linePos}%">지킬 선<br><b>${b.start}kg</b></span><span class="r"><b class="${b.ok ? 'g' : 'o'}">${b.state += ' ' += b.change}</b><br>현재 ${b.now}kg</span></div>
               </c:when>
               <c:otherwise>
               <div class="pg-plain"><span>시작 ${b.start}kg → 현재 ${b.now}kg</span><b>${b.change}</b></div>
