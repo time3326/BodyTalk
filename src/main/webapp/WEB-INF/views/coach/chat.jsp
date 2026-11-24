@@ -20,6 +20,18 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
 .co-can li { display: grid; grid-template-columns: 84px 1fr; gap: 8px; font-size: 13px; line-height: 1.55; }
 .co-can b { font-weight: 700; color: var(--ink); }
 .co-can span { color: var(--ink-2); }
+/* AI 답변 기다리는 동안 보이는 말풍선 + 사용자가 방금 보낸 말풍선 (답변이 오면 서버 화면으로 통째로 교체됨) */
+.bt-me { display: block; width: fit-content; max-width: 78%; margin: 14px 0 14px auto; padding: 12px 18px; border-radius: 18px; background: var(--ink, #111a17); color: #fff; font-size: 14.5px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
+.bt-typing { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; }
+.bt-typing img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; }
+.bt-who { display: block; margin-bottom: 4px; font-size: 12px; color: var(--ink-3, #6b7772); }
+.bt-tb { display: inline-flex; align-items: center; padding: 12px 18px; border: 1px solid #e3e8e5; border-radius: 18px; background: #fff; font-size: 14.5px; color: var(--ink-2, #444f4a); }
+.bt-dots { display: inline-flex; gap: 4px; margin-left: 8px; }
+.bt-dots i { display: block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .35; animation: btDot 1.2s infinite ease-in-out; }
+.bt-dots i:nth-child(2) { animation-delay: .15s; }
+.bt-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes btDot { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-6px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bt-dots i { animation: none; opacity: .6; } }
 </style></head>
 <body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>
@@ -35,8 +47,7 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
         <c:if test="${onMed}"><span class="sys">복용 중인 약과 관련된 결정은 꼭 의사와 상의해 주세요</span></c:if>
         <bt:chat chats="${chats}"/>
       </div>
-      <form class="composer" action="${ctx}/coach/send" method="post"
-            onsubmit="this.querySelector('button[type=submit]').disabled=true;this.querySelector('input[name=message]').readOnly=true;">
+      <form class="composer" action="${ctx}/coach/send" method="post" autocomplete="off">
         <a class="sq" href="${ctx}/record/meal/upload" aria-label="사진 첨부">+</a>
         <div class="field"><input name="message" placeholder="코치에게 물어보기" required></div>
         <button class="sq dark" type="submit" aria-label="보내기">↑</button>
@@ -108,8 +119,9 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
 </main>
 <script>
   // 코치 답변의 **굵게** 를 진짜 굵은 글씨(<b>)로 바꿈 (글자 노드만 바꾸므로 HTML이 끼어들 수 없어 안전)
-  (function () {
-    var root = document.querySelector('.chat .msgs'); if (!root) return;
+  // 대화창이 새로 채워질 때마다 다시 쓰므로 함수로 둠
+  function boldify(root) {
+    if (!root) return;
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [], n;
     while ((n = w.nextNode())) if (n.nodeValue.indexOf('**') > -1) nodes.push(n);
     nodes.forEach(function (t) {
@@ -122,6 +134,82 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
         else f.appendChild(document.createTextNode(p.replace(/\*\*/g, '')));   // 짝이 안 맞아 남은 ** 는 지움
       });
       t.parentNode.replaceChild(f, t);
+    });
+  }
+  boldify(document.querySelector('.chat .msgs'));
+
+  // 채팅: 새로고침 없이 보내기. 보내면 내 말풍선 + "답변 쓰는 중…" 말풍선(점이 위아래로 통통)이 바로 뜨고,
+  // 답변이 오면 서버가 만든 대화 목록으로 대화창만 교체한다. (서버 코드는 그대로: POST /coach/send 후 /coach 화면을 받아서 대화창 부분만 사용)
+  (function () {
+    var form = document.querySelector('form.composer'), msgs = document.querySelector('.chat .msgs');
+    if (!form || !msgs) return;
+    var input = form.querySelector('input[name=message]'), btn = form.querySelector('button[type=submit]');
+    var sending = false;
+    var PHRASES = ['비만두가 답변을 쓰고 있어요', '좋은 답을 고민하고 있어요', '차근차근 정리하고 있어요', '조금만 기다려 주세요'];
+
+    function down() { msgs.scrollTop = msgs.scrollHeight; }
+
+    function addMe(text) {
+      var d = document.createElement('div'); d.className = 'bt-me'; d.textContent = text;   // textContent: 입력한 글이 HTML로 해석되지 않음
+      msgs.appendChild(d);
+    }
+
+    function addTyping() {
+      var el = document.createElement('div'); el.className = 'bt-typing'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+      var img = document.createElement('img'); img.src = '${ctx}/img/char/coach-ai.png'; img.alt = '';
+      var box = document.createElement('div');
+      var who = document.createElement('span'); who.className = 'bt-who'; who.textContent = '코치 비만두';
+      var tb = document.createElement('div'); tb.className = 'bt-tb';
+      var tx = document.createElement('span'); tx.textContent = PHRASES[0];
+      var dots = document.createElement('span'); dots.className = 'bt-dots'; dots.innerHTML = '<i></i><i></i><i></i>';
+      tb.appendChild(tx); tb.appendChild(dots); box.appendChild(who); box.appendChild(tb);
+      el.appendChild(img); el.appendChild(box); msgs.appendChild(el);
+      var k = 0, timer = setInterval(function () { k = (k + 1) % PHRASES.length; tx.textContent = PHRASES[k]; }, 2800);   // 기다리는 동안 문구가 바뀜
+      return {
+        stop: function () { clearInterval(timer); },
+        fail: function (m) { clearInterval(timer); tx.textContent = m; if (dots.parentNode) dots.parentNode.removeChild(dots); }
+      };
+    }
+
+    // 서버가 돌려준 /coach 화면에서 대화창(과 남은 질문 수)만 꺼내 끼운다
+    function apply(html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var nm = doc.querySelector('.chat .msgs'); if (!nm) return false;
+      msgs.innerHTML = nm.innerHTML; boldify(msgs);
+      var ns = doc.querySelector('.phead .sub'), os = document.querySelector('.phead .sub');
+      if (ns && os) os.innerHTML = ns.innerHTML;
+      down();
+      return true;
+    }
+    function refresh() { return fetch('${ctx}/coach', { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (h) { if (!apply(h)) throw new Error('parse'); }); }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (sending) return;
+      var text = input.value.trim(); if (!text) return;
+      sending = true; input.readOnly = true; btn.disabled = true;
+      var body = new URLSearchParams(new FormData(form)); body.set('message', text);
+      input.value = '';
+      addMe(text);
+      var typing = addTyping(); down();
+
+      var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 120000);
+      fetch(form.action, { method: 'POST', body: body, credentials: 'same-origin', signal: ctrl.signal })
+        .then(function (r) {
+          if (r.redirected && /login/i.test(r.url)) { location.href = r.url; throw new Error('login'); }   // 로그인이 풀렸으면 로그인 화면으로
+          return r.text();
+        })
+        .then(function (h) { if (!apply(h)) throw new Error('parse'); })
+        .catch(function (err) {
+          if (err && err.message === 'login') return;
+          typing.stop();
+          // 답변은 서버에 저장됐을 수 있으니, 먼저 대화 목록을 다시 불러와 본다 (그래야 같은 질문이 두 번 저장되지 않음)
+          return refresh().catch(function () { typing.fail('답변을 가져오지 못했어요. 잠시 후 다시 물어봐 주세요.'); input.value = text; });
+        })
+        .then(function () {
+          typing.stop(); clearTimeout(tm);
+          sending = false; input.readOnly = false; btn.disabled = false; input.focus();
+        });
     });
   })();
   // 11/23 PC(901px 이상)에서는 대화창 아래 끝을 오른쪽 '못 하는 운동' 입력칸 아래 끝에 맞춤
