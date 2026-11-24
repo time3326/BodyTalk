@@ -126,7 +126,7 @@
             <div class="mc-wrap"><div class="rng"><bt:date value="${d.runStart}" pattern="M.d"/> ~ <bt:date value="${d.today}" pattern="M.d"/> (이번 연속 구간)</div>
               <%-- 11/18 카드 그림: 1~13일 초록(t7) · 14~29일 파랑(t21) · 30일 분홍(t30). 그림 static/img/card-t*.png 위에 숫자와 막대만 얹음 --%>
               <div class="pcard" id="mintCard">
-                <img class="pc-img" src="${ctx}/img/card-${d.cardCss}.png" alt="${d.streak}일째 연속 기록 카드">
+                <img class="pc-img" src="${ctx}/img/card-${d.cardCss}.png?v=1124" alt="${d.streak}일째 연속 기록 카드">
                 <span class="pc-n">${d.streak}</span>
                 <div class="pc-bar"><i style="width:${d.cardPct}%"></i></div>
               </div>

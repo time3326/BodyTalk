@@ -933,6 +933,9 @@ body:has(.home){background:#F3F5F4}
   text-shadow:0 .25cqw 0 rgba(0,0,0,.07),0 .7cqw 1.2cqw rgba(0,0,0,.12)}
 .pcard .pc-bar{position:absolute;left:9.2%;width:81.2%;top:84.2%;height:7.4%;border-radius:999px;overflow:hidden}
 .pcard .pc-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.85));box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+/* 11/24 초록 카드(1~13일) 새 라임 그림: 숫자·막대 자리가 달라서 이 그림만 따로 */
+.pcard:has(.pc-img[src*="card-t7.png"]) .pc-n{right:84%;top:33%;font-size:14.6cqw;text-shadow:0 .3cqw 0 rgba(60,90,0,.18),0 .8cqw 1.4cqw rgba(60,90,0,.18)}
+.pcard:has(.pc-img[src*="card-t7.png"]) .pc-bar{left:8.6%;width:83%;top:83.2%;height:7.2%}
 .bc-next{margin:8px 0 0;font-size:12px;color:var(--ink-3);text-align:center}
 
 /* 11/19 가입 3단계 목표: 체중 감량 / 탄탄한 몸(목표 체지방률 카드) */
