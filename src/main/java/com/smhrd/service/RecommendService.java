@@ -120,9 +120,9 @@ public class RecommendService {
 
         List<BodyCompDto> bodies = data.bodyHistory(memberId);
         if (bodies.isEmpty()) throw new IllegalStateException("체성분을 먼저 기록해 주세요");
-        // 11/19 체성분은 일주일에 한 번 → 최근 7일 안 기록이 있으면 추천 (홈 열 때 자동 추천)
-        if (bodies.get(0).expired())
-            throw new IllegalStateException("마지막 체성분 측정 후 7일이 지났어요. 체성분을 새로 입력해 주세요");
+        // 오늘 체성분을 기록해야 추천 (오늘 몸 상태 기준으로 식단·운동을 만들기 위해). bodies는 최신순이라 0번이 가장 최근 기록
+        if (!LocalDate.now().equals(bodies.get(0).inputDate))
+            throw new IllegalStateException("오늘 체성분을 먼저 입력해 주세요");
 
         // 목표 칼로리: DailyService와 같은 계산(기초대사량 × 활동계수, 목표별 가감)을 그대로 사용
         Integer target = daily.view(memberId).kcalTarget;
