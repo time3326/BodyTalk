@@ -15,7 +15,7 @@
     <div class="cz-grid">
       <div class="cz-box meal"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
         <c:forEach var="m" items="${rec.meals}">
-        <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal}</c:if></span></div>
+        <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal} kcal</c:if></span></div>
         </c:forEach>
       </div>
       <div class="cz-box"><h3>운동 <b class="num">${rec.exerciseMinutes}분</b><c:if test="${rec.stretchMinutes > 0}"><small class="cz-stn"> + 스트레칭 ${rec.stretchMinutes}분</small></c:if></h3>
