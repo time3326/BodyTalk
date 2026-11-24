@@ -12,7 +12,7 @@
     <form class="auth-card w" action="${ctx}/onboarding/goal" method="post">
       <c:choose>
         <c:when test="${edit}">
-          <div class="spread"><a class="back" style="margin-top:0" href="${ctx}/settings">‹ 내 정보</a></div>
+          <c:choose><c:when test="${param.back == 'report'}"><div class="spread"><a class="back" style="margin-top:0" href="${ctx}/report">‹ 목표 리포트</a></div></c:when><c:otherwise><div class="spread"><a class="back" style="margin-top:0" href="${ctx}/settings">‹ 내 정보</a></div></c:otherwise></c:choose>
         </c:when>
         <c:otherwise>
           <bt:joinSteps current="3"/>
@@ -20,6 +20,7 @@
         </c:otherwise>
       </c:choose>
       <input type="hidden" name="mode" value="${edit ? 'edit' : ''}">
+      <input type="hidden" name="back" value="${param.back == 'report' ? 'report' : ''}">
       <h1>어떤 목표로 시작할까요?</h1>
       <input type="hidden" name="goalType" id="gt" value="${fn:escapeXml(goal.goalType)}">
       <div class="grid3 goal2" data-single="goal" onclick="const b=event.target.closest('.pick');if(b){document.getElementById('gt').value=b.dataset.v;btMuscle();}">

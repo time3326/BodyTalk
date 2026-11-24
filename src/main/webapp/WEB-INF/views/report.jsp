@@ -9,11 +9,11 @@
 <main class="wrap page">
   <div class="phead"><div><h1>목표 리포트</h1>
     <c:if test="${goal != null}"><p class="sub num">${fn:escapeXml(goal.goalType)} · <bt:date value="${goal.startDate}" pattern="M/d"/> ~ <c:choose><c:when test="${goal.targetDate != null}"><bt:date value="${goal.targetDate}" pattern="M/d"/> · ${goal.totalWeeks()}주 중 ${goal.currentWeek()}주차</c:when><c:otherwise>목표 체지방률 ${goal.targetText()}</c:otherwise></c:choose></p></c:if></div>
-    <div class="end"><a class="btn sm" href="${ctx}/onboarding/goal">목표 변경</a></div></div>
+    <div class="end"><a class="btn sm" href="${ctx}/onboarding/goal?mode=edit&back=report">목표 변경</a></div></div>
 
   <c:choose>
   <c:when test="${goal == null}">
-  <div class="box"><p class="first-empty">아직 목표가 없어요. 목표를 정하면 진행 상황을 보여 드려요.</p><a class="btn dark" href="${ctx}/onboarding/goal">목표 정하기</a></div>
+  <div class="box"><p class="first-empty">아직 목표가 없어요. 목표를 정하면 진행 상황을 보여 드려요.</p><a class="btn dark" href="${ctx}/onboarding/goal?mode=edit&back=report">목표 정하기</a></div>
   </c:when>
   <c:otherwise>
   <div class="grid3" style="gap:32px">
@@ -48,7 +48,7 @@
   <c:if test="${goal.late()}">
   <div class="notice mt32">
     <p><b>${not empty goal.paceText() ? '지금 속도(' += goal.paceText() += ')로는 목표일까지 어려워요.' : '지금 속도로는 목표일까지 어려워요.'}</b> 기간을 늘리거나 코치와 계획을 다시 세워 보세요.</p>
-    <a class="btn sm" href="${ctx}/onboarding/goal">기간 조정</a>
+    <a class="btn sm" href="${ctx}/onboarding/goal?mode=edit&back=report">기간 조정</a>
     <a class="btn dark sm" href="${ctx}/coach">코치와 상담</a>
   </div>
   </c:if>

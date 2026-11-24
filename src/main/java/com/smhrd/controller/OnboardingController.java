@@ -65,8 +65,10 @@ public class OnboardingController {
     @PostMapping("/goal")
     public String goalSubmit(@RequestParam Map<String, String> form,
                              @RequestParam(required = false) String mode,
+                             @RequestParam(required = false) String back,
                              HttpSession session, RedirectAttributes ra) {
         record.saveGoal(loginId(session), form);
+        if (isEdit(mode) && "report".equals(back)) return "redirect:/report";   // 11/24 목표 리포트 [목표 변경]에서 왔으면 리포트로
         if (isEdit(mode)) {
             ra.addAttribute("msg", "목표를 저장했어요");
             return "redirect:/settings";
