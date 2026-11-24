@@ -114,7 +114,7 @@
           <div class="my-cards" id="myCards">
             <c:forEach var="k" items="${daily.cardsGot}" varStatus="st">
             <figure ${st.index > 1 ? 'hidden' : ''}>
-              <div class="pcard"><img class="pc-img" src="${ctx}/img/card-${k.css}.png" alt="${k.days}일 연속 기록 카드"><span class="pc-n">${k.days}</span><div class="pc-bar"><i style="width:100%"></i></div></div>
+              <div class="pcard"><img class="pc-img" src="${ctx}/img/card-${k.css}.png?v=1124" alt="${k.days}일 연속 기록 카드"><span class="pc-n">${k.days}</span><div class="pc-bar"><i style="width:100%"></i></div></div>
               <figcaption><span>${k.days}일 카드</span><span><bt:date value="${k.from}" pattern="M.d"/> ~ <bt:date value="${k.to}" pattern="M.d"/></span></figcaption>
             </figure>
             </c:forEach>
