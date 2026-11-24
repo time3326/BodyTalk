@@ -155,6 +155,31 @@
   </div>
 </main>
 
+<style>
+  /* 11/24 캘린더 날짜 상세 정리 */
+  .my-day .dsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+  .my-day .dsum div{background:var(--bg-2);border-radius:10px;padding:10px 12px}
+  .my-day .dsum small{display:block;font-size:12px;color:var(--ink-3)}
+  .my-day .dsum b{font-size:20px;font-variant-numeric:tabular-nums}
+  .my-day .dsum b em{font-style:normal;font-size:13px;font-weight:500;margin-left:2px;color:var(--ink-3)}
+  .my-day .dsum b.din{color:#B5620C}.my-day .dsum b.dout{color:var(--green-d)}
+  .my-day .ds:first-of-type{border-top:1px solid var(--line-2);padding-top:10px}
+  .my-day .dt{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px}
+  .my-day .dt span{font-size:12px;font-weight:400;color:var(--ink-3)}
+  .my-day .dmeal summary{display:flex;align-items:baseline;gap:10px;padding:7px 0;cursor:pointer;list-style:none;font-size:14px}
+  .my-day .dmeal summary::-webkit-details-marker{display:none}
+  .my-day .dmeal summary b{flex:none;width:2.6em}
+  .my-day .dmeal .dn{flex:1;min-width:0;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .my-day .dmeal .dk{flex:none;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .my-day .dmeal .dk::after{content:'⌄';margin-left:6px;color:var(--ink-4)}
+  .my-day .dmeal[open] .dk::after{content:'⌃'}
+  .my-day .dmeal[open] .dn{white-space:normal}
+  .my-day .dmeal ul{margin:0 0 6px 3.6em;padding:6px 10px;background:var(--bg-2);border-radius:8px}
+  .my-day .dex li{padding:5px 0;font-size:14px}
+  .my-day .dex b{font-weight:600;color:var(--ink)}
+  .my-day .dex small{margin-left:8px;color:var(--ink-3);font-size:12px}
+  @media (max-width:560px){.my-day .dsum b{font-size:17px}.my-day .dmeal ul{margin-left:0}}
+</style>
 <script type="application/json" id="calData">${calJson}</script>
 <script>
 (function () {
@@ -230,20 +255,42 @@
   }
 
   function drawDay() {
+    // 11/24 날짜 상세 정리: 맨 위 요약 2칸(먹은 · 운동으로 뺀) → 식단(끼니별 한 줄, 누르면 음식별 kcal) → 운동 → 체성분
     var d = parse(sel), x = DATA[sel];
     var h = '<h3>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')</h3>';
     if (!x) { day.innerHTML = h + '<p class="dnone">이날은 기록이 없어요.</p>'; return; }
-    h += '<div class="ds"><div class="dt">먹은 칼로리<b class="din">' + fmt(sum(x.m)) + ' kcal</b></div>';
-    h += x.m.length ? '<ul>' + x.m.map(function (q) { return '<li><span>' + esc(q[0]) + ' · ' + esc(q[1]) + '</span><span>' + fmt(q[2]) + ' kcal</span></li>'; }).join('') + '</ul>' : '<p class="dnone">이날은 식단 기록이 없어요.</p>';
-    h += '</div><div class="ds"><div class="dt">운동으로 뺀 칼로리<b class="dout">' + fmt(sum(x.e)) + ' kcal</b></div>';
-    h += x.e.length ? '<ul>' + x.e.map(function (q) { return '<li><span>' + esc(q[0]) + (q[1] ? ' · ' + esc(q[1]) : '') + '</span><span>' + fmt(q[2]) + ' kcal</span></li>'; }).join('') + '</ul>' : '<p class="dnone">이날은 운동 기록이 없어요.</p>';
-    h += '</div>';
-    // 체성분: 그날 잰 값, 없으면 그 전 가장 최근 값
-    var bk = x.b ? sel : null;
+    var bk = x.b ? sel : null;   // 체성분: 그날 잰 값, 없으면 그 전 가장 최근 값
     if (!bk) for (var i = bodyKeys.length - 1; i >= 0; i--) if (bodyKeys[i] < sel) { bk = bodyKeys[i]; break; }
-    h += '<div class="ds"><div class="dt">체성분<span class="small muted">' + (x.b ? '이날 측정' : bk ? '최근 측정 ' + (+bk.slice(5, 7)) + '.' + (+bk.slice(8)) + ' 값' : '측정 기록 없음') + '</span></div>';
-    if (bk) {
-      var b = DATA[bk].b, cell = function (t, v, u) { return '<div><small>' + t + '</small><b>' + (v == null ? '-' : v + u) + '</b></div>'; };
+    var bdate = bk ? (+bk.slice(5, 7)) + '월 ' + (+bk.slice(8)) + '일' : '';
+    var kin = sum(x.m), kout = sum(x.e), b = bk ? DATA[bk].b : null;
+
+    h += '<div class="dsum">'
+      + '<div><small>먹은 칼로리</small><b class="din">' + fmt(kin) + '<em>kcal</em></b></div>'
+      + '<div><small>운동으로 뺀 칼로리</small><b class="dout">' + fmt(kout) + '<em>kcal</em></b></div>'
+      + '</div>';
+
+    // 식단: 끼니별로 묶기 (아침 → 점심 → 저녁 → 간식, 서버가 이미 이 순서로 줌)
+    h += '<div class="ds"><div class="dt">식단<span>' + (x.m.length ? x.m.length + '가지' : '') + '</span></div>';
+    if (x.m.length) {
+      var groups = [], by = {};
+      x.m.forEach(function (q) { if (!by[q[0]]) { by[q[0]] = []; groups.push(q[0]); } by[q[0]].push(q); });
+      h += groups.map(function (g) {
+        var list = by[g];
+        return '<details class="dmeal"><summary><b>' + esc(g) + '</b><span class="dn">' + list.map(function (q) { return esc(q[1]); }).join(', ') + '</span>'
+          + '<span class="dk">' + fmt(sum(list)) + ' kcal</span></summary><ul>'
+          + list.map(function (q) { return '<li><span>' + esc(q[1]) + '</span><span>' + fmt(q[2]) + ' kcal</span></li>'; }).join('') + '</ul></details>';
+      }).join('');
+    } else h += '<p class="dnone">식단 기록이 없어요.</p>';
+    h += '</div>';
+
+    h += '<div class="ds"><div class="dt">운동<span>' + (x.e.length ? x.e.length + '가지' : '') + '</span></div>';
+    h += x.e.length ? '<ul class="dex">' + x.e.map(function (q) { return '<li><span><b>' + esc(q[0]) + '</b>' + (q[1] ? '<small>' + esc(q[1]) + '</small>' : '') + '</span><span>' + fmt(q[2]) + ' kcal</span></li>'; }).join('') + '</ul>'
+                    : '<p class="dnone">운동 기록이 없어요.</p>';
+    h += '</div>';
+
+    h += '<div class="ds"><div class="dt">체성분<span>' + (x.b ? '이날 측정' : bk ? bdate + ' 측정' : '측정 기록 없음') + '</span></div>';
+    if (b) {
+      var cell = function (t, v, u) { return '<div><small>' + t + '</small><b>' + (v == null ? '-' : v + u) + '</b></div>'; };
       h += '<div class="dbg">' + cell('체중', b[0], 'kg') + cell('골격근량', b[1], 'kg') + cell('체지방량', b[2], 'kg') + cell('체지방률', b[3], '%') + '</div>';
     }
     day.innerHTML = h + '</div>';
