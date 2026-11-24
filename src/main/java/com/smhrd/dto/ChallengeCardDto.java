@@ -21,6 +21,7 @@ public class ChallengeCardDto {
     public int totalDays;
     public List<Boolean> streak = new ArrayList<>();   // 날짜별 인증 여부 (기간 순서)
     public String nickname;
+    public String verifyType;          // 11/24 DIET / EXERCISE / BODY → 카드 그림
 
     public BigDecimal weightChange;
     public BigDecimal fatChange;
@@ -29,6 +30,9 @@ public class ChallengeCardDto {
     public LocalDate afterDate;
 
     public boolean isHasChange() { return weightChange != null; }
+
+    /** 11/24 카드 그림 이름: static/img/gb-{badge}.png */
+    public String getBadge() { return "BODY".equals(verifyType) ? "body" : "EXERCISE".equals(verifyType) ? "exercise" : "diet"; }
 
     /** 줄 수: 14칸씩 한 줄 */
     public int getStreakCols() { return Math.min(14, Math.max(1, streak.size())); }

@@ -293,6 +293,7 @@ public class ChallengeService {
         d.startDate = c.getStartDate();
         d.endDate = c.getEndDate();
         d.nickname = cm.getMember().getNickname();
+        d.verifyType = c.getVerifyType();
         for (LocalDate x = c.getStartDate(); !x.isAfter(c.getEndDate()); x = x.plusDays(1)) d.streak.add(my.contains(x));
         d.totalDays = d.streak.size();
         d.verifiedDays = my.size();

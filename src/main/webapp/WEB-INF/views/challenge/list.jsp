@@ -9,6 +9,40 @@
 <main class="wrap page">
   <div class="phead"><div><h1>챌린지</h1><p class="sub">모든 챌린지는 <b>기록 습관</b>을 만드는 기록 챌린지예요. 데일리도 운영자 챌린지도 따로 누를 버튼 없이 기록만 하면 자동으로 인증돼요.</p></div></div>
 
+  <%-- 11/24 축하 띠: 끝난 날부터 7일 동안, 가장 최근에 달성한 챌린지 1개. [닫기]는 이 브라우저에서만 숨김 --%>
+  <c:if test="${not empty hero}">
+  <style>
+    .cl-hero{position:relative;display:flex;align-items:center;gap:22px;margin:0 0 28px;padding:18px 24px;border:1px solid #CFE7DC;border-radius:16px;background:linear-gradient(100deg,#EAF7F0,#F6FBF8 60%,#FFF8EC)}
+    .cl-hero img{flex:none;width:112px;height:112px;object-fit:contain;background:#fff;border-radius:14px}
+    .cl-hero .k{font-size:12px;font-weight:700;color:#0B7A5F;letter-spacing:.02em}
+    .cl-hero h2{margin:2px 0 4px;font-size:20px;letter-spacing:-0.02em;word-break:keep-all}
+    .cl-hero p{margin:0;font-size:13.5px;color:var(--ink-3)}
+    .cl-hero .btns{display:flex;gap:8px;margin-top:12px}
+    .cl-hero .x{position:absolute;right:16px;top:12px;font-size:12.5px;color:var(--ink-3);background:none;border:0;cursor:pointer}
+    @media (max-width:560px){.cl-hero{flex-direction:column;align-items:flex-start;gap:10px;padding:16px}.cl-hero img{width:88px;height:88px}.cl-hero h2{font-size:18px;padding-right:56px}}
+  </style>
+  <section class="cl-hero" id="clHero" data-id="${hero.id}">
+    <button class="x" type="button" id="clHeroX">닫기 ✕</button>
+    <img src="${ctx}/img/gb-${hero.badge}.png" alt="챌린지 완료 뱃지">
+    <div>
+      <div class="k">CHALLENGE CLEAR</div>
+      <h2>${fn:escapeXml(hero.title)}를 달성했어요!</h2>
+      <p><bt:date value="${hero.startDate}" pattern="M월 d일"/> ~ <bt:date value="${hero.endDate}" pattern="M월 d일"/> · ${hero.totalDays}일 중 ${hero.verifiedDays}일 기록<c:if test="${hero.hasChange}"> · 체중 ${hero.weightText}</c:if></p>
+      <div class="btns"><a class="btn dark sm" href="${ctx}/challenge/card?id=${hero.id}">달성 카드 보기</a></div>
+    </div>
+  </section>
+  <script>
+  (function () {
+    var box = document.getElementById('clHero'), key = 'clHeroClosed-' + box.dataset.id;
+    try { if (localStorage.getItem(key)) { box.remove(); return; } } catch (e) {}
+    document.getElementById('clHeroX').addEventListener('click', function () {
+      try { localStorage.setItem(key, '1'); } catch (e) {}
+      box.remove();
+    });
+  })();
+  </script>
+  </c:if>
+
   <div class="sec-h"><h2>참여 중</h2></div>
 
   <%-- 데일리 기록 챌린지: 상시, 참여하기 없음 → 참여 중 맨 위에 항상 --%>

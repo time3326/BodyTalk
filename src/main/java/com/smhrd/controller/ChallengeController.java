@@ -13,6 +13,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +42,14 @@ public class ChallengeController {
         model.addAttribute("recruitCount", r.get("open").stream().filter(ChallengeDto::isRecruit).count());
         model.addAttribute("runningCount", r.get("open").stream().filter(c -> "RUNNING".equals(c.phase)).count());
         model.addAttribute("done", r.get("done"));
+        // 11/24 목록 맨 위 축하 띠: 끝난 날부터 7일 안에 달성한 챌린지 중 가장 최근 것 (닫기는 브라우저에 기억)
+        LocalDate today = LocalDate.now();
+        ChallengeCardDto hero = r.get("done").stream()
+            .filter(c -> "ACHIEVED".equals(c.myStatus) && c.endDate != null && !c.endDate.plusDays(7).isBefore(today))
+            .findFirst()
+            .map(c -> challenge.card(c.id, loginId(session)))
+            .orElse(null);
+        model.addAttribute("hero", hero);
         model.addAttribute("daily", daily.view(loginId(session)));
         return "challenge/list";
     }
