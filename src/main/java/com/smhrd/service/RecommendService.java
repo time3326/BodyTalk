@@ -22,6 +22,7 @@ import java.time.Period;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -29,13 +30,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 식단·운동 추천 (스프링 → AI 서버).
  * 스프링이 하는 일: 회원·목표·체성분·목표 칼로리·최근 7일 식단/운동 기록 모으기,
- *                  DB에서 후보 음식·운동 고르기(약 복용자 금지 음식 제외),
+ *                  DB에서 후보 운동 고르기, 음식은 끼니별(아침·점심·저녁·간식)로 5개씩 '한 끼 조합'을 미리 만들기
+ *                  (목표 태그 rec_goal·끼니 태그 meal_types·약 복용자 금지 음식 제외, 끼니 목표 칼로리에 맞는 조합만),
  *                  AI 응답이 후보 안에서만 나왔는지 확인하고 이름·칼로리 채우기
- * AI 서버가 하는 일: 후보 중에서 골라 하루 식단·운동 구성 + 이유 설명
+ * AI 서버가 하는 일: 끼니마다 조합 5개 중 1개를 고르고, 운동을 구성하고, 이유 설명 (음식을 직접 섞지 않음)
  * 개인정보 최소화: 아이디·닉네임·복용 약 정보는 AI 서버로 보내지 않는다.
  */
 @Service
@@ -46,12 +49,16 @@ public class RecommendService {
     private static final String[] MEAL_KO = {"아침", "점심", "저녁", "간식"};
     private static final String[] MEAL_CODE = {"BREAKFAST", "LUNCH", "DINNER", "SNACK"};
     private static final double[] MEAL_RATIO = {0.25, 0.35, 0.30, 0.10};
-    private static final int[] FOODS_PER_MEAL = {20, 25, 25, 20};   // 끼니마다 AI에게 보낼 후보 음식 수 (합계 90. 많을수록 느리고 비용이 늘어남)
-    private static final int FOODS_PER_CATEGORY_PER_MEAL = 6;       // 한 끼니 후보에서 한 분류가 최대 몇 개까지
-    private static final int MIN_FOODS_PER_MEAL = 3;                // 한 끼니 후보가 이보다 적으면 추천하지 않음
-    private static final double MEAL_FOOD_MAX_RATIO = 1.3;          // 음식 하나가 그 끼니 목표 칼로리의 130%를 넘으면 그 끼니 후보에서 뺌
-    private static final int MIN_FOOD_KCAL = 30;         // 1인분 칼로리가 이 범위 밖이면 후보에서 뺌
-    private static final int MAX_FOOD_KCAL = 800;
+    private static final String[] MEAL_PREFIX = {"B", "L", "D", "S"};   // 조합 id 앞글자 (B1 = 아침 1번 조합, L2 = 점심 2번 조합 ...)
+    private static final int COMBOS_PER_MEAL = 5;            // 끼니마다 AI에게 보낼 한 끼 조합 수
+    private static final int MIN_COMBOS_PER_MEAL = 3;        // 한 끼니 조합이 이보다 적으면 추천하지 않음
+    private static final int COMBO_TRIES = 3000;             // 조합을 무작위로 만들어 보는 횟수 (끼니·조건 단계마다). ±10%로 좁아져서 넉넉히 시도
+    /** 조합 칼로리가 끼니 목표에서 벗어나도 되는 비율: ±10% 한 단계만 쓴다 (넓히지 않음).
+     *  어떤 조합을 골라도 하루 합계가 목표의 ±10% 근처에 들어온다. AI 서버의 끼니별 검사(llm_service.py MEAL_KCAL_TOLERANCE)와 같은 값 */
+    private static final double[] COMBO_KCAL_TOLERANCES = {0.10};
+    private static final int COMBO_MIN_SLACK = 15;           // 간식처럼 목표가 작은 끼니는 최소 이만큼(kcal)은 허용 (AI 서버 MEAL_KCAL_MIN_SLACK과 같은 값)
+    private static final double COMBO_PROTEIN_MIN_RATIO = 0.8;   // 탄탄한 몸: 조합 단백질 >= 끼니 비율 × 하루 단백질 목표 × 이 값 (그러면 어떤 조합을 골라도 하루 합이 목표의 80% 이상)
+    private static final int MAX_FOOD_KCAL = 800;            // 1인분 칼로리가 이보다 크면 후보에서 뺌
     /** 식사 추천에서 뺄 음식 분류 (예: 과자, 주류). food_category 값과 똑같이 적기. 분류를 확인한 뒤 채우면 됨 */
     private static final Set<String> EXCLUDE_FOOD_CATEGORIES = Set.of();
 
@@ -145,14 +152,17 @@ public class RecommendService {
         Integer proteinTarget = FOCUS_HIGH_PROTEIN.equals(foodFocus) && weightKg != null
             ? (int) Math.round(weightKg * PROTEIN_G_PER_KG) : null;
 
-        MealPick pick = pickFoods(excludeDietDrug, avoidFoods, target, foodFocus);   // 끼니별(아침·점심·저녁·간식) 후보
+        Number bmrNum = bodies.get(0).bmr;                      // 기초대사량: 하루 식단 합계가 이 값 아래로 내려가지 않게 조합 단계에서 걸러냄
+        Integer bmr = bmrNum == null ? null : (int) Math.round(bmrNum.doubleValue());
+
+        MealPick pick = pickMeals(excludeDietDrug, avoidFoods, target, foodFocus, proteinTarget, bmr);   // 끼니별(아침·점심·저녁·간식) 한 끼 조합 5개씩
         List<Map<String, Object>> foodList = pick.foods();
         List<ExerciseDb> allExercises = new ArrayList<>(exercises.findAll());
         List<ExerciseDb> exerciseList = pickExercises(allExercises, avoidExercises, place);   // 유산소·근력·맨몸 (스트레칭 제외, 고른 장소에서 할 수 있는 것만)
         List<ExerciseDb> stretchList = pickStretching(allExercises, avoidExercises, place);
 
         AiRecommendDto res = ai.recommend(buildRequest(m, goal, bodies.get(0), p, target, pick.targets(),
-                foodList, toExerciseMaps(exerciseList),
+                pick.combos(), toExerciseMaps(exerciseList),
                 recentMeals(memberId), recentExercises(memberId), MIN_TOTAL_MINUTES, focusLabel(weightRatio),
                 foodFocus, proteinTarget));
         verifyAndFill(res, foodList, pick.idsByMeal(), exerciseList, excludeDietDrug);
@@ -172,7 +182,7 @@ public class RecommendService {
     /** AI 서버로 보낼 JSON (키 이름은 FastAPI 쪽 RecommendRequest와 같게) */
     private Map<String, Object> buildRequest(MemberDto m, GoalDto g, BodyCompDto b, ProfileDto p, int target,
                                              Map<String, Integer> mealTargets,
-                                             List<Map<String, Object>> foodList,
+                                             Map<String, List<Map<String, Object>>> mealCombos,
                                              List<Map<String, Object>> exerciseList,
                                              List<Map<String, Object>> recentMeals,
                                              List<Map<String, Object>> recentExercises,
@@ -208,7 +218,7 @@ public class RecommendService {
         req.put("target_kcal", target);
         if (foodFocus != null) req.put("food_focus", foodFocus);               // 저칼로리 / 고단백 (AI 서버 프롬프트가 읽음)
         if (proteinTarget != null) req.put("protein_target_g", proteinTarget); // 탄탄한 몸: 하루 단백질 목표(g). AI 서버가 합계를 검사
-        req.put("meal_targets", mealTargets);   // 끼니별 목표 칼로리 {"아침":.., "점심":.., "저녁":.., "간식":..} (25/35/30/10%). AI 서버가 끼니별 ±30%로 검사
+        req.put("meal_targets", mealTargets);   // 끼니별 목표 칼로리 {"아침":.., "점심":.., "저녁":.., "간식":..} (25/35/30/10%). 조합은 이미 이 목표에 맞춰 만들어 보냄
         req.put("summary_max_chars", 30);   // 11/18 홈 코치 한마디 길이: summary는 공백 포함 30자 이내 한 문장 (AI 서버 프롬프트에서 읽어야 적용됨)
         if (!isDietOnly(p)) {
             req.put("exercise_total_minutes", exerciseMinutes);   // 하루 운동 합계 최소값 (스트레칭 제외): 60분 이상 (스프링이 120분 안으로 맞춤)
@@ -217,7 +227,7 @@ public class RecommendService {
         }
         req.put("recent_meals", recentMeals);            // 최근 7일 식단 (없으면 빈 목록)
         req.put("recent_exercises", recentExercises);    // 최근 7일 운동 (없으면 빈 목록)
-        req.put("candidate_foods", foodList);
+        req.put("candidate_meals", mealCombos);   // 끼니별 한 끼 조합 {"아침":[{id:"B1", food_ids, items, kcal, protein_g...}, ...5개], ...}. AI는 끼니마다 id 하나만 고름
         req.put("candidate_exercises", exerciseList);
         return req;
     }
@@ -266,62 +276,285 @@ public class RecommendService {
 
     // ───────────── 후보 음식 (food_db) ─────────────
 
-    /** 끼니별 후보 결과: foods = AI에게 보낼 음식(중복 없음, 각 음식에 meal_types 포함), idsByMeal = 끼니별 후보 id, targets = 끼니별 목표 칼로리 */
-    private record MealPick(List<Map<String, Object>> foods, Map<String, Set<Long>> idsByMeal, Map<String, Integer> targets) {}
+    // ───────────── 한 끼 조합 만들기 ─────────────
+    // 음식 하나하나를 AI에게 보내지 않고, 코드가 끼니별로 '주식 + 단백질 + 채소'처럼 한 끼 조합을 미리 만들어 보낸다.
+    // AI는 끼니마다 조합 하나를 고르고 이유만 쓴다 (칼로리·단백질 계산, 어색한 조합 걸러내기는 모두 코드가 함)
+
+    /** 목표 태그(food_db.rec_goal) 값 */
+    private static final String GOAL_TAG_DIET = "DIET";
+    private static final String GOAL_TAG_MUSCLE = "MUSCLE";
+    private static final String GOAL_TAG_BOTH = "BOTH";
+
+    /** 음식의 역할 = 한 끼 조합에서 들어가는 자리 */
+    private enum Role {
+        STAPLE,      // 주식: 밥·면·빵·떡·고구마·감자 등
+        PROTEIN,     // 단백질 반찬: 고기·생선·계란·두부·유제품·단백질 보충식품 등
+        VEG,         // 채소·나물·해조류·김치
+        SOUP,        // 가벼운 국 (미역국·된장찌개 등)
+        SOUP_MAIN,   // 단백질이 많은 국 (갈비탕·닭곰탕 등) → 주식 + 이 국 + 채소로 한 끼
+        FRUIT,       // 과일
+        SNACK,       // 간식 (견과·과자·음료 등)
+        COMPLETE     // 한 그릇으로 끼니가 되는 음식 (비빔밥·회덮밥·초밥·닭죽·샌드위치 등). 다른 주식·국과 묶지 않음
+    }
+
+    // 분류(food_category) → 역할. 여기 없는 분류(소스/양념 등)는 조합에 쓰지 않음
+    private static final Map<String, Role> ROLE_BY_CATEGORY = Map.ofEntries(
+        Map.entry("밥/죽", Role.STAPLE), Map.entry("면/파스타", Role.STAPLE), Map.entry("빵", Role.STAPLE),
+        Map.entry("김밥", Role.STAPLE), Map.entry("떡/떡볶이", Role.STAPLE), Map.entry("샌드위치", Role.STAPLE),
+        Map.entry("피자", Role.STAPLE), Map.entry("햄버거", Role.STAPLE),
+        Map.entry("닭고기", Role.PROTEIN), Map.entry("소고기", Role.PROTEIN), Map.entry("돼지고기", Role.PROTEIN),
+        Map.entry("오리/양고기", Role.PROTEIN), Map.entry("고기요리", Role.PROTEIN), Map.entry("생선/해산물", Role.PROTEIN),
+        Map.entry("계란", Role.PROTEIN), Map.entry("두부/콩", Role.PROTEIN), Map.entry("유제품", Role.PROTEIN),
+        Map.entry("단백질보충식품", Role.PROTEIN), Map.entry("치킨", Role.PROTEIN), Map.entry("만두", Role.PROTEIN),
+        Map.entry("채소", Role.VEG), Map.entry("반찬", Role.VEG), Map.entry("김치", Role.VEG),
+        Map.entry("해조류", Role.VEG), Map.entry("샐러드", Role.VEG),
+        Map.entry("국/찌개/탕", Role.SOUP),
+        Map.entry("과일", Role.FRUIT),
+        Map.entry("견과/씨앗", Role.SNACK), Map.entry("과자/간식", Role.SNACK), Map.entry("케이크/디저트", Role.SNACK),
+        Map.entry("아이스크림/빙수", Role.SNACK), Map.entry("커피/음료", Role.SNACK));
+
+    // 역할을 바꾸는 기준: 한 그릇 음식 / 전분 채소(고구마·감자·옥수수) / 단백질 많은 국
+    private static final Set<String> COMPLETE_CATEGORIES = Set.of("밥/죽", "김밥", "샌드위치", "면/파스타", "샐러드", "피자", "햄버거");
+    private static final int COMPLETE_MIN_KCAL = 250;            // 이 칼로리 이상이면서
+    private static final double COMPLETE_MIN_PROTEIN_G = 14;     // 단백질이 이 이상이면 한 그릇 음식
+    private static final double STARCHY_CARBS_G = 20;            // 채소 분류인데 탄수화물이 이 이상이면 주식 (고구마·감자·옥수수)
+    private static final double SOUP_MAIN_MIN_PROTEIN_G = 15;    // 국 중에서 단백질이 이 이상이고
+    private static final int SOUP_MAIN_MIN_KCAL = 150;           // 칼로리가 이 이상이면 단백질 국
+
+    /** 다른 단백질 반찬 옆에 곁들일 수 있는 단백질 (고기·생선 하나 + 이 분류 하나, 또는 이 분류끼리 다른 분류 둘) */
+    private static final Set<String> SIDE_PROTEIN_CATEGORIES = Set.of("계란", "두부/콩", "유제품", "단백질보충식품");
+
+    // 끼니별 조합 틀 (역할 순서 = 화면에 보이는 순서). 같은 틀이 여러 번 있으면 그만큼 자주 뽑힘
+    // 한 그릇 음식(COMPLETE)은 국·다른 주식과 묶지 않음 (예: 회덮밥 + 육개장 같은 조합이 나오지 않게)
+    private static final Role ST = Role.STAPLE, PR = Role.PROTEIN, VG = Role.VEG, SP = Role.SOUP, SM = Role.SOUP_MAIN,
+                              FR = Role.FRUIT, SN = Role.SNACK, CP = Role.COMPLETE;
+    private static final Role[][] TEMPLATES_BREAKFAST = {
+        {ST, PR, VG}, {ST, PR, VG}, {ST, PR, FR}, {ST, PR, PR}, {ST, PR}, {CP}, {CP, FR}, {CP, VG}};
+    private static final Role[][] TEMPLATES_MAIN = {   // 점심·저녁
+        {ST, PR, VG}, {ST, PR, VG}, {ST, PR, PR, VG}, {ST, PR, SP}, {ST, PR, VG, SP}, {ST, SM, VG}, {CP}, {CP, VG}, {CP, FR}};
+    private static final Role[][] TEMPLATES_SNACK = {
+        {SN}, {SN, SN}, {FR, SN}, {FR, PR}, {PR}, {PR, PR}, {FR}};
+
+    /** 끼니별 후보 결과: combos = AI에게 보낼 끼니별 조합, foods = 조합에 쓰인 음식(중복 없음, 이름·칼로리 확인용),
+     *  idsByMeal = 끼니별 조합에 쓰인 음식 id, targets = 끼니별 목표 칼로리 */
+    private record MealPick(Map<String, List<Map<String, Object>>> combos, List<Map<String, Object>> foods,
+                            Map<String, Set<Long>> idsByMeal, Map<String, Integer> targets) {}
+
+    /** 조합에 들어갈 음식 1개 (1인분 기준 영양 포함) */
+    private record Item(FoodDb food, BigDecimal portion, int kcal, double protein, double carbs, double fat, double grams, Role role) {
+        long id() { return food.getFoodId().longValue(); }
+    }
+
+    /** 한 끼 조합 (음식들의 1인분 영양 합) */
+    private record Combo(List<Item> items, int kcal, double protein, double carbs, double fat, double grams) {}
+
+    private record Scored(Combo combo, double score) {}
 
     /**
-     * 후보 음식 고르기 (끼니별). 끼니마다 food_db.meal_types에 그 끼니가 있는 음식만 따로 뽑는다.
-     * 약 복용자면 avoid_for_diet_drug=0(괜찮음)인 음식만 쓴다. 1(금지)과 NULL(모름)은 DB에서부터 뺀다.
-     * 매번 섞어서 고르고, 한 끼니 안에서 분류별로 개수를 제한해 한 분류로 쏠리지 않게 한다.
-     * 한 음식이 여러 끼니 후보에 뽑히면 AI에게는 한 번만 보내고, 그 음식의 meal_types에 뽑힌 끼니를 모두 적는다.
+     * 끼니별 한 끼 조합 5개씩 만들기.
+     * 쓸 수 있는 음식: food_db.meal_types에 그 끼니가 있고, 목표 태그(rec_goal)가 이 목표에 맞는 음식.
+     *   약 복용자면 avoid_for_diet_drug=0(괜찮음)인 음식만 (1(금지)과 NULL(모름)은 DB에서부터 뺌). 못 먹는 음식도 뺌.
+     * 조합 칼로리가 그 끼니 목표 칼로리의 ±10% 안에 드는 것만 쓴다 (간식처럼 작은 끼니는 최소 ±15kcal). 허용 폭은 넓히지 않는다.
+     * 기초대사량이 있으면 조합 칼로리는 '기초대사량 × 끼니 비율' 이상이어야 한다 (그러면 하루 합계가 항상 기초대사량 이상).
+     * 조합이 모자라면 태그가 없는 음식 중 영양 수치(fitsFocus)가 맞는 음식을 더해서 다시 만든다.
+     * 탄탄한 몸이면 조합마다 단백질 최소량도 지킨다. 매번 무작위로 만들어서 추천이 달라진다.
      */
-    private MealPick pickFoods(boolean excludeDietDrug, List<String> avoid, int target, String foodFocus) {
+    private MealPick pickMeals(boolean excludeDietDrug, List<String> avoid, int target, String foodFocus, Integer proteinTarget, Integer bmr) {
         List<FoodDb> all = new ArrayList<>(excludeDietDrug ? foods.findByAvoidForDietDrugFalse() : foods.findAll());
 
         Map<String, Integer> targets = new LinkedHashMap<>();
+        Map<String, List<Map<String, Object>>> mealCombos = new LinkedHashMap<>();
         Map<String, Set<Long>> idsByMeal = new LinkedHashMap<>();
-        Map<Long, Map<String, Object>> union = new LinkedHashMap<>();   // food_id → AI에게 보낼 음식 정보
-        Map<Long, List<String>> mealsOf = new HashMap<>();              // food_id → 이 음식이 후보로 뽑힌 끼니들
+        Map<Long, Map<String, Object>> union = new LinkedHashMap<>();   // food_id → 이름·칼로리 (AI 응답 확인용)
 
         for (int i = 0; i < MEAL_KO.length; i++) {
             String ko = MEAL_KO[i];
             int mealTarget = (int) Math.round(target * MEAL_RATIO[i]);
             targets.put(ko, mealTarget);
-            int maxKcal = Math.min(MAX_FOOD_KCAL, (int) Math.round(mealTarget * MEAL_FOOD_MAX_RATIO));
+            double minProtein = proteinTarget == null ? 0 : proteinTarget * MEAL_RATIO[i] * COMBO_PROTEIN_MIN_RATIO;
 
-            List<FoodDb> pool = new ArrayList<>(all);
-            Collections.shuffle(pool);
-            // 목표에 맞는 음식을 앞으로 (정렬은 안정 정렬이라 같은 그룹 안에서는 섞인 순서 유지 → 매번 다른 추천).
-            // 맞는 음식이 모자라면 나머지가 뒤에서 채워서 '후보 부족' 오류가 나지 않음
-            if (foodFocus != null) pool.sort(Comparator.comparing((FoodDb f) -> !fitsFocus(f, foodFocus)));
-            Set<Long> ids = new LinkedHashSet<>();
-            Map<String, Integer> perCategory = new HashMap<>();
-            for (FoodDb f : pool) {
-                if (ids.size() >= FOODS_PER_MEAL[i]) break;
-                if (!hasMealType(f, MEAL_CODE[i])) continue;
-                if (EXCLUDE_FOOD_CATEGORIES.contains(f.getFoodCategory())) continue;
-                if (containsAny(f.getFoodName(), avoid)) continue;
-
-                BigDecimal portion = portionOf(f);
-                int kcal = kcalOf(f, portion);
-                if (kcal < MIN_FOOD_KCAL || kcal > maxKcal) continue;
-
-                int n = perCategory.getOrDefault(f.getFoodCategory(), 0);
-                if (n >= FOODS_PER_CATEGORY_PER_MEAL) continue;
-                perCategory.put(f.getFoodCategory(), n + 1);
-
-                long id = f.getFoodId().longValue();
-                ids.add(id);
-                union.computeIfAbsent(id, k -> foodMap(f, portion, kcal));
-                mealsOf.computeIfAbsent(id, k -> new ArrayList<>()).add(ko);
-            }
-            if (ids.size() < MIN_FOODS_PER_MEAL)
+            // 기초대사량 하한: 4끼 조합이 모두 '기초대사량 × 끼니 비율' 이상이면 어떤 조합을 골라도 하루 합계가 기초대사량 이상 (비율 합 100%)
+            int minKcal = bmr == null ? 0 : (int) Math.ceil(bmr * MEAL_RATIO[i]);
+            List<Combo> combos = pickDiverse(buildCombos(all, i, mealTarget, avoid, foodFocus, minProtein, minKcal), mealTarget, foodFocus);
+            if (combos.size() < MIN_COMBOS_PER_MEAL)
                 throw new IllegalStateException("추천에 쓸 " + ko + " 음식 데이터가 부족해요");
+
+            List<Map<String, Object>> comboMaps = new ArrayList<>();
+            Set<Long> ids = new LinkedHashSet<>();
+            for (int n = 0; n < combos.size(); n++) {
+                Combo c = combos.get(n);
+                comboMaps.add(comboMap(MEAL_PREFIX[i] + (n + 1), c));
+                for (Item it : c.items()) {
+                    ids.add(it.id());
+                    union.computeIfAbsent(it.id(), k -> foodMap(it.food(), it.portion(), it.kcal()));
+                }
+            }
+            mealCombos.put(ko, comboMaps);
             idsByMeal.put(ko, ids);
         }
-        for (Map.Entry<Long, Map<String, Object>> e : union.entrySet())
-            e.getValue().put("meal_types", mealsOf.get(e.getKey()));   // 예: ["아침","간식"] → AI는 이 끼니에만 이 음식을 쓸 수 있음
-        return new MealPick(new ArrayList<>(union.values()), idsByMeal, targets);
+        return new MealPick(mealCombos, new ArrayList<>(union.values()), idsByMeal, targets);
+    }
+
+    /** 한 끼니의 조합 후보를 넉넉히 만든다 (5개 이상 나오면 거기서 멈춤). 조건은 좁은 것부터 단계적으로 넓힘 */
+    private List<Combo> buildCombos(List<FoodDb> all, int mealIdx, int mealTarget, List<String> avoid, String focus, double minProtein, int minKcal) {
+        Role[][] templates = mealIdx == 0 ? TEMPLATES_BREAKFAST : mealIdx == MEAL_KO.length - 1 ? TEMPLATES_SNACK : TEMPLATES_MAIN;
+        List<Combo> found = new ArrayList<>();
+        for (boolean widen : new boolean[] {false, true}) {    // false = 목표 태그가 있는 음식만, true = 태그 없어도 수치가 맞는 음식 추가
+            Map<Role, List<Item>> pool = poolFor(all, MEAL_CODE[mealIdx], mealTarget, avoid, focus, widen);
+            double protein = widen ? minProtein * 0.7 : minProtein;   // 음식을 넓힌 단계에서만 단백질 기준을 조금 낮춤
+            for (double tol : COMBO_KCAL_TOLERANCES) {
+                found = generate(pool, templates, mealTarget, tol, protein, minKcal);
+                if (found.size() >= COMBOS_PER_MEAL) return found;
+            }
+        }
+        return found;   // 그래도 모자라면 있는 만큼만 (호출한 쪽에서 3개 미만이면 오류)
+    }
+
+    /** 이 끼니에 쓸 수 있는 음식을 역할별로 모은다 */
+    private Map<Role, List<Item>> poolFor(List<FoodDb> all, String mealCode, int mealTarget, List<String> avoid, String focus, boolean widen) {
+        double widest = COMBO_KCAL_TOLERANCES[COMBO_KCAL_TOLERANCES.length - 1];
+        int maxKcal = Math.min(MAX_FOOD_KCAL, (int) Math.round(mealTarget * (1 + widest)) + COMBO_MIN_SLACK);   // 이보다 큰 음식은 어떤 조합에도 못 들어감
+        Map<Role, List<Item>> pool = new EnumMap<>(Role.class);
+        for (FoodDb f : all) {
+            if (!hasMealType(f, mealCode)) continue;
+            if (EXCLUDE_FOOD_CATEGORIES.contains(f.getFoodCategory())) continue;
+            if (containsAny(f.getFoodName(), avoid)) continue;
+            if (!fitsGoal(f, focus) && !(widen && fitsFocus(f, focus))) continue;
+
+            BigDecimal portion = portionOf(f);
+            int kcal = kcalOf(f, portion);
+            if (kcal < 0 || kcal > maxKcal) continue;
+            BigDecimal base = f.getServingSizeG();
+            double protein = nutrient(f.getProtein(), portion, base);
+            double carbs = nutrient(f.getCarbs(), portion, base);
+            double fat = nutrient(f.getFat(), portion, base);
+            Role role = roleOf(f, kcal, protein, carbs);
+            if (role == null) continue;
+            pool.computeIfAbsent(role, k -> new ArrayList<>())
+                .add(new Item(f, portion, kcal, protein, carbs, fat, portion.doubleValue(), role));
+        }
+        return pool;
+    }
+
+    /** 음식의 역할. 분류가 기본이고, 한 그릇 음식·전분 채소·단백질 국은 영양 수치로 바꿈. 조합에 못 쓰는 분류면 null */
+    private static Role roleOf(FoodDb f, int kcal, double protein, double carbs) {
+        String cat = f.getFoodCategory();
+        Role base = ROLE_BY_CATEGORY.get(cat);
+        if (base == null) return null;
+        if (COMPLETE_CATEGORIES.contains(cat) && kcal >= COMPLETE_MIN_KCAL && protein >= COMPLETE_MIN_PROTEIN_G) return Role.COMPLETE;
+        if ("채소".equals(cat) && carbs >= STARCHY_CARBS_G) return Role.STAPLE;
+        if (base == Role.SOUP && protein >= SOUP_MAIN_MIN_PROTEIN_G && kcal >= SOUP_MAIN_MIN_KCAL) return Role.SOUP_MAIN;
+        return base;
+    }
+
+    /** 조합 틀대로 무작위로 음식을 뽑아 보고, 칼로리·단백질 조건에 맞는 조합만 모은다 (같은 조합은 한 번만) */
+    private List<Combo> generate(Map<Role, List<Item>> pool, Role[][] templates, int mealTarget, double tol, double minProtein, int minKcal) {
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        double slack = Math.max(mealTarget * tol, COMBO_MIN_SLACK);
+        // 기초대사량 하한이 끼니 상한(목표+여유)보다 높으면(= 목표 칼로리 자체가 기초대사량보다 낮은 경우) 조합이 하나도 안 나오므로 상한까지만 요구
+        int floor = Math.min(minKcal, (int) Math.floor(mealTarget + slack));
+        Map<String, Combo> out = new LinkedHashMap<>();
+        for (int t = 0; t < COMBO_TRIES; t++) {
+            Role[] tpl = templates[rnd.nextInt(templates.length)];
+            List<Item> picked = new ArrayList<>();
+            boolean ok = true;
+            for (Role r : tpl) {
+                List<Item> list = pool.get(r);
+                if (list == null || list.isEmpty()) { ok = false; break; }
+                Item it = list.get(rnd.nextInt(list.size()));
+                for (Item p : picked) {
+                    if (p.id() == it.id() || !proteinPairOk(p, it)) ok = false;   // 같은 음식 두 번 금지, 어울리지 않는 단백질 짝 금지
+                }
+                if (!ok) break;
+                picked.add(it);
+            }
+            if (!ok) continue;
+
+            int kcal = 0;
+            double protein = 0, carbs = 0, fat = 0, grams = 0;
+            for (Item it : picked) { kcal += it.kcal(); protein += it.protein(); carbs += it.carbs(); fat += it.fat(); grams += it.grams(); }
+            if (Math.abs(kcal - mealTarget) > slack) continue;
+            if (protein < minProtein) continue;
+            if (kcal < floor) continue;     // 기초대사량 하한
+
+            List<Long> idList = new ArrayList<>();
+            for (Item it : picked) idList.add(it.id());
+            Collections.sort(idList);
+            out.putIfAbsent(idList.toString(), new Combo(picked, kcal, protein, carbs, fat, grams));
+        }
+        return new ArrayList<>(out.values());
+    }
+
+    /** 단백질 반찬 두 개를 한 조합에 같이 쓸 수 있는지. '고기·생선 + 계란·두부·유제품·보충식품'이거나, 곁들임 단백질끼리 분류가 다를 때만 (참치회 + 닭다리살 같은 조합 방지) */
+    private static boolean proteinPairOk(Item a, Item b) {
+        if (a.role() != Role.PROTEIN || b.role() != Role.PROTEIN) return true;
+        boolean sa = SIDE_PROTEIN_CATEGORIES.contains(a.food().getFoodCategory());
+        boolean sb = SIDE_PROTEIN_CATEGORIES.contains(b.food().getFoodCategory());
+        if (sa != sb) return true;
+        return sa && !java.util.Objects.equals(a.food().getFoodCategory(), b.food().getFoodCategory());
+    }
+
+    /** 점수가 높은 순으로 5개 고르되, 대표 음식(단백질이 가장 많은 음식)이 겹치지 않게 다양하게 */
+    private List<Combo> pickDiverse(List<Combo> found, int mealTarget, String focus) {
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        List<Scored> list = new ArrayList<>();
+        for (Combo c : found) list.add(new Scored(c, comboScore(c, mealTarget, focus) + rnd.nextDouble() * 0.15));   // 조금 섞어서 매번 다르게
+        list.sort(Comparator.comparingDouble(Scored::score).reversed());
+
+        List<Combo> out = new ArrayList<>();
+        Set<Long> anchors = new HashSet<>();
+        for (Scored s : list) {
+            if (out.size() >= COMBOS_PER_MEAL) break;
+            if (anchors.add(anchorOf(s.combo()))) out.add(s.combo());
+        }
+        for (Scored s : list) {   // 대표 음식이 겹쳐도 5개가 안 되면 점수 순으로 채움
+            if (out.size() >= COMBOS_PER_MEAL) break;
+            if (!out.contains(s.combo())) out.add(s.combo());
+        }
+        return out;
+    }
+
+    /** 조합 점수: 끼니 목표 칼로리에 가까울수록, 단백질 비율이 높을수록 높음. 체중 감량이면 같은 양에 열량이 낮은 조합을 조금 더 우대 */
+    private static double comboScore(Combo c, int mealTarget, String focus) {
+        double closeness = 1.0 - Math.abs(c.kcal() - mealTarget) / (double) Math.max(1, mealTarget);
+        double proteinRatio = c.kcal() > 0 ? c.protein() * 4 / c.kcal() : 0;
+        double score = closeness + 0.6 * proteinRatio;
+        if (FOCUS_LOW_KCAL.equals(focus) && c.grams() > 0) score -= 0.1 * c.kcal() / c.grams();
+        return score;
+    }
+
+    /** 조합의 대표 음식 id (단백질이 가장 많은 음식) */
+    private static long anchorOf(Combo c) {
+        return Collections.max(c.items(), Comparator.comparingDouble(Item::protein).thenComparingInt(Item::kcal)).id();
+    }
+
+    /** AI에게 보낼 조합 정보 (id 예: B1 = 아침 1번). 칼로리·영양은 음식 1인분 값을 더한 것 */
+    private static Map<String, Object> comboMap(String id, Combo c) {
+        List<Long> foodIds = new ArrayList<>();
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Item it : c.items()) {
+            foodIds.add(it.id());
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("food_id", it.food().getFoodId());
+            m.put("name", it.food().getFoodName());
+            m.put("amount", it.portion().stripTrailingZeros().toPlainString() + it.food().getServingUnit());   // 예: 210g
+            m.put("kcal", it.kcal());
+            m.put("protein_g", round1(it.protein()));
+            items.add(m);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("food_ids", foodIds);
+        m.put("items", items);
+        m.put("kcal", c.kcal());
+        m.put("protein_g", round1(c.protein()));
+        m.put("carbs_g", round1(c.carbs()));
+        m.put("fat_g", round1(c.fat()));
+        return m;
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10) / 10.0;
     }
 
     /** 목표 방향에 맞는 음식인지. 저칼로리 = 1g당 열량이 낮음, 고단백 = 열량 중 단백질 비율이 높음 (1인분 기준) */
@@ -338,6 +571,15 @@ public class RecommendService {
             return protein * 4 / kcal >= HIGH_PROTEIN_RATIO;
         }
         return false;
+    }
+
+    /** 목표 태그(food_db.rec_goal)가 이 목표에 맞는지. DIET=다이어트 / MUSCLE=운동 / BOTH=둘 다 / NULL=추천 안 함. 목표가 없으면 태그가 있는 음식은 모두 통과 */
+    private static boolean fitsGoal(FoodDb f, String focus) {
+        String t = f.getRecGoal();
+        if (t == null || t.isBlank()) return false;                 // 추천하지 않는 음식 (먹은 음식 기록용으로만 사용)
+        if (focus == null) return true;
+        if (GOAL_TAG_BOTH.equals(t)) return true;
+        return (FOCUS_LOW_KCAL.equals(focus) ? GOAL_TAG_DIET : GOAL_TAG_MUSCLE).equals(t);
     }
 
     /** food_db.meal_types("BREAKFAST,LUNCH,SNACK")에 그 끼니 코드가 있는지. 비어 있거나 NULL이면 어느 끼니에도 추천하지 않음 */
