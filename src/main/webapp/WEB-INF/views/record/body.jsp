@@ -5,9 +5,9 @@
 <head><bt:head title="체성분 기록"/>
 <style>
 /* 체성분 입력: 업로드 영역 축소 + 잘 인식되는 캡처 안내 (이 화면 전용) */
-.grid-main .stack label.drop{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;height:auto;min-height:0;padding:16px 18px;text-align:left;cursor:pointer}
+.grid-main .stack label.drop{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:14px;height:auto;min-height:0;padding:16px 18px;text-align:center;cursor:pointer}
 .grid-main .stack label.drop .plus{flex:none;margin:0;width:40px;height:40px;font-size:22px}
-.grid-main .stack label.drop .dtxt{display:flex;flex-direction:column;gap:2px}
+.grid-main .stack label.drop .dtxt{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
 .grid-main .stack label.drop .dtxt b{font-size:17px;line-height:1.3}
 .grid-main .stack label.drop .dtxt .small{font-size:14px!important;line-height:1.25}
 .grid-main .stack .btn.loadbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.3;text-align:center;font-size:17px}
