@@ -4,7 +4,7 @@
 <html lang="ko">
 <head><bt:head title="목표 리포트"/></head>
 <body>
-<%-- S-13 목표 리포트 (report_goal_01) · 값: goal (member_goal), bodyHistory (body_composition), goalChecks, chatSummary. 차트는 Chart.js --%>
+<%-- S-13 목표 리포트 (report_goal_01) · 값: goal (member_goal), history (body_composition), bodyBars(11/24 체성분 변화 막대). 차트는 Chart.js --%>
 <bt:gnb active="report"/>
 <main class="wrap page">
   <div class="phead"><div><h1>목표 리포트</h1>
@@ -68,43 +68,81 @@
   <div class="box chart-box mt32">
     <div class="spread"><h2>체중 추이</h2><span class="small muted">측정할 때마다 추가돼요</span></div>
     <c:choose>
-      <c:when test="${not empty history}"><div style="max-width:820px;height:280px"><canvas id="weightChart" aria-label="체중 추이 차트" role="img"></canvas></div></c:when>
+      <c:when test="${not empty history}"><div style="max-width:820px;height:280px"><canvas id="weightChart" aria-label="체중 추이 차트" role="img"></canvas></div><p class="small muted mt8" id="chartNote"></p></c:when>
       <c:otherwise><p class="first-empty">체성분 기록이 쌓이면 추이를 그려 드려요.</p></c:otherwise>
     </c:choose>
   </div>
 
+  <%-- 11/24 아래 칸: 왼쪽 코치 비만두 안내 · 오른쪽 체성분 변화 (목표 체크 · 코치 대화 요약 · 유료 칸 삭제) --%>
+  <style>
+    .co-intro .co-head { display: flex; gap: 14px; align-items: center; }
+    .co-intro .co-head img { width: 84px; height: 84px; object-fit: contain; flex: none; mix-blend-mode: multiply; }
+    .co-intro .co-head h2 { margin: 0; }
+    .co-intro .co-role { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+    .co-intro .co-can { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
+    .co-intro .co-can li { display: grid; grid-template-columns: 96px 1fr; gap: 8px; font-size: 13.5px; line-height: 1.6; }
+    .co-intro .co-can b { font-weight: 700; color: var(--ink); }
+    .co-intro .co-can span { color: var(--ink-2); }
+    .bc-sub { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+    .pg-list { display: grid; gap: 26px; margin-top: 22px; }
+    .pg-n { display: block; font-size: 14px; margin-bottom: 10px; }
+    .pg-track { position: relative; height: 16px; border-radius: 8px; background: #EEF1EF; border: 1px solid #D9DED9; }
+    .pg-track i { position: absolute; left: 0; top: 0; bottom: 0; background: #0B7A5F; border-radius: 8px 0 0 8px; }
+    .pg-track em { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: #0E1A16; border-radius: 2px; }
+    .pg-track.keep i { border-radius: 0; }
+    .pg-track.keep i.bad { background: #C2410C; }
+    .pg-track s { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed #9AA5A0; }
+    .pg-lab { position: relative; height: 44px; margin-top: 8px; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+    .pg-lab span { position: absolute; top: 0; }
+    .pg-lab .l { left: 0; }
+    .pg-lab .r { right: 0; text-align: right; }
+    .pg-lab .m { transform: translateX(-50%); text-align: center; white-space: nowrap; }
+    .pg-lab b { font-size: 13px; color: var(--ink); }
+    .pg-lab b.g { color: #0B7A5F; }
+    .pg-lab b.o { color: #C2410C; }
+    .pg-plain { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-3); }
+    .pg-plain b { font-size: 16px; color: var(--ink); }
+  </style>
   <div class="grid2 mt32">
-    <div>
-      <div class="box">
-        <h2>시작 대비 체성분 변화</h2>
-        <c:choose>
-          <c:when test="${history.size() >= 2}">
-          <c:set var="first" value="${history[fn:length(history) - 1]}"/>
-          <c:set var="last" value="${history[0]}"/>
-          <c:set var="dw" value="${last.weight - first.weight}"/>
-          <c:set var="dm" value="${last.skeletalMuscle - first.skeletalMuscle}"/>
-          <div class="grid3 num" style="gap:20px">
-            <div><span class="small muted">체중</span><div style="font-size:22px;font-weight:700">${dw >= 0 ? '+' : ''}<fmt:formatNumber value="${dw}" pattern="0.0"/>kg</div></div>
-            <div><span class="small muted">골격근량</span><div style="font-size:22px;font-weight:700">${dm >= 0 ? '+' : ''}<fmt:formatNumber value="${dm}" pattern="0.0"/>kg</div></div>
-            <div><span class="small muted">체지방량</span><div style="font-size:22px;font-weight:700"><c:choose><c:when test="${last.bodyFatMass != null and first.bodyFatMass != null}"><c:set var="df" value="${last.bodyFatMass - first.bodyFatMass}"/>${df >= 0 ? '+' : ''}<fmt:formatNumber value="${df}" pattern="0.0"/>kg</c:when><c:otherwise>—</c:otherwise></c:choose></div></div>
-          </div>
-          </c:when>
-          <c:otherwise><p class="first-empty">두 번 이상 측정하면 시작과 비교해 드려요.</p></c:otherwise>
-        </c:choose>
+    <div class="box co-intro">
+      <div class="co-head">
+        <img src="${ctx}/img/char/coach-blue.png" alt="">
+        <div><h2>코치 비만두</h2><p class="co-role">목표 리포트 안내</p></div>
       </div>
-      <div class="box"><h2>목표 체크</h2>
-        <c:choose>
-          <c:when test="${empty checks}"><div class="ch-empty"><img src="${ctx}/img/char/diet-6.png" alt=""><p>기록이 쌓이면 목표 체크가 채워져요.<br>비만두가 기다리고 있어요.</p></div></c:when>
-          <c:otherwise><bt:list items="${checks}" emptyText="기록이 쌓이면 목표 체크가 채워져요."/></c:otherwise>
-        </c:choose></div>
+      <ul class="co-can">
+        <li><b>여기서 보는 것</b><span>목표 진행률 · 남은 체중 · 예상 도달일, 비만두 단계, 목표 기간 체중 그래프와 체성분 변화를 한눈에 봐요.</span></li>
+        <li><b>기록되는 것</b><span>[기록 › 체성분]에 저장할 때마다 그래프에 점이 하나 생기고, 진행률 · 예상 도달일 · 체성분 변화가 다시 계산돼요.</span></li>
+        <li><b>목표 바꾸기</b><span>오른쪽 위 [목표 변경]에서 목표 체중 · 기간을 바꾸면 그래프 길이도 같이 바뀌어요.</span></li>
+      </ul>
     </div>
-    <div>
-      <div class="box">
-        <h2>목표 기간 코치 대화 요약</h2>
-        <bt:list items="${summary}" emptyText="코치와 대화하면 요약이 생겨요."/>
-        <a class="link mt8" style="display:inline-block" href="${ctx}/coach">대화 이어가기 ›</a>
-      </div>
-      <c:if test="${me == null or me.plan != 'PAID'}"><a class="lock mt24" href="${ctx}/plan"><span><b>상세 분석 · 기간별 비교</b><br>유료 플랜에서 볼 수 있어요</span><span>›</span></a></c:if>
+    <div class="box">
+      <h2>체성분 변화</h2>
+      <c:choose>
+        <c:when test="${empty bodyBars}"><p class="first-empty">목표를 시작한 뒤 체성분을 기록하면 시작 → 현재 → 목표로 보여 드려요.</p></c:when>
+        <c:otherwise>
+        <p class="bc-sub">목표 시작(<bt:date value="${goal.startDate}" pattern="M/d"/>) → 현재(<bt:date value="${history[0].inputDate}" pattern="M/d"/> 측정) → 목표</p>
+        <div class="pg-list">
+          <c:forEach var="b" items="${bodyBars}">
+          <div class="pg">
+            <b class="pg-n">${b.name}</b>
+            <c:choose>
+              <c:when test="${b.kind == 'goal'}">
+              <div class="pg-track"><i style="width:${b.pct}%"></i><em style="left:${b.pct}%"></em></div>
+              <div class="pg-lab"><span class="l">시작<br><b>${b.start}kg</b></span><span class="m" style="left:${b.labelPos}%"><b class="g">${b.pct}% 감량</b><br>현재 ${b.now}kg</span><span class="r">목표<br><b>${b.target}kg</b></span></div>
+              </c:when>
+              <c:when test="${b.kind == 'keep'}">
+              <div class="pg-track keep"><i class="${b.ok ? '' : 'bad'}" style="left:${b.fillLeft}%;width:${b.fillWidth}%"></i><s style="left:${b.linePos}%"></s><em style="left:${b.nowPos}%"></em></div>
+              <div class="pg-lab"><span class="m" style="left:${b.linePos}%">지킬 선<br><b>${b.start}kg</b></span><span class="r"><b class="${b.ok ? 'g' : 'o'}">${(b.ok ? '지키는 중' : '줄었어요') += ' ' += b.change}</b><br>현재 ${b.now}kg</span></div>
+              </c:when>
+              <c:otherwise>
+              <div class="pg-plain"><span>시작 ${b.start}kg → 현재 ${b.now}kg</span><b>${b.change}</b></div>
+              </c:otherwise>
+            </c:choose>
+          </div>
+          </c:forEach>
+        </div>
+        </c:otherwise>
+      </c:choose>
     </div>
   </div>
 
@@ -117,23 +155,30 @@
     const dayOf = s => Math.round((new Date(s + 'T00:00') - day0) / 86400000);
     const md = n => { const t = new Date(day0.getTime() + n * 86400000); return (t.getMonth() + 1) + '/' + t.getDate(); };
     // 실제 체중: history는 최신순 → 뒤집어서 오래된 순
-    const actual = [<c:forEach var="b" items="${history}" varStatus="s"><c:if test="${b.weight != null}">{ x: dayOf('${b.inputDate}'), y: ${b.weight} },</c:if></c:forEach>].reverse();
+    const actual = [<c:forEach var="b" items="${history}" varStatus="s"><c:if test="${b.weight != null}">{ x: dayOf('${b.inputDate}'), y: ${b.weight} },</c:if></c:forEach>].reverse().filter(p => p.x > 0);   // 11/24 목표 시작 전 기록은 빼고
     const sw = ${goal != null and goal.startWeight != null ? goal.startWeight : 'null'};
     const tw = ${goal != null and goal.targetWeight != null ? goal.targetWeight : 'null'};
     const td = ${goal != null and goal.targetDate != null ? "dayOf('" += goal.targetDate += "')" : 'null'};
     const ed = ${goal != null and goal.expectedDate != null and !goal.muscleGoal() ? "dayOf('" += goal.expectedDate += "')" : 'null'};
+    if (sw != null) actual.unshift({ x: 0, y: sw });   // 11/24 시작 체중을 첫 점(0일째)으로
     const guide = sw != null && tw != null && td != null ? [{ x: 0, y: sw }, { x: td, y: tw }] : [];
     const last = actual[actual.length - 1];
-    const trend = last && ed != null && tw != null ? [last, { x: ed, y: tw }] : [];
+    // 11/24 예상 도달일이 목표일 뒤면 목표일에서 자르고, 그날 예상 체중을 주황 점으로
+    const late = ed != null && td != null && ed > td;
+    const trend = last && ed != null && tw != null ? [last, late ? { x: td, y: Math.round((last.y + (tw - last.y) * (td - last.x) / (ed - last.x)) * 10) / 10 } : { x: ed, y: tw }] : [];
     const xs = [...actual, ...guide, ...trend].map(p => p.x);
     const ys = [...actual, ...guide, ...trend].map(p => p.y);
+    const note = document.getElementById('chartNote');
+    if (note && td != null) note.textContent = late && trend.length
+      ? '지금 속도면 목표일(' + md(td) + ')에 약 ' + trend[1].y + 'kg이에요. 목표 체중 ' + tw + 'kg은 ' + md(ed) + '쯤 도달해요. 기간을 늘리려면 [목표 변경]에서 바꿔 주세요.'
+      : '목표 기간(' + md(0) + ' ~ ' + md(td) + ')만 보여요. 기간을 바꾸면 그래프도 같이 바뀌어요.';
     new Chart(document.getElementById('weightChart'), {
       type: 'line',
       data: {
         datasets: [
           { label: '실제 체중', data: actual, borderColor: '#0E1A16', backgroundColor: '#0E1A16', borderWidth: 2.5, pointRadius: 3.5, tension: 0 },
           ...(guide.length ? [{ label: '목표 가이드', data: guide, borderColor: '#9AA5A0', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0 }] : []),
-          ...(trend.length ? [{ label: '예상 추세', data: trend, borderColor: '#0B7A5F', backgroundColor: '#0B7A5F', borderDash: [2, 4], borderWidth: 2.5, pointRadius: [0, 5] }] : [])
+          ...(trend.length ? [{ label: '예상 추세', data: trend, borderColor: late ? '#C2410C' : '#0B7A5F', backgroundColor: late ? '#C2410C' : '#0B7A5F', borderDash: [2, 4], borderWidth: 2.5, pointRadius: [0, 5] }] : [])
         ]
       },
       options: {
@@ -146,7 +191,7 @@
         },
         scales: {
           y: { grid: { color: '#EEF1EF' }, suggestedMin: Math.floor(Math.min(...ys)) - 0.5, suggestedMax: Math.ceil(Math.max(...ys)) + 0.5, ticks: { callback: v => v + 'kg' } },
-          x: { type: 'linear', min: Math.min(0, ...xs), max: Math.ceil(Math.max(...xs) / 7) * 7, grid: { display: false }, ticks: { stepSize: 7, callback: v => md(v) } }
+          x: { type: 'linear', min: 0, max: td != null ? td : Math.ceil(Math.max(...xs) / 7) * 7, grid: { display: false }, ticks: { stepSize: 7, callback: v => md(v) } }
         }
       }
     });
