@@ -37,7 +37,7 @@
 </style>
 <div class="bye-pop" id="byePop" role="dialog" aria-modal="true" aria-labelledby="byeTitle">
   <div class="card">
-    <img src="${ctx}/img/char/coach-green.png" alt="">
+    <img src="${ctx}/img/char/bye-mandu.png" alt="">
     <h2 id="byeTitle">탈퇴가 완료되었습니다</h2>
     <p>회원님의 기록은 모두 삭제되었어요.<br>그동안 바디톡과 함께해 주셔서 고마워요.</p>
     <button class="btn dark" type="button" id="byeOk">확인</button>

@@ -7,7 +7,7 @@
 <%-- 챌린지 목록 · 값: daily(데일리 기록 챌린지, 맨 앞 카드), joined(참여 중·신청함), open(둘러보기: 모집중 먼저, 진행중 / 모집 전은 안 보임), recruitCount·runningCount, done(완료한 챌린지) --%>
 <bt:gnb active="challenge"/>
 <main class="wrap page">
-  <div class="phead"><div><h1>챌린지</h1><p class="sub">모든 챌린지는 <b>기록 습관</b>을 만드는 기록 챌린지예요. 데일리도 운영자 챌린지도 따로 누를 버튼 없이 기록만 하면 자동으로 인증돼요.</p></div></div>
+  <div class="phead"><div><h1>챌린지</h1></div></div>
 
   <%-- 11/24 축하 띠: 끝난 날부터 7일 동안, 가장 최근에 달성한 챌린지 1개. [닫기]는 이 브라우저에서만 숨김 --%>
   <c:if test="${not empty hero}">
