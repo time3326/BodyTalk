@@ -10,6 +10,19 @@
 .mu-col label.drop.mu-drop:not(.has) .mu-pick .plus{grid-row:1/3;margin:0;width:40px;height:40px;font-size:22px}
 .mu-col label.drop.mu-drop:not(.has) .mu-pick b{font-size:17px;line-height:1.3}
 .mu-col label.drop.mu-drop:not(.has) .mu-pick .small{font-size:14px!important;line-height:1.25}
+/* 11/24 오늘 합계 아래 하루 권장 칼로리 + 남은 칼로리 (상태 클래스는 전역 .ok와 겹치지 않게 s-ok/s-low/s-over) */
+.kc-box{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#fafbfa}
+.kc-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink-3)}
+.kc-row b{font-size:15px;color:var(--ink);font-weight:700}
+.kc-left{margin-top:6px}.kc-left small{font-size:12px}.kc-left b{font-size:22px}.kc-left b small{font-size:14px;font-weight:600;margin-left:2px}
+.kc-left.s-ok b{color:#1f7a4d}.kc-left.s-low b{color:#c77700}.kc-left.s-over b{color:#c2410c}
+.kc-bar{position:relative;height:10px;margin:14px 0 6px;border-radius:999px;background:#eceeec}
+.kc-bar .zone{position:absolute;top:0;bottom:0;background:#cdebd9;border-radius:2px}
+.kc-bar .fill{position:absolute;left:0;top:0;bottom:0;max-width:100%;border-radius:999px;background:#1f7a4d}
+.kc-bar.s-low .fill{background:#e8a33d}.kc-bar.s-over .fill{background:#d9622b}
+.kc-ticks{position:relative;height:16px;font-size:11px;color:var(--ink-4)}
+.kc-ticks span{position:absolute;transform:translateX(-50%)}.kc-ticks span:first-child{transform:none}
+.kc-say{margin:8px 0 0;font-size:13px;color:var(--ink-3);line-height:1.55}
 </style>
 </head>
 <body>
@@ -59,6 +72,35 @@
           <p class="mu-sum"><span>오늘 합계</span><b class="num"><fmt:formatNumber value="${todaySum}"/> kcal</b></p>
           </c:when>
           <c:otherwise><p class="mu-empty">오늘 기록한 식사가 없어요.</p></c:otherwise>
+        </c:choose>
+        <%-- 11/24 하루 권장 칼로리 = 데일리 '내 범위'(kcalLow ~ kcalHigh). 남은 칼로리는 최대까지, 부족하면 최소까지, 넘으면 넘은 양 --%>
+        <c:set var="sumK" value="${empty todaySum ? 0 : todaySum}"/>
+        <c:choose>
+          <c:when test="${kr != null and kr.kcalTarget != null and !kr.exerciseOnly}">
+          <c:set var="lo" value="${kr.kcalLow}"/><c:set var="hi" value="${kr.kcalHigh}"/>
+          <c:set var="mx" value="${(hi > sumK ? hi : sumK) * 1.25}"/>
+          <c:set var="kst" value="${sumK lt lo ? 'low' : (sumK gt hi ? 'over' : 'ok')}"/>
+          <div class="kc-box">
+            <div class="kc-row"><span>하루 권장 칼로리</span><b class="num"><fmt:formatNumber value="${lo}" pattern="#,##0"/> ~ <fmt:formatNumber value="${hi}" pattern="#,##0"/> kcal</b></div>
+            <div class="kc-bar s-${kst}"><span class="zone" style="left:${lo * 100 / mx}%;width:${(hi - lo) * 100 / mx}%"></span><span class="fill" style="width:${sumK * 100 / mx}%"></span></div>
+            <div class="kc-ticks"><span style="left:0">0</span><span style="left:${lo * 100 / mx}%"><fmt:formatNumber value="${lo}" pattern="#,##0"/></span><span style="left:${hi * 100 / mx}%;margin-left:14px"><fmt:formatNumber value="${hi}" pattern="#,##0"/></span></div>
+            <c:choose>
+              <c:when test="${kst == 'low'}">
+              <div class="kc-row kc-left s-low"><span>더 먹어야 할 칼로리 <small>(최소까지)</small></span><b class="num"><fmt:formatNumber value="${lo - sumK}" pattern="#,##0"/><small>kcal</small></b></div>
+              <p class="kc-say">아직 권장 최소보다 적어요. <fmt:formatNumber value="${lo - sumK}" pattern="#,##0"/>kcal 이상 더 먹으면 오늘 데일리 칸이 초록이 돼요.</p>
+              </c:when>
+              <c:when test="${kst == 'over'}">
+              <div class="kc-row kc-left s-over"><span>권장 최대보다</span><b class="num"><fmt:formatNumber value="${sumK - hi}" pattern="#,##0"/><small>kcal 넘음</small></b></div>
+              <p class="kc-say">권장 최대보다 <fmt:formatNumber value="${sumK - hi}" pattern="#,##0"/>kcal 많이 먹었어요. 오늘 데일리 칸은 주황이에요.</p>
+              </c:when>
+              <c:otherwise>
+              <div class="kc-row kc-left s-ok"><span>남은 칼로리 <small>(최대까지)</small></span><b class="num"><fmt:formatNumber value="${hi - sumK}" pattern="#,##0"/><small>kcal</small></b></div>
+              <p class="kc-say">지금 권장 범위 안이에요. <fmt:formatNumber value="${hi - sumK}" pattern="#,##0"/>kcal까지는 더 먹어도 오늘 데일리 칸이 초록이에요.</p>
+              </c:otherwise>
+            </c:choose>
+          </div>
+          </c:when>
+          <c:when test="${kr != null and kr.kcalTarget == null}"><p class="kc-say">체성분을 기록하면 하루 권장 칼로리와 남은 칼로리가 여기 나와요.</p></c:when>
         </c:choose>
       </section>
     </div>

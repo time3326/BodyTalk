@@ -7,6 +7,7 @@ import com.smhrd.dto.GoalDto;
 import com.smhrd.service.AiServerException;
 import com.smhrd.service.BodyOcrService;
 import com.smhrd.service.CoachingService;
+import com.smhrd.service.DailyService;
 import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
@@ -33,12 +34,14 @@ public class RecordController {
     private final RecordService record;
     private final CoachingService coaching;
     private final BodyOcrService bodyOcr;
+    private final DailyService daily;   // 11/24 식단 탭 하루 권장 칼로리 (데일리 '내 범위'와 같은 계산)
 
-    public RecordController(PageDataService data, RecordService record, CoachingService coaching, BodyOcrService bodyOcr) {
+    public RecordController(PageDataService data, RecordService record, CoachingService coaching, BodyOcrService bodyOcr, DailyService daily) {
         this.data = data;
         this.record = record;
         this.coaching = coaching;
         this.bodyOcr = bodyOcr;
+        this.daily = daily;
     }
 
     // ---------- 체성분 ----------
@@ -170,6 +173,7 @@ public class RecordController {
     public String meal(HttpSession session, Model model) {
         String id = loginId(session);
         model.addAttribute("meals", data.mealsToday(id));
+        model.addAttribute("kr", id == null ? null : daily.range(id));   // 11/24 kcalLow ~ kcalHigh
         return "record/meal";
     }
 
