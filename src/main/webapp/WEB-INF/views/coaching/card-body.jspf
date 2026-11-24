@@ -18,7 +18,7 @@
         <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal} kcal</c:if></span></div>
         </c:forEach>
       </div>
-      <div class="cz-box"><h3>운동 <b class="num">${rec.exerciseMinutes}분</b><c:if test="${rec.stretchMinutes > 0}"><small class="cz-stn"> + 스트레칭 ${rec.stretchMinutes}분</small></c:if></h3>
+      <div class="cz-box"><h3>운동 <%-- 11/24 "65분(+스트레칭 10분)"을 한 덩어리로 오른쪽 끝에 --%><b class="num">${rec.exerciseMinutes}분<c:if test="${rec.stretchMinutes > 0}"><small class="cz-stn">(+스트레칭 ${rec.stretchMinutes}분)</small></c:if></b></h3>
         <c:forEach var="e" items="${rec.exercises}">
         <div class="cz-r"><span class="v w"><c:if test="${e.stretch}"><span class="cz-tag">스트레칭</span></c:if>${fn:escapeXml(e.exerciseName)}<c:if test="${e.sets != null and e.reps != null}"><small class="cz-sub">${e.sets}세트 × ${e.reps}회<c:if test="${e.fromLog}"> · <span class="cz-log">내 기록 반영</span></c:if></small></c:if></span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if><span class="e num">${e.minutes}분</span></div>
         </c:forEach>
