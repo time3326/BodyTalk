@@ -3,7 +3,6 @@ package com.smhrd.controller;
 import static com.smhrd.controller.SessionKeys.loginId;
 
 import com.smhrd.dto.AiRecommendDto;
-import com.smhrd.entity.Coaching;
 import com.smhrd.service.AiServerException;
 import com.smhrd.service.CoachingService;
 import jakarta.servlet.http.HttpSession;
@@ -36,7 +35,8 @@ public class AiCoachingController {
 
     /**
      * 11/19 홈 '오늘의 코칭' 카드가 화면을 연 뒤 따로 부르는 주소 (버튼 없이 자동 추천).
-     * 오늘 추천이 있으면 그대로 → 없으면 AI에게 새로 받아 저장 → 실패하면 가장 최근 추천(어제 추천)을 표시.
+     * 오늘 추천이 있으면 그대로 → 없으면 AI에게 새로 받아 저장. 어제 이전 추천은 보여 주지 않는다
+     * (오늘 체성분을 입력해야만 추천이 만들어지고, 실패하면 rec 없이 오류 문장만 돌려준다).
      * 카드 안쪽 HTML 조각(coaching/card.jsp)을 돌려주고, home.jsp 스크립트가 카드에 끼워 넣는다.
      */
     @PostMapping("/card")
@@ -47,13 +47,7 @@ public class AiCoachingController {
             try {
                 rec = coaching.recommendAndSave(id);
             } catch (IllegalStateException | AiServerException e) {
-                Coaching last = coaching.latestRow(id);
-                rec = coaching.read(last);
-                if (rec != null) {
-                    model.addAttribute("recStale", true);
-                    model.addAttribute("recDate", last.getCoachingDate());
-                }
-                model.addAttribute("recError", e.getMessage());
+                model.addAttribute("recError", e.getMessage());   // 지난 추천으로 대신하지 않음
             }
         }
         model.addAttribute("rec", rec);

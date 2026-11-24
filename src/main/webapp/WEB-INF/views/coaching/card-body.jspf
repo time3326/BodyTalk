@@ -31,8 +31,17 @@
     </div>
   </c:when>
   <c:otherwise>
-    <blockquote style="font-size:18px;color:#CFE3DB">추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</blockquote>
-    <c:if test="${not empty recError}"><div class="cz-say">${fn:escapeXml(recError)}</div></c:if>
-    <div class="acts"><button class="btn on-green" type="button" data-retry>다시 시도</button></div>
+    <%-- 오류 문장(recError)이 있으면 그 문장만 크게 (예: 오늘 체성분을 먼저 입력해 주세요). 없을 때만 기본 문구 --%>
+    <c:choose>
+      <c:when test="${not empty recError}"><blockquote style="font-size:20px;color:#CFE3DB">${fn:escapeXml(recError)}</blockquote></c:when>
+      <c:otherwise><blockquote style="font-size:18px;color:#CFE3DB">추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</blockquote></c:otherwise>
+    </c:choose>
+    <%-- 체성분이 없어서 못 만든 경우(오류 문장에 '체성분')는 입력 화면으로, 그 밖의 오류는 다시 시도 --%>
+    <div class="acts">
+      <c:choose>
+        <c:when test="${not empty recError and fn:contains(recError, '체성분')}"><a class="btn on-green" href="${ctx}/record/body">체성분 입력하기</a></c:when>
+        <c:otherwise><button class="btn on-green" type="button" data-retry>다시 시도</button></c:otherwise>
+      </c:choose>
+    </div>
   </c:otherwise>
 </c:choose>

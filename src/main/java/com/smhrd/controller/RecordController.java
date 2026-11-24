@@ -136,7 +136,7 @@ public class RecordController {
             coaching.recommendAndSave(id);
             ra.addAttribute("msg", copied != null
                     ? "불러온 값으로 저장하고 오늘의 추천을 만들었어요"
-                    : "체성분을 저장하고 오늘의 추천을 만들었어요 · 다음 측정은 7일 뒤");
+                    : "체성분을 저장하고 오늘의 추천을 만들었어요 · 내일도 체성분을 입력하면 새 추천을 만들어요");
         } catch (IllegalStateException | AiServerException e) {
             ra.addAttribute("msg", "체성분은 저장했어요. 추천은 만들지 못했어요: " + e.getMessage());
         }
