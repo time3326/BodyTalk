@@ -9,7 +9,7 @@
 <c:set var="doneCnt" value="0"/>
 <c:forEach var="q" items="${inquiries}"><c:if test="${q.done()}"><c:set var="doneCnt" value="${doneCnt + 1}"/></c:if></c:forEach>
 <main class="wrap page">
-  <div class="phead tight"><div><h1>고객센터</h1><p class="sub">내가 남긴 문의와 답변을 볼 수 있어요</p></div><div class="end"><a class="btn dark sm" href="${ctx}/support/new">+ 문의하기</a></div></div>
+  <div class="phead tight"><div><h1>고객센터</h1></div><div class="end"><a class="btn dark sm" href="${ctx}/support/new">+ 문의하기</a></div></div>
   <div class="chips" data-single="q" style="margin-bottom:20px">
     <button type="button" class="chip on" data-show="all">전체 ${inquiries.size()}</button>
     <button type="button" class="chip" data-show="wait">답변 대기중 ${inquiries.size() - doneCnt}</button>
@@ -26,7 +26,6 @@
   </c:when>
   <c:otherwise><p class="first-empty">아직 남긴 문의가 없어요.</p></c:otherwise>
   </c:choose>
-  <p class="note mt16">내가 쓴 문의만 보여요. 답변은 관리자가 문의마다 1건씩 달아요.</p>
 </main>
 </body>
 </html>
