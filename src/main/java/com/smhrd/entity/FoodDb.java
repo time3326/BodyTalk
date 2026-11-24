@@ -73,4 +73,9 @@ public class FoodDb {
     // 빈 값 = 추천 제외(소스·주류 등). 이미 있는 DB엔 NULL 가능
     @Column(name = "meal_types", length = 60)
     private String mealTypes;                    // 끼니 태그
+
+    // 추천 목표 태그: DIET(다이어트) / MUSCLE(운동·탄탄한 몸) / BOTH(둘 다)
+    // NULL = 추천하지 않음 (먹은 음식 기록·칼로리 계산용으로만 사용)
+    @Column(name = "rec_goal", length = 10)
+    private String recGoal;                      // 추천 목표 태그
 }
