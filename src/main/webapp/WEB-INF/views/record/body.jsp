@@ -8,8 +8,10 @@
 .grid-main .stack label.drop{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;height:auto;min-height:0;padding:16px 18px;text-align:left;cursor:pointer}
 .grid-main .stack label.drop .plus{flex:none;margin:0;width:40px;height:40px;font-size:22px}
 .grid-main .stack label.drop .dtxt{display:flex;flex-direction:column;gap:2px}
-.grid-main .stack .btn.loadbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;text-align:center}
-.grid-main .stack .btn.loadbtn small{display:block;font-weight:400;font-size:12px;opacity:.7;line-height:1.2}
+.grid-main .stack label.drop .dtxt b{font-size:17px;line-height:1.3}
+.grid-main .stack label.drop .dtxt .small{font-size:14px!important;line-height:1.25}
+.grid-main .stack .btn.loadbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.3;text-align:center;font-size:17px}
+.grid-main .stack .btn.loadbtn small{display:block;font-weight:400;font-size:14px;opacity:.7;line-height:1.25}
 .cap-tips{margin-top:6px}
 .cap-tips h4{margin:0 0 8px;font-size:14px}
 .cap-ex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -56,13 +58,13 @@
       </label>
       <c:choose>
         <c:when test="${last != null}">
-        <button type="button" class="btn loadbtn" id="loadLast" style="width:100%;height:48px"
+        <button type="button" class="btn loadbtn" id="loadLast" style="width:100%;height:77px"
           data-date="<bt:date value="${last.inputDate}" pattern="M/d (E)"/>"
           data-weight="${last.weight}" data-muscle="${last.skeletalMuscle}" data-fat-mass="${last.bodyFatMass}"
           data-fat-rate="${last.bodyFatRate}" data-bmr="${last.bmr}">최근 체성분데이터 불러오기
           <small><bt:date value="${last.inputDate}" pattern="M/d (E)"/> 측정값 · 새로 측정했다면 사진을 올려 주세요</small></button>
         </c:when>
-        <c:otherwise><button type="button" class="btn loadbtn" style="width:100%;height:48px" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
+        <c:otherwise><button type="button" class="btn loadbtn" style="width:100%;height:77px" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
       </c:choose>
       <p class="hint" id="ocrMsg" hidden></p>
       <div class="cap-tips">
