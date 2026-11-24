@@ -2,7 +2,30 @@
 <%@ include file="/WEB-INF/views/common/init.jspf" %>
 <!DOCTYPE html>
 <html lang="ko">
-<head><bt:head title="체성분 기록"/></head>
+<head><bt:head title="체성분 기록"/>
+<style>
+/* 체성분 입력: 업로드 영역 축소 + 잘 인식되는 캡처 안내 (이 화면 전용) */
+.grid-main .stack label.drop{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;height:auto;min-height:0;padding:16px 18px;text-align:left;cursor:pointer}
+.grid-main .stack label.drop .plus{flex:none;margin:0;width:40px;height:40px;font-size:22px}
+.grid-main .stack label.drop .dtxt{display:flex;flex-direction:column;gap:2px}
+.grid-main .stack .btn.loadbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;text-align:center}
+.grid-main .stack .btn.loadbtn small{display:block;font-weight:400;font-size:12px;opacity:.7;line-height:1.2}
+.cap-tips{margin-top:6px}
+.cap-tips h4{margin:0 0 8px;font-size:14px}
+.cap-ex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cap-ex .cx{border:1px solid #e3e8e5;border-radius:10px;overflow:hidden;font-size:12px;background:#fff;display:block;margin:0;padding:0;height:auto;min-height:0}
+.cap-ex .cx.cx-good{border-color:#0f7a5c}
+.cap-ex .cx-sh{display:flex;flex-direction:column;gap:5px;justify-content:center;height:78px;background:#f4f6f5;padding:8px;overflow:hidden}
+.cap-ex .cx-sh i{display:block;height:7px;border-radius:3px;background:#6b7772;opacity:.55}
+.cap-ex .cx-sh i:nth-child(2){width:70%}.cap-ex .cx-sh i:nth-child(3){width:85%}
+.cap-ex .cx-cut i:nth-child(3){width:160%}
+.cap-ex .cx-blur i{filter:blur(2.5px)}
+.cap-ex .cx-cp{display:block;padding:6px 8px;font-weight:600;text-align:left}
+.cap-ex .cx-good .cx-cp{color:#0f7a5c}.cap-ex .cx-bad .cx-cp{color:#c2410c}
+.cap-rules{margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:#6b7772}
+.cap-rules li{position:relative;padding-left:14px}.cap-rules li:before{content:"·";position:absolute;left:3px}
+</style>
+</head>
 <body>
 <%-- S-06 체성분 기록 (record_body_01) · 값: history (body_composition, 최신순)
      왼쪽: 캡처 올리기 + 최근 체성분데이터 불러오기(최근 값을 오른쪽 칸에 채움) / 오른쪽: 직접 입력 후 저장(POST /record/body/save)
@@ -22,28 +45,39 @@
   </c:if>
   <c:if test="${not empty error}"><p class="hint amber" style="margin-bottom:16px">${fn:escapeXml(error)}</p></c:if>
   <%-- 11/20 비만두 안내 카드 --%>
-  <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 7일마다 새로 재서 올려 주세요</b><p>오늘 날짜 체성분을 저장하면 오늘의 추천이 만들어져요. 최근 값 불러오기로 저장해도 되지만, 7일마다 새로 측정한 값으로 업데이트해 주세요.</p></div></div>
+  <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 7일마다 새로 재서 올려 주세요</b><p>오늘 날짜 체성분을 저장하면 오늘의 추천이 만들어져요. 새로 측정했다면 사진을 올리거나 직접 입력해 주세요.</p></div></div>
 
   <div class="grid-main mt24">
     <div class="stack">
       <label class="drop">
         <input type="file" id="shot" accept="image/jpeg,image/png,image/webp" hidden>
         <span class="plus">+</span>
-        <b>측정 결과 화면 캡처 올리기</b>
-        <span class="small muted">눌러서 고르세요 · JPG, PNG</span>
+        <span class="dtxt"><b>측정 결과 화면 캡처 올리기</b><span class="small muted">눌러서 고르세요 · JPG, PNG</span></span>
       </label>
-      <p class="hint" id="ocrMsg" hidden></p>
       <c:choose>
         <c:when test="${last != null}">
-        <button type="button" class="btn" id="loadLast"
+        <button type="button" class="btn loadbtn" id="loadLast" style="width:100%;height:48px"
           data-date="<bt:date value="${last.inputDate}" pattern="M/d (E)"/>"
           data-weight="${last.weight}" data-muscle="${last.skeletalMuscle}" data-fat-mass="${last.bodyFatMass}"
-          data-fat-rate="${last.bodyFatRate}" data-bmr="${last.bmr}">최근 체성분데이터 불러오기</button>
+          data-fat-rate="${last.bodyFatRate}" data-bmr="${last.bmr}">최근 체성분데이터 불러오기
+          <small><bt:date value="${last.inputDate}" pattern="M/d (E)"/> 측정값 · 새로 측정했다면 사진을 올려 주세요</small></button>
         </c:when>
-        <c:otherwise><button type="button" class="btn" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
+        <c:otherwise><button type="button" class="btn loadbtn" style="width:100%;height:48px" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
       </c:choose>
-      <p class="label">잘 인식되는 캡처</p>
-      <div class="samples"><div class="good">숫자가 다 보임</div><div>숫자 잘림</div><div>흐림</div></div>
+      <p class="hint" id="ocrMsg" hidden></p>
+      <div class="cap-tips">
+        <h4>이렇게 찍으면 잘 읽혀요</h4>
+        <div class="cap-ex">
+          <div class="cx cx-good"><div class="cx-sh"><i></i><i></i><i></i></div><div class="cx-cp">✓ 숫자가 다 보임</div></div>
+          <div class="cx cx-bad"><div class="cx-sh cx-cut"><i></i><i></i><i></i></div><div class="cx-cp">✕ 숫자 잘림</div></div>
+          <div class="cx cx-bad"><div class="cx-sh cx-blur"><i></i><i></i><i></i></div><div class="cx-cp">✕ 흐림</div></div>
+        </div>
+        <ul class="cap-rules">
+          <li>체중·골격근량·체지방량이 모두 보이게</li>
+          <li>화면을 정면에서, 흔들리지 않게</li>
+          <li>읽은 값은 오른쪽에서 꼭 확인해 주세요</li>
+        </ul>
+      </div>
     </div>
 
     <form class="box" id="bodyForm" action="${ctx}/record/body/save" method="post">
@@ -123,7 +157,7 @@
     $('copied').disabled = false;   // 불러오기로 시작한 저장 → 서버에서 COPY로 기록
     $('source').disabled = true;    // 사진으로 채웠던 표시는 해제
     var msg = $('loadedMsg');
-    msg.textContent = d.date + ' 측정값을 불러왔어요. 바뀐 값만 고쳐서 저장하세요.';
+    msg.textContent = d.date + ' 측정값을 불러왔어요. 새로 측정했다면 사진을 올리거나 직접 입력해 주세요.';
     msg.hidden = false;
   });
 
