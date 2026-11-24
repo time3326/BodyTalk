@@ -2,7 +2,16 @@
 <%@ include file="/WEB-INF/views/common/init.jspf" %>
 <!DOCTYPE html>
 <html lang="ko">
-<head><bt:head title="식단 기록"/></head>
+<head><bt:head title="식단 기록"/>
+<style>
+/* 음식 사진 올리기 박스: 체성분 화면과 같은 가로형 + 같은 글씨 크기 (사진을 고른 뒤(.has)에는 기존 미리보기 그대로) */
+.mu-col label.drop.mu-drop:not(.has){display:flex!important;align-items:center;justify-content:flex-start;height:auto!important;min-height:0!important;aspect-ratio:auto!important;padding:16px 18px;text-align:left;cursor:pointer}
+.mu-col label.drop.mu-drop:not(.has) .mu-pick{display:grid!important;grid-template-columns:40px 1fr;column-gap:14px;row-gap:2px;align-items:center;justify-items:start;text-align:left;width:100%;margin:0}
+.mu-col label.drop.mu-drop:not(.has) .mu-pick .plus{grid-row:1/3;margin:0;width:40px;height:40px;font-size:22px}
+.mu-col label.drop.mu-drop:not(.has) .mu-pick b{font-size:17px;line-height:1.3}
+.mu-col label.drop.mu-drop:not(.has) .mu-pick .small{font-size:14px!important;line-height:1.25}
+</style>
+</head>
 <body>
 <%-- S-10 식단 기록 (11/19 식단 사진 올리기 화면을 식단 탭으로 합침. 예전 남은 칼로리·탄단지 카드, '사진으로 기록' 버튼 삭제)
      왼쪽: 사진 → 이번 식사 영양(도넛·탄단지) → 오늘 기록한 식사(mealsToday) / 오른쪽: 음식 검색 + [음식 추가] → 먹은 음식(0.5~2인분) → 끼니 → [저장하기]
