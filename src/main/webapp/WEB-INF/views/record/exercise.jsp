@@ -10,7 +10,10 @@
   <c:set var="recordTab" value="exercise"/>
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
   <%-- 11/20 비만두 안내 카드 --%>
+  <%-- 11/25 안내 카드는 접어 두고 [비만두 운동 가이드 보기]를 누르면 펼침 --%>
+  <details class="rc-fold"><summary><img src="${ctx}/img/char/rec-exercise.png" alt="">비만두 운동 가이드 보기</summary>
   <div class="rc-guide"><img src="${ctx}/img/char/rec-exercise.png" alt="" width="180" height="140"><div class="rc-say"><b>왼쪽에서 체크하면 오른쪽에 바로 담겨요</b><p>세트·횟수나 시간을 적고 [저장]을 눌러 주세요. 자세가 궁금하면 [영상]을 눌러 보세요.</p></div></div>
+  </details>
   <div class="grid-main">
     <div class="stack">
       <div class="row">
