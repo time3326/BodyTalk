@@ -1263,6 +1263,7 @@ body:has(.home){background:#F3F5F4}
   .sheet li b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
   .sheet .btn{width:100%;margin-top:12px}
   /* 내 정보: 캐릭터 가운데, 내용은 아래 */
+  .grid2{grid-template-columns:minmax(0,1fr)}   /* 11/25 긴 내용이 있어도 본문 칸이 화면 폭을 넘지 않게 (내 정보 캐릭터 밀림) */
   .my-card{display:flex;flex-direction:column;align-items:center}
   .my-char{width:auto;text-align:center;margin-bottom:12px}
   .my-char img{width:140px;height:auto}
