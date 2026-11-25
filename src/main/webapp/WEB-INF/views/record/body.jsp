@@ -20,14 +20,6 @@
 .grid-main .stack label.drop .dtxt b{font-size:16px}
 .grid-main .stack .btn.loadbtn{width:100%;height:44px;flex-direction:row;gap:8px;font-size:15px}
 .grid-main .stack .btn.loadbtn small{display:inline;font-size:12px}
-.rc-fold{margin:0 0 14px}
-.rc-fold summary{list-style:none;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px 0 10px;border-radius:10px;background:var(--bg-2);font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer}
-.rc-fold summary::-webkit-details-marker{display:none}
-.rc-fold summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.rc-fold summary img{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:30% 30%;background:var(--bg-2)}
-.rc-fold summary::after{content:"›";font-size:20px;color:var(--ink-4);transform:rotate(90deg);margin-left:auto}
-.rc-fold[open] summary::after{transform:rotate(-90deg)}
-.rc-fold .rc-guide{margin-top:10px}
 .cap-tips h4{margin:0 0 8px;font-size:14px}
 .cap-ex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cap-ex .cx{border:1px solid #e3e8e5;border-radius:10px;overflow:hidden;font-size:12px;background:#fff;display:block;margin:0;padding:0;height:auto;min-height:0}
