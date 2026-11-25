@@ -38,8 +38,8 @@ a{color:inherit;text-decoration:none}
 .tag:hover{border-color:var(--ink-4)}
 
 /* 알림 띠 */
-.notice{display:flex;align-items:center;gap:20px;padding:16px 20px;margin-bottom:28px;background:var(--amber-soft);border-left:3px solid var(--amber);flex-wrap:wrap}
-.notice.info{background:var(--green-soft);border-left-color:var(--green)}
+.notice{display:flex;align-items:center;gap:20px;padding:18px 22px;margin-bottom:28px;background:var(--amber-soft);border-radius:12px;flex-wrap:wrap}  /* 11/25 왼쪽 세로 막대 삭제 → 둥근 상자 */
+.notice.info{background:var(--green-soft)}
 .notice p{margin:0;flex:1;min-width:260px;font-size:14px;color:var(--ink-2)}
 .notice b{color:var(--ink);font-weight:600}
 
@@ -63,7 +63,7 @@ a{color:inherit;text-decoration:none}
 /* 오늘의 코칭: 화면당 하나뿐인 진한 그린 블록 */
 .coach{background:var(--green-ink);color:#fff;border-radius:10px;padding:32px 32px 28px;position:relative}
 .coach .who{display:flex;align-items:center;gap:8px;font-size:13px;color:#A9C9BD}
-.coach .who i{width:6px;height:6px;border-radius:50%;background:#5FD3A8}
+.coach .who i{width:30px;height:30px;flex:none;border-radius:50%;background:#EEF4FC url(../img/char/coach-ai-face.png) center/cover;box-shadow:0 0 0 2px rgba(255,255,255,.18)}  /* 11/25 초록 점 → AI 코치 얼굴 (멘토: 제목 앞 점은 AI 티) */
 .coach blockquote{margin:16px 0 0;font-size:21px;line-height:1.6;font-weight:500;letter-spacing:-0.02em;max-width:34em}
 .coach blockquote em{font-style:normal;color:#9FE0C8}
 .coach .why{margin:14px 0 0;font-size:13px;color:#A9C9BD}

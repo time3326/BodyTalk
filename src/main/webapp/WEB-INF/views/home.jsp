@@ -49,7 +49,7 @@
   /* 11/24 오른쪽 칸 카드 사이 간격 같게: 오늘 기록 위쪽 여백(.home .today margin-top 16px) 빼서 위·아래 모두 16px */
   .home .side .today{margin-top:0}
   /* 11/24 코칭 카드 위쪽 세 줄 1px 크게 (app.css 16·24·13px) */
-  .coach .who#coach-h{font-size:17px}
+  .coach .who#coach-h{font-size:15px;font-weight:600;color:#DDEBE5;gap:10px}
   .coach .cz-h{font-size:25px}
   .coach .cz-say{font-size:14px}
   /* 11/24 오늘 기록 왼쪽 3칸: 숫자 28px → 22px */
