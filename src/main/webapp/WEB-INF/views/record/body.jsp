@@ -13,6 +13,21 @@
 .grid-main .stack .btn.loadbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.3;text-align:center;font-size:17px}
 .grid-main .stack .btn.loadbtn small{display:block;font-weight:400;font-size:14px;opacity:.7;line-height:1.25}
 .cap-tips{margin-top:6px}
+.cap-tips[hidden]{display:none}
+/* 11/25 B안: 캡처 칸 줄이고 불러오기는 한 줄 버튼, 비만두 안내는 [가이드 보기]로 접기 */
+.grid-main .stack label.drop{padding:12px 16px;min-height:88px}
+.grid-main .stack label.drop .plus{width:32px;height:32px;font-size:18px}
+.grid-main .stack label.drop .dtxt b{font-size:16px}
+.grid-main .stack .btn.loadbtn{width:100%;height:44px;flex-direction:row;gap:8px;font-size:15px}
+.grid-main .stack .btn.loadbtn small{display:inline;font-size:12px}
+.rc-fold{margin:0 0 14px}
+.rc-fold summary{list-style:none;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px 0 10px;border-radius:10px;background:var(--bg-2);font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.rc-fold summary::-webkit-details-marker{display:none}
+.rc-fold summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.rc-fold summary img{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:30% 30%;background:var(--bg-2)}
+.rc-fold summary::after{content:"›";font-size:20px;color:var(--ink-4);transform:rotate(90deg);margin-left:auto}
+.rc-fold[open] summary::after{transform:rotate(-90deg)}
+.rc-fold .rc-guide{margin-top:10px}
 .cap-tips h4{margin:0 0 8px;font-size:14px}
 .cap-ex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cap-ex .cx{border:1px solid #e3e8e5;border-radius:10px;overflow:hidden;font-size:12px;background:#fff;display:block;margin:0;padding:0;height:auto;min-height:0}
@@ -47,7 +62,10 @@
   </c:if>
   <c:if test="${not empty error}"><p class="hint amber" style="margin-bottom:16px">${fn:escapeXml(error)}</p></c:if>
   <%-- 11/20 비만두 안내 카드 --%>
+  <%-- 11/25 안내 카드는 접어 두고 [비만두 체성분 가이드 보기]를 누르면 펼침 --%>
+  <details class="rc-fold"><summary><img src="${ctx}/img/char/rec-body.png" alt="">비만두 체성분 가이드 보기</summary>
   <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 7일마다 새로 재서 올려 주세요</b><p>오늘 날짜 체성분을 저장하면 오늘의 추천이 만들어져요. 새로 측정했다면 사진을 올리거나 직접 입력해 주세요.</p></div></div>
+  </details>
 
   <div class="grid-main mt24">
     <div class="stack">
@@ -58,16 +76,17 @@
       </label>
       <c:choose>
         <c:when test="${last != null}">
-        <button type="button" class="btn loadbtn" id="loadLast" style="width:100%;height:77px"
+        <button type="button" class="btn loadbtn" id="loadLast"
           data-date="<bt:date value="${last.inputDate}" pattern="M/d (E)"/>"
           data-weight="${last.weight}" data-muscle="${last.skeletalMuscle}" data-fat-mass="${last.bodyFatMass}"
           data-fat-rate="${last.bodyFatRate}" data-bmr="${last.bmr}">최근 체성분데이터 불러오기
-          <small><bt:date value="${last.inputDate}" pattern="M/d (E)"/> 측정값 · 새로 측정했다면 사진을 올려 주세요</small></button>
+          <small>· <bt:date value="${last.inputDate}" pattern="M/d (E)"/> 측정값</small></button>
         </c:when>
-        <c:otherwise><button type="button" class="btn loadbtn" style="width:100%;height:77px" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
+        <c:otherwise><button type="button" class="btn loadbtn" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
       </c:choose>
       <p class="hint" id="ocrMsg" hidden></p>
-      <div class="cap-tips">
+      <%-- 11/25 사진을 못 읽었거나 숫자가 덜 채워졌을 때만 보임 --%>
+      <div class="cap-tips" id="capTips" hidden>
         <h4>이렇게 찍으면 잘 읽혀요</h4>
         <div class="cap-ex">
           <div class="cx cx-good"><div class="cx-sh"><i></i><i></i><i></i></div><div class="cx-cp">✓ 숫자가 다 보임</div></div>
@@ -97,7 +116,6 @@
         <div class="f"><label class="lbl" for="bmr">기초대사량</label><div class="field"><input id="bmr" class="num" name="bmr" inputmode="numeric" value="${fn:escapeXml(form.bmr)}" required><span class="unit">kcal</span></div></div>
       </div>
       <button class="btn dark mt16" id="saveBtn" style="width:100%;height:48px" type="submit">저장하고 오늘의 추천 받기</button>
-      <p class="note mt16">직접 새로 측정해 저장했을 때만 7일을 다시 세요. 저장한 값으로 오늘의 식단·운동 추천을 만들어 홈으로 넘어가요. (10~30초 걸려요)</p>
     </form>
   </div>
 </main>
@@ -197,13 +215,14 @@
         $('copied').disabled = true;    // 불러오기 표시 해제
         $('source').disabled = false;   // 사진으로 채움 → 저장할 때 OCR로 기록
         $('loadedMsg').hidden = true;
+        $('capTips').hidden = !!($('w').value && $('sm').value && $('fm').value);   // 체중·골격근량·체지방량 중 빈 칸이 있으면 찍는 법 안내
         msg.className = 'hint green';
         msg.textContent = filled + '개 항목을 채웠어요. 숫자가 맞는지 확인하고 틀린 건 고쳐 주세요.'
           + (noDate ? ' 사진에 측정일이 없어 오늘 날짜로 두었어요.' : '')
           + (noBmr && $('bmr').value ? ' 기초대사량은 사진에 없어 체중·체지방량으로 계산했어요.' : '')
           + (j.warnings && j.warnings.length ? ' ' + j.warnings.join(' · ') : '');
       })
-      .catch(function (e) { msg.className = 'hint amber'; msg.textContent = e.message; })
+      .catch(function (e) { msg.className = 'hint amber'; msg.textContent = e.message; $('capTips').hidden = false; })
       .then(function () { shot.value = ''; });   // 같은 사진을 다시 골라도 동작하게
   });
 

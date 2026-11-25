@@ -43,6 +43,8 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
     <div class="end"><c:if test="${onMed}"><a class="tag" href="${ctx}/coach/medication"><span class="pip"></span>약 복용 중 코칭 기준 적용</a></c:if></div></div>
   <div class="grid-main">
     <section class="chat" aria-label="코치 대화">
+      <%-- 11/25 휴대폰에서만 보이는 위 한 줄 (오른쪽 칸은 휴대폰에서 숨김) --%>
+      <div class="cbar"><img src="${ctx}/img/char/coach-ai-face.png" alt=""><b>코치 비만두</b><span class="sub">식단 · 운동</span><button class="btn sm" type="button" id="guideOpen" aria-controls="guideSheet">가이드 보기</button></div>
       <div class="msgs">
         <c:if test="${onMed}"><span class="sys">복용 중인 약과 관련된 결정은 꼭 의사와 상의해 주세요</span></c:if>
         <bt:chat chats="${chats}"/>
@@ -116,6 +118,29 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       </div>
     </aside>
   </div>
+  <%-- 11/25 휴대폰 [가이드 보기] 창 --%>
+  <div class="sheet-bg" id="guideBg" hidden></div>
+  <div class="sheet" id="guideSheet" role="dialog" aria-modal="true" aria-labelledby="guideH" hidden>
+    <div class="grab"></div>
+    <h3 id="guideH">코치 비만두에게 이렇게 물어보세요</h3>
+    <ul>
+      <li><b>물어보기</b>먹은 음식, 운동 방법, 몸 상태를 편하게 물어보세요. 예) "오늘 저녁 뭐 먹을까?"</li>
+      <li><b>사진으로 기록</b>대화창 왼쪽 + 를 누르면 식단 기록 화면으로 가요.</li>
+      <li><b>추천 바꾸기</b>못 먹는 음식 · 못 하는 운동은 내 정보에서 바꿀 수 있어요.</li>
+    </ul>
+    <a class="btn" href="${ctx}/settings?edit=cx">내 정보에서 코칭 제약 바꾸기</a>
+    <button class="btn dark" type="button" id="guideClose">닫기</button>
+  </div>
+  <script>
+  (function () {
+    var bg = document.getElementById('guideBg'), sh = document.getElementById('guideSheet'), op = document.getElementById('guideOpen');
+    function show(v) { bg.hidden = sh.hidden = !v; if (v) document.getElementById('guideClose').focus(); else op.focus(); }
+    op.addEventListener('click', function () { show(true); });
+    bg.addEventListener('click', function () { show(false); });
+    document.getElementById('guideClose').addEventListener('click', function () { show(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sh.hidden) show(false); });
+  })();
+  </script>
 </main>
 <script>
   // 코치 답변의 **굵게** 를 진짜 굵은 글씨(<b>)로 바꿈 (글자 노드만 바꾸므로 HTML이 끼어들 수 없어 안전)

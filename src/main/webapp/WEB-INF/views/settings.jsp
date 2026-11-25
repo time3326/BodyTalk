@@ -153,6 +153,11 @@
       </section>
     </div>
   </div>
+  <%-- 11/25 휴대폰은 위 메뉴가 없어서 여기로 --%>
+  <ul class="my-m-links">
+    <c:if test="${!isAdmin}"><li><a href="${ctx}/support">고객센터</a></li></c:if>
+    <li><a href="${ctx}/logout">로그아웃</a></li>
+  </ul>
 </main>
 
 <style>

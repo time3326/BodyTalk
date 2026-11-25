@@ -21,7 +21,7 @@
         <h2 id="exTitle">기본 운동</h2>
         <c:choose>
           <c:when test="${not empty catalog}">
-          <ul class="list check-list" style="columns:2;column-gap:32px">
+          <ul class="list check-list ex-cols">
             <c:forEach var="e" items="${catalog}">
             <li style="break-inside:avoid" data-cat="${fn:escapeXml(e.category)}" data-name="${fn:escapeXml(e.name)}" data-part="${fn:escapeXml(e.bodyPart)}" data-met="${e.met}" data-min="${e.minutes}" data-sets="${e.sets}" data-reps="${e.reps}"><label class="check grow"><input type="checkbox" value="${e.id}"><span>${fn:escapeXml(e.name)}<c:if test="${not empty e.bodyPart}"><span class="ex-bp">(${fn:escapeXml(e.bodyPart)})</span></c:if></span></label>
               <c:choose>
