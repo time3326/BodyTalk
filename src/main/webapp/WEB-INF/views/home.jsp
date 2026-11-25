@@ -57,6 +57,43 @@
   .home .today .rec .v{font-size:22px;line-height:1.35}
   .home .today .rec .v small{font-size:14px}
   .home .today .rec .s{font-size:14px}
+  /* 11/25 휴대폰(720px 이하)만: 오늘의 코칭 [식단][운동] 탭 + 연한 초록 카드. PC는 그대로 (탭 줄·준비 운동·▶ 숨김) */
+  .coach .cz-tabs,.coach .cz-warm,.coach .pv svg{display:none}
+  @media (max-width:720px){
+    .coach{background:#EEF6F1;color:var(--ink)}
+    .coach .who#coach-h{color:var(--ink-2)}
+    .coach blockquote{color:var(--ink-2)!important}
+    .coach .cz-sk i{background:linear-gradient(90deg,rgba(31,122,85,.08),rgba(31,122,85,.18),rgba(31,122,85,.08));background-size:200% 100%}
+    .coach .cz-old{background:#FFF3D6;color:#8A6410}
+    .coach .cz-h{color:var(--ink)}
+    .coach .cz-h em{color:#1F7A55}
+    .coach .cz-say{color:#4F6B60}
+    .coach .cz-say .more{color:#1F7A55}
+    .coach .cz-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#DCEBE2;margin:0 0 12px}
+    .coach .cz-tabs button{height:48px;border:0;border-radius:9px;background:none;color:#4F6B60;font:inherit;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+    .coach .cz-tabs button b{font-size:14px;font-weight:700}
+    .coach .cz-tabs button[aria-selected=true]{background:#fff;color:var(--ink)}
+    .coach .cz-tabs button[aria-selected=true] b{color:#1F7A55}
+    .coach .cz-tabs button:focus-visible{outline:2px solid #1F7A55;outline-offset:2px}
+    .coach .cz-grid{gap:0;margin-bottom:16px}
+    .coach .cz-grid[data-on=meal] .cz-box.ex,.coach .cz-grid[data-on=ex] .cz-box.meal{display:none}
+    .coach .cz-box{background:#fff;border-radius:12px;padding:4px 14px}
+    .coach .cz-box h3{display:none}
+    .coach .cz-box .cz-r{color:var(--ink);border-top-color:#E6EEEA;padding:12px 0;align-items:center}
+    .coach .cz-box .cz-r .k{min-width:2.6em}
+    .coach .cz-box .cz-r .v{color:var(--ink-2);display:block;-webkit-line-clamp:unset;line-clamp:none;overflow:visible;white-space:normal}
+    .coach .cz-box .cz-r .v.w{color:var(--ink)}
+    .coach .cz-box .cz-r .e{color:var(--ink-3);font-size:13px;min-width:2.6em}
+    .coach .cz-tag{display:none}
+    .coach .cz-warm{display:inline;font-size:12px;font-weight:500;color:#1F7A55;margin-left:8px}
+    .coach .cz-sub{display:block;margin:2px 0 0;color:var(--ink-3);opacity:1}
+    .coach .cz-log{color:#1F7A55}
+    .coach .cz-box .cz-r .pv{width:36px;height:36px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #CFE0D6}
+    .coach .pv svg{display:block;width:12px;height:12px;margin-left:2px;fill:#1F7A55}
+    .coach .pv .pv-t{display:none}
+    .coach .acts .btn{width:100%;height:48px;justify-content:center}
+    .coach .btn.on-green{background:var(--green-ink);border-color:var(--green-ink);color:#fff}
+  }
 </style>
 </head>
 <body>
@@ -298,7 +335,10 @@ btSayMore();
       .then(function(r){if(r.redirected){location.reload();return null;}if(!r.ok)throw new Error(r.status);return r.text();})
       .then(function(t){if(t==null)return;card.innerHTML=who+t;btSayMore();})
       .catch(function(){card.innerHTML=who+FAIL;});}
-  card.addEventListener('click',function(e){if(e.target.closest('[data-retry]'))load();});
+  card.addEventListener('click',function(e){if(e.target.closest('[data-retry]'))load();
+    /* 11/25 휴대폰 [식단][운동] 탭 */
+    var tb=e.target.closest('.cz-tabs button');if(tb){card.querySelectorAll('.cz-tabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb);});
+      var gd=card.querySelector('.cz-grid');if(gd)gd.setAttribute('data-on',tb.getAttribute('data-cz'));}});
   if(card.querySelector('.cz-wait'))load();})();
 </script>
 </body>
