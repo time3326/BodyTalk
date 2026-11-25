@@ -23,13 +23,38 @@
 .kc-ticks{position:relative;height:16px;font-size:11px;color:var(--ink-4)}
 .kc-ticks span{position:absolute;transform:translateX(-50%)}.kc-ticks span:first-child{transform:none}
 .kc-say{margin:8px 0 0;font-size:13px;color:var(--ink-3);line-height:1.55}
+/* 11/25 사진 음식 인식 칸 (전역 .tag·.ok와 겹치지 않게 fa- 이름만 씀) */
+.fa-box{margin-top:12px;padding:16px 18px;border:2px dashed #E8590C;border-radius:12px;background:#fff}
+.fa-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15px;font-weight:700;margin:0}
+.fa-tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#EEF4FC;color:#2B5CA8}
+.fa-p{margin:6px 0 0;font-size:13px;color:var(--ink-3);line-height:1.55}
+.fa-spin{width:18px;height:18px;border:3px solid #d9e6df;border-top-color:#1f7a4d;border-radius:50%;display:inline-block;animation:fa-rot .8s linear infinite}
+@keyframes fa-rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fa-spin{animation-duration:3s}}
+.fa-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fa-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.fa-chip small{font-size:11px;color:var(--ink-4)}
+.fa-chip.db small{color:#1f7a4d}.fa-chip.gov{border-color:#BFD3F2}.fa-chip.gov small{color:#2B5CA8}
+.fa-chip.done{background:#E9F6EF;border-color:#9fd3b6;color:#1f7a4d;cursor:default}.fa-chip.done small{color:#1f7a4d}
+.fa-chip.open{border-color:#2B5CA8;box-shadow:0 0 0 2px #dbe7f8}
+.fa-chip:focus-visible{outline:2px solid #2B5CA8;outline-offset:2px}
+.fa-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fa-gov{margin-top:12px;border:1px solid #BFD3F2;border-radius:10px;padding:12px 14px;background:#F6F9FE}
+.fa-gov h4{margin:0 0 6px;font-size:13px;color:#2B5CA8}
+.fa-gov label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:7px 0;border-top:1px solid #dfe8f6;font-size:13px;cursor:pointer}
+.fa-gov label:first-of-type{border-top:0}.fa-gov label b{font-weight:600}.fa-gov label small{color:var(--ink-4)}
+.fa-gov .row2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+.fa-gov input[type=number]{width:76px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.mu-gram{font-size:13px;color:#2B5CA8;padding:4px 0}
 </style>
 </head>
 <body>
 <%-- S-10 식단 기록 (11/19 식단 사진 올리기 화면을 식단 탭으로 합침. 예전 남은 칼로리·탄단지 카드, '사진으로 기록' 버튼 삭제)
      왼쪽: 사진 → 이번 식사 영양(도넛·탄단지) → 오늘 기록한 식사(mealsToday) / 오른쪽: 음식 검색 + [음식 추가] → 먹은 음식(0.5~2인분) → 끼니 → [저장하기]
      검색: GET /record/meal/foods?q= (food_db, 1인분 기준) · 저장: POST /record/meal/save (foodId_n, servings_n, 직접 고친 kcal_n·carb_n·protein_n·fat_n, mealType, inputMethod)
-     TODO(AI): 사진 속 음식 자동 인식(FastAPI)이 연결되면 사진을 고른 뒤 결과를 목록(foods)에 넣기. 지금은 사진은 미리보기만 하고 서버로 보내지 않음 --%>
+     11/25 사진 음식 인식: 사진을 고르면 POST /record/meal/recognize (OpenAI, 키 OPENAI_API_KEY) → 주황 칸에 칩.
+       초록 칩 = food_db에 있음 → 누르면 1인분으로 목록에. 파란 칩 = 없음 → GET /record/meal/gov?q= (식약처, 키 FOOD_API_KEY) 후보 + 먹은 g → foodName_n·foodKcal_n·foodCarb_n·foodProtein_n·foodFat_n
+       키가 없으면(aiReady=false) 예전처럼 미리보기 + '준비 중' 문구. AI 결과는 자동 저장하지 않음 --%>
 <bt:gnb active="record"/>
 <main class="wrap page">
   <c:set var="recordTab" value="meal"/>
@@ -52,6 +77,7 @@
         <span class="mu-chg" hidden>사진 바꾸기</span>
       </label>
       <p class="mu-ai small" id="muAi" hidden>사진 속 음식 자동 인식은 아직 준비 중이에요. 오른쪽에서 음식 이름을 찾아 추가해 주세요.</p>
+      <div class="fa-box" id="faBox" aria-live="polite" hidden></div>
 
       <section class="mu-sec" aria-labelledby="mu-nut-h">
         <h2 id="mu-nut-h">이번 식사 영양</h2>
@@ -130,6 +156,7 @@
 (function () {
   const $ = id => document.getElementById(id);
   const ctx = '${ctx}', QTY = [0.5, 1, 1.5, 2];
+  const AI = ${aiReady == true}, GOV = ${govReady == true};   // 11/25 키가 설정돼 있는지
   const q = $('muQ'), sug = $('muSug');
   let foods = [], hits = [], hi = 0, swap = -1, timer, seq = 0;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -141,12 +168,13 @@
   const def = h >= 4 && h < 10 ? 0 : h < 15 && h >= 10 ? 1 : h < 21 && h >= 15 ? 2 : 3;
   $('muSeg').children[def].classList.add('on');
 
-  // 사진: 미리보기만 (AI 연결 전)
+  // 사진: 미리보기 + (키가 있으면) 음식 인식
   $('muFile').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     const img = $('muImg'); img.src = URL.createObjectURL(f); img.hidden = false;
     $('muDrop').classList.add('has'); document.querySelector('.mu-chg').hidden = false;
-    $('muAi').hidden = false; $('muMethod').value = 'PHOTO';
+    $('muMethod').value = 'PHOTO';
+    if (AI) recognize(f); else $('muAi').hidden = false;
   });
 
   // 11/20 탄단지 직접 수정: x.own = 고친 1인분 값 {kcal, carb, protein, fat} (없으면 food_db 값). 이번 기록에만 쓰고 food_db는 그대로
@@ -173,7 +201,8 @@
       '<div class="mu-food' + (x.own ? ' edited' : '') + '"><div class="n">' + nameHtml(x) + '</div><div class="kc num">' + Math.round(val(x, 'kcal')) + ' kcal</div>'
       + '<div class="m num"><span class="mac">' + macHtml(x) + '</span>'
       + '<button type="button" class="mu-edit-btn" data-edit="' + i + '" aria-expanded="' + !!x.open + '">수정</button>'
-      + '<span class="mu-qty" role="group" aria-label="' + esc(x.name) + ' 양">' + QTY.map(v => '<button type="button" data-i="' + i + '" data-v="' + v + '" aria-pressed="' + (x.qty === v) + '">' + v + '인분</button>').join('') + '</span>'
+      + (x.gov ? '<span class="mu-gram">' + x.grams + 'g · 식약처 DB</span>'
+        : '<span class="mu-qty" role="group" aria-label="' + esc(x.name) + ' 양">' + QTY.map(v => '<button type="button" data-i="' + i + '" data-v="' + v + '" aria-pressed="' + (x.qty === v) + '">' + v + '인분</button>').join('') + '</span>')
       + '<span class="mu-acts"><button type="button" class="mu-link" data-swap="' + i + '">바꾸기</button><button type="button" class="mu-link" data-del="' + i + '">빼기</button></span></div>' + (x.open ? edHtml(x, i) : '') + '</div>').join('') + '</div>';
   }
   const nameHtml = x => esc(x.name) + (x.own ? '<span class="mu-tag">직접 수정</span>' : '');
@@ -181,7 +210,7 @@
   function edHtml(x, i) {
     const f = (k, lab, u) => '<label>' + lab + '<span class="in"><input type="number" inputmode="decimal" min="0" max="9999" step="' + (k === 'kcal' ? 1 : 0.1) + '" data-f="' + k + '" data-i="' + i + '" value="' + (k === 'kcal' ? Math.round(val(x, k)) : r1(val(x, k))) + '"><span class="u">' + u + '</span></span></label>';
     return '<div class="mu-ed"><div class="fs">' + f('kcal', '칼로리', 'kcal') + f('carb', '탄수화물', 'g') + f('protein', '단백질', 'g') + f('fat', '지방', 'g') + '</div>'
-      + '<p class="h">지금 고른 <b>' + x.qty + '인분</b> 기준이에요. 탄단지를 바꾸면 칼로리도 같이 바뀌어요 (탄·단 1g = 4kcal, 지 1g = 9kcal). 이번 기록에만 적용되고 음식 목록 값은 그대로예요.</p>'
+      + '<p class="h">지금 고른 <b>' + (x.gov ? x.grams + 'g' : x.qty + '인분') + '</b> 기준이에요. 탄단지를 바꾸면 칼로리도 같이 바뀌어요 (탄·단 1g = 4kcal, 지 1g = 9kcal). 이번 기록에만 적용되고 음식 목록 값은 그대로예요.</p>'
       + '<div class="act">' + (x.own ? '<button type="button" class="btn" data-reset="' + i + '">원래대로</button>' : '') + '<button type="button" class="btn dark" data-done="' + i + '">완료</button></div></div>';
   }
   // 입력 중에는 칸을 다시 그리지 않고(커서 유지) 글자·그래프·보낼 값만 바꾼다
@@ -194,8 +223,12 @@
     drawNut(); drawHidden();
   }
   // 저장할 값: foodId_n, servings_n (+ 직접 고쳤으면 kcal_n·carb_n·protein_n·fat_n = 인분 곱한 값)
+  // 11/25 식약처 음식(food_db에 없음): foodName_n + foodKcal_n·foodCarb_n·foodProtein_n·foodFat_n (먹은 g 기준 값)
+  const GOVF = [['kcal', 'foodKcal_'], ['carb', 'foodCarb_'], ['protein', 'foodProtein_'], ['fat', 'foodFat_']];
   function drawHidden() {
-    $('muHidden').innerHTML = foods.map((x, i) => '<input type="hidden" name="foodId_' + (i + 1) + '" value="' + x.id + '"><input type="hidden" name="servings_' + (i + 1) + '" value="' + x.qty + '">'
+    $('muHidden').innerHTML = foods.map((x, i) => x.gov
+      ? '<input type="hidden" name="foodName_' + (i + 1) + '" value="' + esc(x.name) + '">' + GOVF.map(([k, p]) => '<input type="hidden" name="' + p + (i + 1) + '" value="' + r1(val(x, k)) + '">').join('')
+      : '<input type="hidden" name="foodId_' + (i + 1) + '" value="' + x.id + '"><input type="hidden" name="servings_' + (i + 1) + '" value="' + x.qty + '">'
       + (x.own ? ['kcal', 'carb', 'protein', 'fat'].map(k => '<input type="hidden" name="' + k + '_' + (i + 1) + '" value="' + r1(val(x, k)) + '">').join('') : '')).join('');
   }
   function draw() { drawNut(); drawList(); }
@@ -258,6 +291,108 @@
     const sw = e.target.closest('[data-swap]'); if (sw) { swap = +sw.dataset.swap; q.placeholder = foods[swap].name + ' 대신 넣을 음식 검색'; q.focus(); return; }
     const dl = e.target.closest('[data-del]'); if (dl) { foods.splice(+dl.dataset.del, 1); draw(); }
   });
+
+  // ---------- 11/25 사진 음식 인식 ----------
+  // 사진 → POST /record/meal/recognize → 칩. 초록 = 음식 목록(food_db)에 있음, 파랑 = 없음 → 식약처 후보 + 먹은 g
+  const box = $('faBox'), HEAD = '<span class="fa-tag">AI 인식</span>';
+  let ai = [], aiSeq = 0, lastPhoto = null, govOpen = -1, govHits = null, govSeq = 0, govPick = 0, govG = 100, govMsg = '';
+  const getJson = r => r.json().catch(() => ({})).then(j => ({ok: r.ok && !r.redirected, j}));
+
+  // 큰 사진은 긴 변 1280px JPEG로 줄여서 보냄 (전송·인식 시간 줄이기). 못 읽으면 원본
+  function shrink(f) {
+    return new Promise(res => {
+      const im = new Image(), u = URL.createObjectURL(f);
+      im.onload = () => {
+        const s = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        c.toBlob(b => res(b || f), 'image/jpeg', 0.85);
+      };
+      im.onerror = () => { URL.revokeObjectURL(u); res(f); };
+      im.src = u;
+    });
+  }
+  function recognize(f) {
+    lastPhoto = f; const my = ++aiSeq; ai = []; govOpen = -1;
+    box.hidden = false;
+    box.innerHTML = '<p class="fa-h"><span class="fa-spin" aria-hidden="true"></span> 사진 속 음식을 찾고 있어요 ' + HEAD + '</p>'
+      + '<p class="fa-p">보통 5~15초 걸려요. 기다리는 동안 오른쪽에서 직접 검색해서 넣어도 돼요. 사진은 음식 이름을 찾는 데만 쓰고 바디톡에 저장하지 않아요.</p>';
+    shrink(f).then(b => { const fd = new FormData(); fd.append('file', b, b.type === 'image/jpeg' ? 'meal.jpg' : (f.name || 'meal')); return fetch(ctx + '/record/meal/recognize', {method: 'POST', body: fd, credentials: 'same-origin'}); })
+      .then(getJson)
+      .then(({ok, j}) => { if (my !== aiSeq) return; if (!ok) { aiFail(j.message); return; } ai = (j.foods || []).map(x => ({name: x.name, match: x.match, done: false})); drawAi(); })
+      .catch(() => { if (my === aiSeq) aiFail(); });
+  }
+  function aiFail(msg) {
+    box.innerHTML = '<p class="fa-h">사진 속 음식을 찾지 못했어요 ' + HEAD + '</p><p class="fa-p">' + esc(msg || '잠시 뒤 다시 시도하거나 오른쪽에서 음식 이름을 검색해 주세요.') + '</p>'
+      + '<div class="fa-acts"><button type="button" class="btn" data-ai="retry">다시 인식</button></div>';
+  }
+  function drawAi() {
+    if (!ai.length) {
+      box.innerHTML = '<p class="fa-h">사진에서 음식을 찾지 못했어요 ' + HEAD + '</p><p class="fa-p">다른 사진을 고르거나 오른쪽에서 음식 이름을 검색해 주세요.</p>'
+        + '<div class="fa-acts"><button type="button" class="btn" data-ai="retry">다시 인식</button></div>';
+      return;
+    }
+    const left = ai.filter(x => x.match && !x.done).length;
+    const chips = ai.map((x, i) => {
+      const tag = x.done ? '추가됨' : x.match ? (x.match.name === x.name ? '음식 목록' : '음식 목록 · ' + esc(x.match.name)) : (GOV ? '식약처 DB' : '목록에 없음 · 검색');
+      return '<button type="button" class="fa-chip ' + (x.match ? 'db' : 'gov') + (x.done ? ' done' : '') + (i === govOpen ? ' open' : '') + '" data-chip="' + i + '"'
+        + (x.done ? ' aria-disabled="true"' : '') + '>' + (x.done ? '✓ ' : '') + esc(x.name) + ' <small>' + tag + '</small></button>';
+    }).join('');
+    box.innerHTML = '<p class="fa-h">AI가 찾은 음식 ' + ai.length + '개 ' + HEAD + '</p>'
+      + '<p class="fa-p">눌러서 오른쪽 목록에 넣어요. 사진만으로는 먹은 양을 알 수 없어서 <b>1인분</b>으로 넣고, 인분은 오른쪽에서 바꿀 수 있어요.</p>'
+      + '<div class="fa-chips">' + chips + '</div>' + (govOpen >= 0 ? govHtml() : '')
+      + '<div class="fa-acts">' + (left > 1 ? '<button type="button" class="btn dark" data-ai="all">음식 목록에 있는 ' + left + '개 모두 추가</button>' : '')
+      + '<button type="button" class="btn" data-ai="retry">다시 인식</button></div>';
+  }
+  function addAi(i) { const x = ai[i]; if (!x || x.done || !x.match) return; foods.push(Object.assign({}, x.match, {qty: 1})); x.done = true; }
+
+  // 식약처 후보: 값은 기준량(보통 100g) 기준이라 먹은 g을 받아서 계산
+  const govKcal = () => { const d = govHits && govHits[govPick]; return d ? Math.round(num(d.kcal) * govG / (num(d.baseG) || 100)) : 0; };
+  function openGov(i) {
+    govOpen = i; govHits = null; govMsg = ''; govPick = 0; govG = 100; drawAi();
+    const my = ++govSeq;
+    fetch(ctx + '/record/meal/gov?q=' + encodeURIComponent(ai[i].name), {credentials: 'same-origin'})
+      .then(getJson)
+      .then(({ok, j}) => { if (my !== govSeq) return; if (ok && Array.isArray(j)) govHits = j; else { govHits = []; govMsg = j.message || ''; } drawAi(); })
+      .catch(() => { if (my === govSeq) { govHits = []; govMsg = '식약처 영양 DB에서 찾지 못했어요. 잠시 뒤 다시 시도해 주세요'; drawAi(); } });
+  }
+  function govHtml() {
+    const x = ai[govOpen], h = '<div class="fa-gov"><h4>' + esc(x.name) + ' · 식약처 영양 DB 후보</h4>';
+    if (govHits == null) return h + '<p class="fa-p">찾고 있어요…</p></div>';
+    if (!govHits.length) return h + '<p class="fa-p">' + esc(govMsg || '"' + x.name + '"은(는) 식약처 영양 DB에도 없어요. 오른쪽에서 비슷한 이름으로 검색해 주세요.') + '</p>'
+      + '<div class="row2"><button type="button" class="btn" data-ai="gclose" style="margin-left:auto">닫기</button></div></div>';
+    return h + govHits.map((d, k) => '<label><span><input type="radio" name="faG" form="faNone" value="' + k + '"' + (k === govPick ? ' checked' : '') + '> <b>' + esc(d.name) + '</b>'
+        + (d.maker ? ' <small>' + esc(d.maker) + '</small>' : '') + '</span><span class="num">' + esc(d.baseG) + 'g 기준 · ' + Math.round(num(d.kcal)) + 'kcal · 탄 ' + r1(num(d.carb))
+        + ' · 단 ' + r1(num(d.protein)) + ' · 지 ' + r1(num(d.fat)) + '</span></label>').join('')
+      + '<div class="row2">먹은 양 <input type="number" id="faGram" form="faNone" inputmode="numeric" min="1" max="2000" step="10" value="' + govG + '" aria-label="먹은 양 (g)"> g → <b class="num" id="faKc">' + govKcal() + ' kcal</b>'
+      + '<button type="button" class="btn dark" data-ai="gadd" style="margin-left:auto">목록에 추가</button></div></div>';
+  }
+  function govAdd() {
+    const d = govHits && govHits[govPick], x = ai[govOpen]; if (!d || !x) return;
+    if (!(govG > 0)) { $('faGram').focus(); return; }
+    const r = govG / (num(d.baseG) || 100);
+    foods.push({id: null, gov: true, grams: govG, name: d.name, kcal: num(d.kcal) * r, carb: num(d.carb) * r, protein: num(d.protein) * r, fat: num(d.fat) * r, qty: 1});
+    x.done = true; govOpen = -1; draw(); drawAi();
+  }
+  box.addEventListener('click', e => {
+    const a = e.target.closest('[data-ai]');
+    if (a) {
+      const v = a.dataset.ai;
+      if (v === 'retry') { if (lastPhoto) recognize(lastPhoto); }
+      else if (v === 'all') { ai.forEach((_, i) => addAi(i)); draw(); drawAi(); }
+      else if (v === 'gadd') govAdd();
+      else if (v === 'gclose') { govOpen = -1; drawAi(); }
+      return;
+    }
+    const c = e.target.closest('[data-chip]'); if (!c) return;
+    const i = +c.dataset.chip, x = ai[i]; if (!x || x.done) return;
+    if (x.match) { addAi(i); draw(); drawAi(); return; }
+    if (!GOV) { q.value = x.name; q.focus(); search(); return; }   // 식약처 키가 없으면 검색칸으로
+    if (govOpen === i) { govOpen = -1; drawAi(); } else openGov(i);
+  });
+  box.addEventListener('change', e => { if (e.target.name === 'faG') { govPick = +e.target.value; $('faKc').textContent = govKcal() + ' kcal'; } });
+  box.addEventListener('input', e => { if (e.target.id === 'faGram') { govG = Math.min(2000, Math.max(0, parseFloat(e.target.value) || 0)); $('faKc').textContent = govKcal() + ' kcal'; } });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'faGram') { e.preventDefault(); govAdd(); } });
 
   $('muForm').addEventListener('submit', e => {
     if (!foods.length) { e.preventDefault(); return; }

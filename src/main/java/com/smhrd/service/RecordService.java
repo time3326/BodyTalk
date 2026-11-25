@@ -479,6 +479,10 @@ public class RecordService {
             log.setFoodName(name.trim().length() > 150 ? name.trim().substring(0, 150) : name.trim());
             log.setMealType(type);
             log.setCalories(decimal(form.get("foodKcal_" + i))); // 칼로리를 모르면 NULL
+            // 11/25 식약처 후보에서 고른 음식(food_db에 없음): 화면에서 먹은 g만큼 계산한 탄단지. 없으면 NULL
+            log.setCarbs(own(form.get("foodCarb_" + i), null));
+            log.setProtein(own(form.get("foodProtein_" + i), null));
+            log.setFat(own(form.get("foodFat_" + i), null));
             log.setLogDate(LocalDate.now());
             log.setInputMethod("PHOTO");
             meals.save(log);

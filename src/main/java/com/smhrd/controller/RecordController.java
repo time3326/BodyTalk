@@ -8,6 +8,7 @@ import com.smhrd.service.AiServerException;
 import com.smhrd.service.BodyOcrService;
 import com.smhrd.service.CoachingService;
 import com.smhrd.service.DailyService;
+import com.smhrd.service.FoodVisionService;
 import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
 import jakarta.servlet.http.HttpSession;
@@ -35,13 +36,16 @@ public class RecordController {
     private final CoachingService coaching;
     private final BodyOcrService bodyOcr;
     private final DailyService daily;   // 11/24 식단 탭 하루 권장 칼로리 (데일리 '내 범위'와 같은 계산)
+    private final FoodVisionService vision;   // 11/25 식단 사진 음식 인식 (OpenAI) + 식약처 영양 DB
 
-    public RecordController(PageDataService data, RecordService record, CoachingService coaching, BodyOcrService bodyOcr, DailyService daily) {
+    public RecordController(PageDataService data, RecordService record, CoachingService coaching, BodyOcrService bodyOcr,
+                            DailyService daily, FoodVisionService vision) {
         this.data = data;
         this.record = record;
         this.coaching = coaching;
         this.bodyOcr = bodyOcr;
         this.daily = daily;
+        this.vision = vision;
     }
 
     // ---------- 체성분 ----------
@@ -174,7 +178,56 @@ public class RecordController {
         String id = loginId(session);
         model.addAttribute("meals", data.mealsToday(id));
         model.addAttribute("kr", id == null ? null : daily.range(id));   // 11/24 kcalLow ~ kcalHigh
+        model.addAttribute("aiReady", vision.ready());     // 11/25 키(OPENAI_API_KEY)가 없으면 사진은 미리보기만
+        model.addAttribute("govReady", vision.govReady()); // 11/25 키(FOOD_API_KEY)가 없으면 식약처 후보 없이 검색칸으로
         return "record/meal";
+    }
+
+    /**
+     * 11/25 사진 속 음식 인식 (meal.jsp가 fetch로 부름). 저장은 하지 않는다.
+     * 돌려주는 값: { foods: [ { name: AI가 찾은 이름, match: food_db 1인분 값(검색과 같은 모양) 또는 null } ] }
+     * 실패하면 { message } + 400(사진 문제) / 503(키 없음) / 502(OpenAI 문제)
+     */
+    @PostMapping("/meal/recognize")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> mealRecognize(@RequestParam MultipartFile file, HttpSession session) {
+        loginId(session);
+        try {
+            List<Map<String, Object>> out = new java.util.ArrayList<>();
+            for (String name : vision.recognize(file)) {
+                List<Map<String, Object>> hits = record.searchFoods(name);
+                // 이름이 똑같은 음식이 있으면 그것, 없으면 검색 1순위 (검색과 같은 순서: 이름으로 시작 → 짧은 이름)
+                Map<String, Object> match = hits.stream().filter(h -> name.equals(h.get("name"))).findFirst()
+                        .orElse(hits.isEmpty() ? null : hits.get(0));
+                Map<String, Object> f = new LinkedHashMap<>();
+                f.put("name", name);
+                f.put("match", match);
+                out.add(f);
+            }
+            return ResponseEntity.ok(Map.of("foods", out));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(503).body(Map.of("message", e.getMessage()));
+        } catch (AiServerException e) {
+            return ResponseEntity.status(502).body(Map.of("message", "사진 속 음식을 찾지 못했어요. 잠시 뒤 다시 시도하거나 오른쪽에서 검색해 주세요"));
+        }
+    }
+
+    /** 11/25 식약처 식품영양성분DB 후보 (기준량, 보통 100g 기준). food_db에 없는 음식용 */
+    @GetMapping("/meal/gov")
+    @ResponseBody
+    public ResponseEntity<Object> mealGov(@RequestParam(defaultValue = "") String q, HttpSession session) {
+        loginId(session);
+        try {
+            return ResponseEntity.ok(vision.gov(q));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(503).body(Map.of("message", e.getMessage()));
+        } catch (AiServerException e) {
+            return ResponseEntity.status(502).body(Map.of("message", "식약처 영양 DB에서 찾지 못했어요. 잠시 뒤 다시 시도해 주세요"));
+        }
     }
 
     /** S-08 식단 사진 올리기: 11/19 식단 탭(/record/meal)으로 합침. 예전 링크는 식단 탭으로 보냄 */
