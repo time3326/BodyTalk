@@ -43,7 +43,22 @@ public class FoodVisionService {
     private static final long MAX_BYTES = 10L * 1024 * 1024;
     private static final String MODEL = "gpt-4.1-mini";
     private static final String PROMPT = "주 음식, 별도 반찬, 식별 가능한 토핑을 구분해 한국어 음식 이름만 foods 문자열 배열로 반환한다. "
-            + "중복 제거. 불확실한 항목은 제외한다. 조리 방법, 중량, 영양 정보, 설명을 제외한다. 식별할 수 없으면 빈 배열. JSON만 출력한다.";
+            + "중복 제거. 불확실한 항목은 제외한다. 조리 방법, 중량, 영양 정보, 설명을 제외한다. 식별할 수 없으면 빈 배열. JSON만 출력한다. "
+            + "이름은 '쌀밥', '김치찌개', '배추김치'처럼 한국 식당·영양 DB에서 흔히 쓰는 구체적인 이름으로 쓴다. '탕', '찌개', '반찬'처럼 종류만 쓰지 않는다.";
+
+    /**
+     * 11/25 AI가 부르는 이름과 음식 DB 이름이 자주 다른 것 (찾을 때만 바꿔 씀, 화면에는 AI 이름도 남김).
+     * 음식 목록(food_db)·식약처에 같은 음식이 다른 이름으로 있을 때 여기 한 줄씩 추가.
+     */
+    private static final Map<String, String> ALIAS = Map.ofEntries(
+            Map.entry("밥", "쌀밥"), Map.entry("공기밥", "쌀밥"), Map.entry("흰밥", "쌀밥"), Map.entry("흰쌀밥", "쌀밥"),
+            Map.entry("김치", "배추김치"));
+
+    /** 찾을 때 쓸 이름: 띄어쓰기 없앤 뒤 ALIAS에 있으면 바꾼 이름, 없으면 그대로 */
+    public static String searchName(String name) {
+        String k = name == null ? "" : name.replaceAll("\\s+", "");
+        return ALIAS.getOrDefault(k, k);
+    }
     private static final String GOV_URL = "https://apis.data.go.kr/1471000/FoodNtrCpntDbInfo03/getFoodNtrCpntDbInq03";
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -118,7 +133,16 @@ public class FoodVisionService {
         if (!govReady()) throw new IllegalStateException("식약처 영양 DB 찾기가 아직 준비 중이에요");
         String name = q == null ? "" : q.strip();
         if (name.isEmpty() || name.length() > 40) throw new IllegalArgumentException("음식 이름을 확인해 주세요");
+        // 11/25 바꿔 찾을 이름(공기밥→쌀밥 등)으로 먼저, 없으면 원래 이름으로
+        String alt = searchName(name);
+        if (!alt.equals(name)) {
+            List<Map<String, Object>> r = govOnce(alt);
+            if (!r.isEmpty()) return r;
+        }
+        return govOnce(name);
+    }
 
+    private List<Map<String, Object>> govOnce(String name) {
         String url = GOV_URL + "?type=json&pageNo=1&numOfRows=5"
                 + "&serviceKey=" + URLEncoder.encode(foodKey, StandardCharsets.UTF_8)
                 + "&FOOD_NM_KR=" + URLEncoder.encode(name, StandardCharsets.UTF_8);

@@ -195,10 +195,15 @@ public class RecordController {
         try {
             List<Map<String, Object>> out = new java.util.ArrayList<>();
             for (String name : vision.recognize(file)) {
-                List<Map<String, Object>> hits = record.searchFoods(name);
-                // 이름이 똑같은 음식이 있으면 그것, 없으면 검색 1순위 (검색과 같은 순서: 이름으로 시작 → 짧은 이름)
-                Map<String, Object> match = hits.stream().filter(h -> name.equals(h.get("name"))).findFirst()
-                        .orElse(hits.isEmpty() ? null : hits.get(0));
+                // 11/25 이름이 똑같을 때만 음식 목록과 연결 (띄어쓰기 무시, 공기밥→쌀밥 같은 바꿔 찾기 포함).
+                // '포함'으로 고르면 김치→김치국, 탕→탕수육처럼 엉뚱한 음식이 들어가서, 똑같은 게 없으면 식약처 후보로 보냄
+                Map<String, Object> match = null;
+                for (String key : new java.util.LinkedHashSet<>(List.of(name.replaceAll("\\s+", ""), FoodVisionService.searchName(name)))) {
+                    match = record.searchFoods(key).stream()
+                            .filter(h -> key.equals(String.valueOf(h.get("name")).replaceAll("\\s+", "")))
+                            .findFirst().orElse(null);
+                    if (match != null) break;   // 원래 이름이 똑같으면 그것, 아니면 바꿔 찾은 이름(공기밥→쌀밥)
+                }
                 Map<String, Object> f = new LinkedHashMap<>();
                 f.put("name", name);
                 f.put("match", match);

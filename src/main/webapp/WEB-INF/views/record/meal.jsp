@@ -361,7 +361,7 @@
     const x = ai[govOpen], h = '<div class="fa-gov"><h4>' + esc(x.name) + ' · 식약처 영양 DB 후보</h4>';
     if (govHits == null) return h + '<p class="fa-p">찾고 있어요…</p></div>';
     if (!govHits.length) return h + '<p class="fa-p">' + esc(govMsg || '"' + x.name + '"은(는) 식약처 영양 DB에도 없어요. 오른쪽에서 비슷한 이름으로 검색해 주세요.') + '</p>'
-      + '<div class="row2"><button type="button" class="btn" data-ai="gclose" style="margin-left:auto">닫기</button></div></div>';
+      + '<div class="row2"><button type="button" class="btn dark" data-ai="gsearch">"' + esc(x.name) + '" 음식 목록에서 검색</button><button type="button" class="btn" data-ai="gclose" style="margin-left:auto">닫기</button></div></div>';
     return h + govHits.map((d, k) => '<label><span><input type="radio" name="faG" form="faNone" value="' + k + '"' + (k === govPick ? ' checked' : '') + '> <b>' + esc(d.name) + '</b>'
         + (d.maker ? ' <small>' + esc(d.maker) + '</small>' : '') + '</span><span class="num">' + esc(d.baseG) + 'g 기준 · ' + Math.round(num(d.kcal)) + 'kcal · 탄 ' + r1(num(d.carb))
         + ' · 단 ' + r1(num(d.protein)) + ' · 지 ' + r1(num(d.fat)) + '</span></label>').join('')
@@ -383,6 +383,7 @@
       else if (v === 'all') { ai.forEach((_, i) => addAi(i)); draw(); drawAi(); }
       else if (v === 'gadd') govAdd();
       else if (v === 'gclose') { govOpen = -1; drawAi(); }
+      else if (v === 'gsearch') { const x = ai[govOpen]; if (x) { q.value = x.name; q.focus(); search(); } }   // 11/25 오른쪽 검색칸에 이름을 채워서 바로 검색
       return;
     }
     const c = e.target.closest('[data-chip]'); if (!c) return;
