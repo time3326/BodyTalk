@@ -20,6 +20,14 @@
 .grid-main .stack label.drop .dtxt b{font-size:16px}
 .grid-main .stack .btn.loadbtn{width:100%;height:44px;flex-direction:row;gap:8px;font-size:15px}
 .grid-main .stack .btn.loadbtn small{display:inline;font-size:12px}
+.rc-fold{margin:0 0 14px}
+.rc-fold summary{list-style:none;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px 0 10px;border-radius:10px;background:var(--bg-2);font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.rc-fold summary::-webkit-details-marker{display:none}
+.rc-fold summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.rc-fold summary img{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:30% 30%;background:var(--bg-2)}
+.rc-fold summary::after{content:"›";font-size:20px;color:var(--ink-4);transform:rotate(90deg);margin-left:auto}
+.rc-fold[open] summary::after{transform:rotate(-90deg)}
+.rc-fold .rc-guide{margin-top:10px}
 .cap-tips h4{margin:0 0 8px;font-size:14px}
 .cap-ex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cap-ex .cx{border:1px solid #e3e8e5;border-radius:10px;overflow:hidden;font-size:12px;background:#fff;display:block;margin:0;padding:0;height:auto;min-height:0}
@@ -77,6 +85,7 @@
         <c:otherwise><button type="button" class="btn loadbtn" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
       </c:choose>
       <p class="hint" id="ocrMsg" hidden></p>
+      <p class="hint" id="ocrWarn" hidden style="background:#fdecec;color:#b3261e;white-space:pre-line"></p>
       <%-- 11/25 사진을 못 읽었거나 숫자가 덜 채워졌을 때만 보임 --%>
       <div class="cap-tips" id="capTips" hidden>
         <h4>이렇게 찍으면 잘 읽혀요</h4>
@@ -184,6 +193,7 @@
       shot.value = ''; return;
     }
     msg.className = 'hint'; msg.textContent = '사진을 읽는 중이에요… (5~15초)'; msg.hidden = false;
+    $('ocrWarn').hidden = true;
 
     var fd = new FormData();
     fd.append('file', file);
@@ -192,12 +202,14 @@
       .then(function (res) {
         if (!res.ok) throw new Error(res.j.message || '사진을 읽지 못했어요');
         var j = res.j, filled = 0;
+        // 사진에서 못 읽은 칸은 이전 입력/불러온 값이 남지 않게 반드시 비운다 (옛 값이 섞여 들어가는 것 방지)
         [['w', 'weight'], ['sm', 'skeletalMuscle'], ['fm', 'bodyFatMass'], ['bmr', 'bmr'], ['d', 'inputDate']]
           .forEach(function (p) {
-            if (j[p[1]] != null && j[p[1]] !== '') { $(p[0]).value = j[p[1]]; filled++; }
+            var has = j[p[1]] != null && j[p[1]] !== '';
+            $(p[0]).value = has ? j[p[1]] : '';
+            if (has) filled++;
           });
         var noBmr = !(j.bmr != null && j.bmr !== '');
-        if (noBmr) $('bmr').value = '';        // 이전 값이 남아 있으면 지우고 아래에서 계산
         bmrManual = !noBmr;                    // 사진에 기초대사량이 있으면 그 값, 없으면 체중·체지방량으로 계산
         var noDate = !(j.inputDate != null && j.inputDate !== '');
         if (noDate) $('d').value = today();   // 사진에 측정일이 없으면 오늘 날짜
@@ -208,13 +220,21 @@
         $('source').disabled = false;   // 사진으로 채움 → 저장할 때 OCR로 기록
         $('loadedMsg').hidden = true;
         $('capTips').hidden = !!($('w').value && $('sm').value && $('fm').value);   // 체중·골격근량·체지방량 중 빈 칸이 있으면 찍는 법 안내
+        // 서버 메시지 분리: "[안내] ..."는 초록 박스, 그 외(확인 필요한 경고)는 빨간 박스
+        var notes = [], warns = [];
+        (j.warnings || []).forEach(function (w) {
+          if (w.indexOf('[안내] ') === 0) notes.push(w.slice(5)); else warns.push(w);
+        });
         msg.className = 'hint green';
         msg.textContent = filled + '개 항목을 채웠어요. 숫자가 맞는지 확인하고 틀린 건 고쳐 주세요.'
           + (noDate ? ' 사진에 측정일이 없어 오늘 날짜로 두었어요.' : '')
           + (noBmr && $('bmr').value ? ' 기초대사량은 사진에 없어 체중·체지방량으로 계산했어요.' : '')
-          + (j.warnings && j.warnings.length ? ' ' + j.warnings.join(' · ') : '');
+          + (notes.length ? ' ' + notes.join(' ') : '');
+        var wb = $('ocrWarn');
+        wb.textContent = warns.join('\n');
+        wb.hidden = warns.length === 0;
       })
-      .catch(function (e) { msg.className = 'hint amber'; msg.textContent = e.message; $('capTips').hidden = false; })
+      .catch(function (e) { msg.className = 'hint amber'; msg.textContent = e.message; $('ocrWarn').hidden = true; $('capTips').hidden = false; })
       .then(function () { shot.value = ''; });   // 같은 사진을 다시 골라도 동작하게
   });
 
