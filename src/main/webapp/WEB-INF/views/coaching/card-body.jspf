@@ -12,15 +12,17 @@
     <%-- 11/18 B안: 큰 글씨 한 줄(저장된 합계) + 코치 한마디 한 줄 + 식단·운동 두 칸 --%>
     <div class="cz-h">오늘은 <em class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/>kcal</em> 먹고, <em class="num">${rec.exerciseMinutes}분</em> 운동해요</div>
     <c:if test="${not empty rec.summary}"><div class="cz-say" id="czSay"><span class="t">코치 한마디 · ${fn:escapeXml(rec.summary)}</span><button type="button" class="more" hidden aria-expanded="false">더보기</button></div></c:if>
-    <div class="cz-grid">
+    <%-- 11/25 휴대폰(720px 이하)만 [식단][운동] 탭으로 하나씩 보여 줌. PC는 탭 줄을 숨기고 두 칸 그대로 (home.jsp style·script) --%>
+    <div class="cz-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-cz="meal">식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/>kcal</b></button><button type="button" role="tab" aria-selected="false" data-cz="ex">운동 <b class="num">${rec.exerciseMinutes}분</b></button></div>
+    <div class="cz-grid" data-on="meal">
       <div class="cz-box meal"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
         <c:forEach var="m" items="${rec.meals}">
         <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal} kcal</c:if></span></div>
         </c:forEach>
       </div>
-      <div class="cz-box"><h3>운동 <%-- 11/24 "65분(+스트레칭 10분)"을 한 덩어리로 오른쪽 끝에 --%><b class="num">${rec.exerciseMinutes}분<c:if test="${rec.stretchMinutes > 0}"><small class="cz-stn">(+스트레칭 ${rec.stretchMinutes}분)</small></c:if></b></h3>
+      <div class="cz-box ex"><h3>운동 <%-- 11/24 "65분(+스트레칭 10분)"을 한 덩어리로 오른쪽 끝에 --%><b class="num">${rec.exerciseMinutes}분<c:if test="${rec.stretchMinutes > 0}"><small class="cz-stn">(+스트레칭 ${rec.stretchMinutes}분)</small></c:if></b></h3>
         <c:forEach var="e" items="${rec.exercises}">
-        <div class="cz-r"><span class="v w"><c:if test="${e.stretch}"><span class="cz-tag">스트레칭</span></c:if>${fn:escapeXml(e.exerciseName)}<c:if test="${e.sets != null and e.reps != null}"><small class="cz-sub">${e.sets}세트 × ${e.reps}회<c:if test="${e.fromLog}"> · <span class="cz-log">내 기록 반영</span></c:if></small></c:if></span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener">영상</a></c:if><span class="e num">${e.minutes}분</span></div>
+        <div class="cz-r"><span class="v w"><c:if test="${e.stretch}"><span class="cz-tag">스트레칭</span></c:if>${fn:escapeXml(e.exerciseName)}<c:if test="${e.stretch}"><span class="cz-warm">준비 운동</span></c:if><c:if test="${e.sets != null and e.reps != null}"><small class="cz-sub">${e.sets}세트 × ${e.reps}회<c:if test="${e.fromLog}"> · <span class="cz-log">내 기록 반영</span></c:if></small></c:if></span><c:if test="${not empty e.videoUrl and fn:startsWith(e.videoUrl, 'http')}"><a class="pv" href="${fn:escapeXml(e.videoUrl)}" target="_blank" rel="noopener" aria-label="영상 보기"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg><span class="pv-t">영상</span></a></c:if><span class="e num">${e.minutes}분</span></div>
         </c:forEach>
       </div>
     </div>
