@@ -61,6 +61,7 @@
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 식단 가이드 보기]를 누르면 펼침 --%>
+  <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>인분을 고르고, 칼로리·탄단지가 다르면 [수정]으로 바꿀 수 있어요. 끼니를 고르고 [저장하기]를 눌러 주세요.</p></div></div>
   <details class="rc-fold"><summary><img src="${ctx}/img/char/rec-meal.png" alt="">비만두 식단 가이드 보기</summary>
   <div class="rc-guide"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>인분을 고르고, 칼로리·탄단지가 다르면 [수정]으로 바꿀 수 있어요. 끼니를 고르고 [저장하기]를 눌러 주세요.</p></div></div>
   </details>

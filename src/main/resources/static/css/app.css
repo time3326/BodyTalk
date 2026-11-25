@@ -1274,8 +1274,9 @@ body:has(.home){background:#F3F5F4}
   .my-m-links a::after{content:"›";color:var(--ink-4);font-size:20px}
 }
 
-/* 11/25 기록 화면 비만두 안내: [비만두 ○○ 가이드 보기]로 접기 (체성분·식단) */
-.rc-fold{margin:0 0 14px}
+/* 11/25 기록 화면 비만두 안내: 휴대폰(720px 이하)만 [비만두 ○○ 가이드 보기]로 접기. PC는 원래 카드(.rc-guide.rc-pc) */
+.rc-fold{display:none;margin:0 0 14px}
+@media (max-width:720px){.rc-fold{display:block}.rc-guide.rc-pc{display:none}}
 .rc-fold summary{list-style:none;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px 0 10px;border-radius:10px;background:var(--bg-2);font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer}
 .rc-fold summary::-webkit-details-marker{display:none}
 .rc-fold summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
@@ -1283,8 +1284,8 @@ body:has(.home){background:#F3F5F4}
 .rc-fold summary::after{content:"›";font-size:20px;color:var(--ink-4);transform:rotate(90deg);margin-left:auto}
 .rc-fold[open] summary::after{transform:rotate(-90deg)}
 .rc-fold .rc-guide{margin-top:10px}
-/* 11/25 식단 탭 한 줄(860px 이하) 순서: 사진 → 먹은 음식 → 이번 식사 영양 → 오늘 기록한 식사 */
-@media (max-width:860px){
+/* 11/25 식단 탭 휴대폰(720px 이하) 순서: 사진 → 먹은 음식 → 이번 식사 영양 → 오늘 기록한 식사 */
+@media (max-width:720px){
   .mu-cols .mu-col{display:contents}
   .mu-cols #muDrop{order:1}.mu-cols #muAi{order:2}.mu-cols #faBox{order:3}
   .mu-cols .mu-sec:has(#mu-eat-h){order:4}.mu-cols .mu-sec:has(#mu-nut-h){order:5}.mu-cols .mu-sec:has(#mu-today-h){order:6}
