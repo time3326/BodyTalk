@@ -45,15 +45,6 @@ public class BodyComposition {
     @Column(precision = 4, scale = 1)
     private BigDecimal bmi;                      // BMI
 
-    @Column(name = "body_water", precision = 5, scale = 1)
-    private BigDecimal bodyWater;                // 체수분량
-
-    @Column(name = "visceral_fat_level")
-    private Byte visceralFatLevel;               // 내장지방레벨
-
-    @Column(name = "abdominal_fat_rate", precision = 4, scale = 2)
-    private BigDecimal abdominalFatRate;         // 복부지방률
-
     @Column(name = "input_method", nullable = false, length = 20)
     private String inputMethod;                  // 입력 방식
 
