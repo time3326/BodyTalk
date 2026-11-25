@@ -24,7 +24,7 @@
 .kc-ticks span{position:absolute;transform:translateX(-50%)}.kc-ticks span:first-child{transform:none}
 .kc-say{margin:8px 0 0;font-size:13px;color:var(--ink-3);line-height:1.55}
 /* 11/25 사진 음식 인식 칸 (전역 .tag·.ok와 겹치지 않게 fa- 이름만 씀) */
-.fa-box{margin-top:12px;padding:16px 18px;border:2px dashed #E8590C;border-radius:12px;background:#fff}
+.fa-box{margin-top:14px}
 .fa-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15px;font-weight:700;margin:0}
 .fa-tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#EEF4FC;color:#2B5CA8}
 .fa-p{margin:6px 0 0;font-size:13px;color:var(--ink-3);line-height:1.55}
@@ -334,9 +334,10 @@
     }
     const left = ai.filter(x => x.match && !x.done).length;
     const chips = ai.map((x, i) => {
-      const tag = x.done ? '추가됨' : x.match ? (x.match.name === x.name ? '음식 목록' : '음식 목록 · ' + esc(x.match.name)) : (GOV ? '식약처 DB' : '목록에 없음 · 검색');
+      // 11/25 칩에는 실제로 들어갈 이름(음식 목록 이름)만. AI가 부른 이름이 다르면 마우스를 올렸을 때 보여 줌
+      const label = x.match ? x.match.name : x.name, said = label !== x.name ? ' title="사진에서 찾은 이름: ' + esc(x.name) + '"' : '';
       return '<button type="button" class="fa-chip ' + (x.match ? 'db' : 'gov') + (x.done ? ' done' : '') + (i === govOpen ? ' open' : '') + '" data-chip="' + i + '"'
-        + (x.done ? ' aria-disabled="true"' : '') + '>' + (x.done ? '✓ ' : '') + esc(x.name) + ' <small>' + tag + '</small></button>';
+        + said + (x.done ? ' aria-disabled="true"' : '') + '>' + (x.done ? '✓ ' : '') + esc(label) + '</button>';
     }).join('');
     box.innerHTML = '<p class="fa-h">AI가 찾은 음식 ' + ai.length + '개 ' + HEAD + '</p>'
       + '<p class="fa-p">눌러서 오른쪽 목록에 넣어요. 사진만으로는 먹은 양을 알 수 없어서 <b>1인분</b>으로 넣고, 인분은 오른쪽에서 바꿀 수 있어요.</p>'
