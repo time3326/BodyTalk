@@ -40,6 +40,19 @@
 .cap-ex .cx-good .cx-cp{color:#0f7a5c}.cap-ex .cx-bad .cx-cp{color:#c2410c}
 .cap-rules{margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:#6b7772}
 .cap-rules li{position:relative;padding-left:14px}.cap-rules li:before{content:"·";position:absolute;left:3px}
+/* 11/26 7일 알림: 휴대폰(720px 이하)은 홈(notice-rm)처럼 화살표를 누르면 아래 글자가 펼쳐짐. PC는 한 줄로 다 보임 */
+.notice-rm .nt-arr{display:none}
+.notice-rm .nt-d{margin-left:4px}
+@media (max-width:720px){
+  .notice-rm{flex-direction:column;align-items:flex-start;gap:14px}
+  .notice-rm p{flex:none;min-width:0;width:100%}
+  .notice-rm .nt-arr{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 0 -4px 2px;vertical-align:middle;color:var(--ink-3);cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent}
+  .notice-rm .nt-arr:focus-visible{outline:2px solid var(--ink-3);border-radius:6px}
+  .notice-rm .nt-arr svg{width:18px;height:18px;transition:transform .15s}
+  .notice-rm.open .nt-arr svg{transform:rotate(180deg)}
+  .notice-rm .nt-d{display:none;margin:14px 0 0}
+  .notice-rm.open .nt-d{display:block}
+}
 </style>
 </head>
 <body>
@@ -50,13 +63,15 @@
 <main class="wrap page">
   <c:set var="recordTab" value="body"/>
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
-  <c:set var="last" value="${empty history ? null : history[0]}"/>
+  <%-- 11/26 불러오기 버튼도 7일 알림과 같은 '마지막 직접 측정'(lastReal) 기준. 직접 측정이 하나도 없으면 가장 최근 기록 --%>
+  <c:set var="last" value="${lastReal != null ? lastReal : (empty history ? null : history[0])}"/>
 
-  <%-- 직접 측정한 지 7일이 지나면 알림 띠 (최근 값 불러오기로 저장한 기록은 세지 않음) --%>
+  <%-- 직접 측정한 지 7일이 지나면 알림 띠 (최근 값 불러오기로 저장한 기록은 세지 않음)
+       11/26 제목은 실제 지난 일수, 휴대폰은 화살표를 누르면 아래 글자 펼침 (홈과 같은 방식) --%>
   <c:if test="${lastReal != null and lastReal.expired()}">
-  <div class="notice" role="alert">
-    <p><b>직접 측정한 지 7일이 지났어요.</b>
-      <span class="num"><bt:date value="${lastReal.inputDate}" pattern="M/d (E)"/></span> 이후 새 측정이 없어요. 새로 측정한 결과로 업데이트해 주세요.</p>
+  <div class="notice notice-rm" role="alert">
+    <p><b>직접 측정한 지 ${lastReal.daysAgo()}일이 지났어요.</b><span class="nt-arr" role="button" tabindex="0" aria-label="자세히 보기" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+      <span class="nt-d"><span class="num"><bt:date value="${lastReal.inputDate}" pattern="M/d (E)"/></span> 이후 새 측정이 없어요. 새로 측정한 결과로 업데이트해 주세요.</span></p>
   </div>
   </c:if>
   <c:if test="${not empty error}"><p class="hint amber" style="margin-bottom:16px">${fn:escapeXml(error)}</p></c:if>
@@ -72,7 +87,7 @@
       <label class="drop">
         <input type="file" id="shot" accept="image/jpeg,image/png,image/webp" hidden>
         <span class="plus">+</span>
-        <span class="dtxt"><b>측정 결과 화면 캡처 올리기</b><span class="small muted">눌러서 고르세요 · JPG, PNG</span></span>
+        <span class="dtxt"><b>측정 결과 화면 캡처 올리기</b></span>
       </label>
       <c:choose>
         <c:when test="${last != null}">
@@ -80,7 +95,7 @@
           data-date="<bt:date value="${last.inputDate}" pattern="M/d (E)"/>"
           data-weight="${last.weight}" data-muscle="${last.skeletalMuscle}" data-fat-mass="${last.bodyFatMass}"
           data-fat-rate="${last.bodyFatRate}" data-bmr="${last.bmr}">최근 체성분데이터 불러오기
-          <small class="lp"><bt:date value="${last.inputDate}" pattern="M/d (E)"/> 측정값 · 새로 측정했다면 사진을 올려 주세요</small><small class="lm">· <bt:date value="${last.inputDate}" pattern="M/d (E)"/> 측정값</small></button>
+          <small class="lp"><bt:date value="${last.inputDate}" pattern="M/d (E)"/></small><small class="lm">· <bt:date value="${last.inputDate}" pattern="M/d (E)"/></small></button>
         </c:when>
         <c:otherwise><button type="button" class="btn loadbtn" disabled title="아직 저장한 기록이 없어요">최근 체성분데이터 불러오기</button></c:otherwise>
       </c:choose>
@@ -182,6 +197,15 @@
     msg.textContent = d.date + ' 측정값을 불러왔어요. 새로 측정했다면 사진을 올리거나 직접 입력해 주세요.';
     msg.hidden = false;
   });
+
+  // 11/26 7일 알림 화살표: 누르면 아래 글자 펼치기/접기 (홈과 같은 코드)
+  var arr = document.querySelector('.nt-arr');
+  if (arr) {
+    var ntBox = arr.closest('.notice');
+    var ntToggle = function () { var o = ntBox.classList.toggle('open'); arr.setAttribute('aria-expanded', o); };
+    arr.addEventListener('click', ntToggle);
+    arr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ntToggle(); } });
+  }
 
   // 캡처 사진을 고르면 페이지 이동 없이 AI로 수치를 읽어서 오른쪽 칸을 채운다 (저장은 사용자가 확인한 뒤 저장 버튼으로)
   var shot = $('shot');
