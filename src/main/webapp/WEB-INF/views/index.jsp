@@ -9,15 +9,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="${ctx}/img/favicon.svg">
 <link rel="stylesheet" href="${ctx}/css/app.css?v=1125q">
-<link rel="stylesheet" href="${ctx}/css/landing.css">
+<link rel="stylesheet" href="${ctx}/css/landing.css?v=1126b">
 </head>
 <body>
 <div class="landing" style="background: #FFFFFF; color: #0E1A16; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; font-size: 16px; line-height: 1.7">
 
 <section aria-label="소개" style="position: relative; min-height: 780px; background: var(--hero-bg); color: #FFFFFF; display: flex; flex-direction: column; overflow: hidden">
-<img class="slide-img on" src="${ctx}/img/slide1.jpg" alt="한강변을 달리는 남성" style="object-position: 50% 18%">
-<img class="slide-img" src="${ctx}/img/slide2.jpg" alt="한강변을 달리는 여성" style="object-position: 50% 30%">
-<img class="slide-img" src="${ctx}/img/slide3.jpg" alt="샐러드를 먹으며 노트북으로 식단 분석을 보는 남성" style="object-position: 35% 40%">
+<picture><source media="(max-width:720px)" srcset="${ctx}/img/slide1-m.jpg"><img class="slide-img s1 on" src="${ctx}/img/slide1.jpg" alt="한강변을 달리는 남성" style="object-position: 50% 18%"></picture>
+<picture><source media="(max-width:720px)" srcset="${ctx}/img/slide2-m.jpg"><img class="slide-img s2" src="${ctx}/img/slide2.jpg" alt="한강변을 달리는 여성" style="object-position: 50% 30%"></picture>
+<picture><source media="(max-width:720px)" srcset="${ctx}/img/slide3-m.jpg"><img class="slide-img s3" src="${ctx}/img/slide3.jpg" alt="샐러드를 먹으며 노트북으로 식단 분석을 보는 남성" style="object-position: 35% 40%"></picture>
 <div class="hero-fade" aria-hidden="true"></div>
 <div class="hero-scrim" aria-hidden="true"></div>
 <div class="hero-dots">
@@ -30,19 +30,19 @@
 <nav aria-label="주 메뉴" style="max-width: 1200px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 40px">
 <a href="${ctx}/" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 20px">
 <span style="width: 34px; height: 34px; border-radius: 10px; background: #0B7A5F; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg></span>바디톡</a>
-<div style="display: flex; flex-wrap: wrap; gap: 4px 28px; flex: 1 1 auto; font-size: 15px">
+<div class="lp-menu" style="display: flex; flex-wrap: wrap; gap: 4px 28px; flex: 1 1 auto; font-size: 15px">
 <a href="#features" style="color: #FFFFFF; text-decoration: none">서비스 소개</a>
 <a href="#how" style="color: #FFFFFF; text-decoration: none">이용 방법</a>
 <a href="#plan" style="color: #FFFFFF; text-decoration: none">요금 안내</a>
 </div>
-<div style="display: flex; gap: 10px">
+<div class="lp-top" style="display: flex; gap: 10px">
 <a href="${ctx}/login" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; color: #FFFFFF; text-decoration: none; font-weight: 500">로그인</a>
 <a href="${ctx}/signup" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: #FFFFFF; color: #0E1A16; text-decoration: none; font-weight: 600">무료로 시작하기</a>
 </div>
 </nav>
 </header>
 
-<div style="position: relative; z-index: 1; flex: 1; max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 80px 24px 96px; display: flex; flex-direction: column; justify-content: center; gap: 28px">
+<div class="hero-main" style="position: relative; z-index: 1; flex: 1; max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 80px 24px 96px; display: flex; flex-direction: column; justify-content: center; gap: 28px">
 <span id="s-eyebrow" class="hero-eyebrow">AI HEALTH COACHING</span>
 <h1 class="hero-title"><span id="s-l1">매일의 체성분 기록이</span><br><b id="s-bold">나만의 코칭</b><span id="s-rest">이 됩니다</span></h1>
 <p id="s-body" class="hero-body">인바디 결과 화면과 식단 사진만 올리면, AI 코치가 근육은 지키고 체지방은 줄이는 하루 계획을 알려드려요.</p>
@@ -50,10 +50,12 @@
 <div class="hero-actions">
 <a href="${ctx}/signup" class="hero-btn primary">무료로 시작하기
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></a>
-<a href="#features" class="hero-btn ghost">서비스 둘러보기</a>
+<a href="#features" class="hero-btn ghost lp-pc">서비스 둘러보기</a>
+<%-- 11/26 휴대폰(앱, 720px 이하)에서만: [서비스 둘러보기] 대신 [로그인] --%>
+<a href="${ctx}/login" class="hero-btn ghost lp-m">로그인</a>
 </div>
 </div>
-<a href="#features" style="position: relative; z-index: 1; align-self: center; margin-bottom: 28px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #D3DCD8; text-decoration: none; font-size: 12px; letter-spacing: 0.1em">SCROLL
+<a href="#features" class="lp-scroll" style="position: relative; z-index: 1; align-self: center; margin-bottom: 28px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #D3DCD8; text-decoration: none; font-size: 12px; letter-spacing: 0.1em">SCROLL
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></a>
 </section>
 

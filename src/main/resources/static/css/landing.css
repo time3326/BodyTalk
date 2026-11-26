@@ -44,3 +44,21 @@ a{color:var(--green)}a:hover{color:var(--green-d)}
   /* 두 버튼이 한 줄에 안 들어가면 각각 전체 폭으로 내려가 같은 너비를 유지 */
   .hero-btn{flex:1 1 140px;padding:0 20px}
 }
+/* 11/26 휴대폰(앱, 720px 이하)만: 인트로는 사진 한 장이 화면 전체.
+   로고만 남기고 위 메뉴·위 버튼·아래 내용·SCROLL 숨김, 세로 사진(slide*-m.jpg), 글자·버튼은 아래로, 버튼은 세로로 쌓기.
+   사진은 화면 폭에 맞춰 위에 붙여 양옆이 안 잘리게, 아래쪽은 짙은 바탕으로 녹임.
+   index.jsp가 인라인 style이라 !important 사용. 웹(721px 이상)은 그대로 */
+.hero-btn.lp-m{display:none}
+@media (max-width:720px){
+  .landing .lp-menu,.landing .lp-top,.landing .lp-scroll,.landing .hero-btn.lp-pc{display:none!important}
+  .hero-btn.lp-m{display:inline-flex}
+  #features,#how,#plan,.landing > footer{display:none!important}
+  .landing > section:first-of-type{min-height:100vh!important;min-height:100dvh!important}
+  .slide-img{width:100%;height:auto;object-fit:contain;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,#000 70%,transparent 100%)}
+  .hero-fade{display:none}
+  .hero-scrim{display:block;background:linear-gradient(180deg,rgba(19,32,27,.35) 0%,rgba(19,32,27,0) 25%,rgba(19,32,27,0) 45%,rgba(19,32,27,.75) 65%,#13201B 82%)}
+  .hero-title{font-weight:400}
+  .landing .hero-main{justify-content:flex-end!important;padding:24px 24px 64px!important;gap:20px!important}
+  .hero-dots{right:16px;bottom:20px;flex-direction:row}
+  .hero-btn{flex:1 1 100%;padding:0 20px}
+}
