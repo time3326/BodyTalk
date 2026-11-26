@@ -190,7 +190,7 @@
       <%-- 11/26 오늘 기록: 웹은 코칭 카드 아래 가로 3칸(.today-pc), 휴대폰은 예전 자리 오른쪽 칸 목표 진행 아래(.today-m, 세로 3줄).
            같은 내용을 c:set으로 한 번 만들어 두 곳에 찍음. 운동은 분 + 소비 kcal(exercise_log.calories_burned 합) --%>
       <c:set var="todayRec">
-        <div class="sec-h"><h2>오늘 기록</h2><a href="${ctx}/record/body">전체 기록 ›</a></div>
+        <div class="sec-h"><h2>오늘 기록</h2><a href="${ctx}/record/meal">전체 기록 ›</a></div>
         <div class="rec">
           <a href="${ctx}/record/body" class="${b == null ? 'empty' : ''}">
             <span class="k">체성분<span class="go">›</span></span>
@@ -375,4 +375,4 @@ btSayMore();
   a.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}});})();
 </script>
 </body>
-</html>
+</html>

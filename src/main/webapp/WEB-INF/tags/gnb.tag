@@ -31,7 +31,7 @@
     </a>
     <nav class="menu" aria-label="주 메뉴">
       <a href="${ctx}/home" class="${active == 'home' ? 'on' : ''}">홈</a>
-      <a href="${ctx}/record/body" class="${active == 'record' ? 'on' : ''}">기록</a>
+      <a href="${ctx}/record/meal" class="${active == 'record' ? 'on' : ''}">기록</a>
       <a href="${ctx}/coach" class="${active == 'coach' ? 'on' : ''}">AI 코치</a>
       <a href="${ctx}/challenge" class="${active == 'challenge' ? 'on' : ''}">챌린지</a>
       <a href="${ctx}/report" class="${active == 'report' ? 'on' : ''}">목표 리포트</a>
@@ -62,7 +62,7 @@
 <c:if test="${me != null and !isAdmin}">
 <nav class="bnav" aria-label="하단 메뉴">
   <a href="${ctx}/home" class="${active == 'home' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
-  <a href="${ctx}/record/body" class="${active == 'record' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>기록</a>
+  <a href="${ctx}/record/meal" class="${active == 'record' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>기록</a>
   <a href="${ctx}/coach" class="${active == 'coach' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/></svg>AI 코치</a>
   <a href="${ctx}/challenge" class="${active == 'challenge' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>챌린지</a>
   <a href="${ctx}/report" class="${active == 'report' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>리포트</a>
