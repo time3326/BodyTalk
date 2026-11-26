@@ -118,7 +118,7 @@
     </div>
 
     <form class="box" id="bodyForm" action="${ctx}/record/body/save" method="post">
-      <div class="spread"><h2>체성분 입력</h2><a class="link gray" href="${ctx}/report">지난 기록 보기 ›</a></div>
+      <div class="spread"><h2>체성분 입력</h2></div>
       <p class="hint green" id="loadedMsg" style="margin-bottom:14px" hidden></p>
       <input type="hidden" name="copied" id="copied" value="1" disabled>
       <input type="hidden" name="source" id="source" value="OCR" disabled>
