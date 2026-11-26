@@ -62,9 +62,9 @@
   <c:if test="${not empty error}"><p class="hint amber" style="margin-bottom:16px">${fn:escapeXml(error)}</p></c:if>
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 체성분 가이드 보기]를 누르면 펼침 --%>
-  <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 7일마다 새로 재서 올려 주세요</b><p>오늘 날짜 체성분을 저장하면 오늘의 추천이 만들어져요. 새로 측정했다면 사진을 올리거나 직접 입력해 주세요.</p></div></div>
+  <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 매일 입력할 수 있어요</b><p>오늘 기록을 저장하면 오늘의 추천이 바로 만들어져요. 사진을 올리거나 직접 입력해 주세요.</p></div></div>
   <details class="rc-fold"><summary><img src="${ctx}/img/char/rec-body.png" alt="">비만두 체성분 가이드 보기</summary>
-  <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 7일마다 새로 재서 올려 주세요</b><p>오늘 날짜 체성분을 저장하면 오늘의 추천이 만들어져요. 새로 측정했다면 사진을 올리거나 직접 입력해 주세요.</p></div></div>
+  <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 매일 입력할 수 있어요</b><p>오늘 기록을 저장하면 오늘의 추천이 바로 만들어져요. 사진을 올리거나 직접 입력해 주세요.</p></div></div>
   </details>
 
   <div class="grid-main mt24">
