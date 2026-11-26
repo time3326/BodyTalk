@@ -95,6 +95,26 @@
     .coach .pv svg{display:block;width:12px;height:12px;margin-left:2px;fill:#1F7A55}
     .coach .pv .pv-t{display:none}
     .coach .btn.on-green{background:var(--green-ink);border-color:var(--green-ink);color:#fff}
+  .phead .h-week,.nt-m,.nt-arr{display:none}
+  @media (max-width:720px){
+    .phead{padding:24px 0 16px}
+    .phead .h-date{display:none}
+    .phead .h-week{display:block;font-size:18px;letter-spacing:-0.02em;line-height:1.3}
+    .phead .week{margin-top:8px}
+    .phead .week .wk-l{display:none}
+  }
+  @media (max-width:720px){
+    .notice-rm{flex-direction:column;align-items:flex-start;gap:14px}
+    .notice-rm p{flex:none;min-width:0;width:100%}
+    .notice-rm .nt-pc{display:none}
+    .notice-rm .nt-m{display:inline}
+    .notice-rm .nt-arr{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 0 -4px 2px;vertical-align:middle;color:var(--ink-3);cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent}
+    .notice-rm .nt-arr:focus-visible{outline:2px solid var(--ink-3);border-radius:6px}
+    .notice-rm .nt-arr svg{width:18px;height:18px;transition:transform .15s}
+    .notice-rm.open .nt-arr svg{transform:rotate(180deg)}
+    .notice-rm .nt-d{display:none;margin-top:14px}
+    .notice-rm.open .nt-d{display:block}
+  }
 </style>
 </head>
 <body>
@@ -111,10 +131,11 @@
 
   <div class="phead">
     <div>
-      <h1><bt:date value="${today}" pattern="M월 d일 EEEE"/></h1>
+      <h1 class="h-date"><bt:date value="${today}" pattern="M월 d일 EEEE"/></h1>
+      <h1 class="h-week">${fn:escapeXml(g.goalType)} ${g.currentWeek()}주차</h1>
       <c:if test="${g != null and g.totalWeeks() > 0}">
       <div class="week">
-        <span>${fn:escapeXml(g.goalType += ' ' += g.currentWeek())}주차</span>
+        <span class="wk-l">${fn:escapeXml(g.goalType += ' ' += g.currentWeek())}주차</span>
         <span class="weeks" aria-hidden="true">
           <c:forEach var="w" begin="1" end="${g.totalWeeks()}"><i class="${w < g.currentWeek() ? 'done' : (w == g.currentWeek() ? 'now' : '')}"></i></c:forEach>
         </span>
@@ -130,9 +151,9 @@
 
   <%-- 측정 7일 경과 --%>
   <c:if test="${h.remeasureDue()}">
-  <div class="notice">
-    <p><b>체성분을 새로 측정해서 업데이트해 주세요.</b>
-      마지막 직접 측정이 <span class="num"><bt:date value="${h.lastReal.inputDate}" pattern="M/d"/> (${h.lastReal.daysAgo()}일 전)</span>이에요. 식단·운동 기록은 그대로 할 수 있어요.</p>
+  <div class="notice notice-rm">
+    <p><b class="nt-pc">체성분을 새로 측정해서 업데이트해 주세요.</b><b class="nt-m">체성분을 새로 업데이트해 주세요.</b><span class="nt-arr" role="button" tabindex="0" aria-label="자세히 보기" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+      <span class="nt-d">마지막 직접 측정이 <span class="num"><bt:date value="${h.lastReal.inputDate}" pattern="M/d"/> (${h.lastReal.daysAgo()}일 전)</span>이에요. 식단·운동 기록은 그대로 할 수 있어요.</span></p>
     <a class="btn dark sm" href="${ctx}/record/body">체성분 업데이트</a>
   </div>
   </c:if>
@@ -348,6 +369,10 @@ btSayMore();
     var tb=e.target.closest('.cz-tabs button');if(tb){card.querySelectorAll('.cz-tabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb);});
       var gd=card.querySelector('.cz-grid');if(gd)gd.setAttribute('data-on',tb.getAttribute('data-cz'));}});
   if(card.querySelector('.cz-wait'))load();})();
+(function(){var a=document.querySelector('.nt-arr');if(!a)return;var box=a.closest('.notice');
+  function tg(){var o=box.classList.toggle('open');a.setAttribute('aria-expanded',o);}
+  a.addEventListener('click',tg);
+  a.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}});})();
 </script>
 </body>
 </html>
