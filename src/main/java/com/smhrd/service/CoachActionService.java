@@ -1,0 +1,151 @@
+package com.smhrd.service;
+
+import com.smhrd.dto.AiRecommendDto;
+import com.smhrd.dto.ChatActionDto;
+import com.smhrd.entity.ChatbotLog;
+import com.smhrd.repository.ChatbotLogRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * AI 코치 챗봇의 [예]/[아니요] 확인 버튼 처리.
+ *  [예] → 기존 저장 기능 호출(RecordService) → 오늘의 추천 다시 만들기(CoachingService.recommendAndSave)
+ *  [아니요] → 아무것도 저장하지 않음
+ * 결과 문장과 버튼 상태(예/아니요)는 chatbot_log.actions 에 저장해서, 새로고침해도 버튼이 다시 안 뜨고 결과가 보이게 한다.
+ * 다시 추천은 10~30초 걸리고 AI 비용이 드니 트랜잭션 밖에서 실행한다 (저장은 repository.save 한 번씩).
+ */
+@Service
+public class CoachActionService {
+
+    private static final Logger log = LoggerFactory.getLogger(CoachActionService.class);
+
+    private final ChatbotLogRepository logs;
+    private final RecordService record;
+    private final CoachingService coaching;
+
+    /** 같은 버튼을 두 번 눌러도(더블클릭·새로고침) 한 번만 처리하려고, 처리 중인 버튼을 기억 */
+    private final Set<String> running = ConcurrentHashMap.newKeySet();
+
+    public CoachActionService(ChatbotLogRepository logs, RecordService record, CoachingService coaching) {
+        this.logs = logs;
+        this.record = record;
+        this.coaching = coaching;
+    }
+
+    /** 버튼 처리. 내 대화가 아니거나, 이미 누른 버튼이거나, 처리 중이면 아무것도 하지 않는다 */
+    public void decide(String memberId, Long chatId, int idx, boolean yes) {
+        if (memberId == null || chatId == null) return;
+        ChatbotLog row = logs.findByChatIdAndMember_MemberId(chatId, memberId).orElse(null);
+        if (row == null) return;
+        List<ChatActionDto> list = ChatActionDto.parse(row.getActions());
+        if (idx < 0 || idx >= list.size()) return;
+        ChatActionDto a = list.get(idx);
+        if (!a.isPending()) return;
+
+        String key = chatId + ":" + idx;
+        if (!running.add(key)) return;
+        try {
+            String status = yes ? ChatActionDto.YES : ChatActionDto.NO;
+            String result = yes ? apply(memberId, a) : "저장하지 않았어요";
+            save(memberId, chatId, idx, status, result);
+        } catch (RuntimeException e) {
+            log.error("AI 코치 확인 버튼 처리 실패: {}", e.toString());
+            save(memberId, chatId, idx, ChatActionDto.YES, "처리하지 못했어요. 잠시 뒤 오른쪽 칸에서 직접 저장해 주세요");
+        } finally {
+            running.remove(key);
+        }
+    }
+
+    /** 처리 도중 다른 버튼 상태가 바뀌었을 수 있어서, 저장 직전에 대화를 다시 읽어 이 버튼 하나만 바꾼다 */
+    private void save(String memberId, Long chatId, int idx, String status, String result) {
+        ChatbotLog row = logs.findByChatIdAndMember_MemberId(chatId, memberId).orElse(null);
+        if (row == null) return;
+        List<ChatActionDto> list = ChatActionDto.parse(row.getActions());
+        if (idx < 0 || idx >= list.size()) return;
+        list.get(idx).status = status;
+        list.get(idx).result = result;
+        row.setActions(ChatActionDto.toJson(list));
+        logs.save(row);
+    }
+
+    /** [예]: 저장 → 다시 추천. 화면에 보여 줄 결과 문장을 돌려준다 */
+    private String apply(String memberId, ChatActionDto a) {
+        String v = a.value == null ? "" : a.value.trim();
+        String err;
+        String saved;
+        switch (a.type) {
+            case "ADD_AVOID_FOOD":
+                err = record.addPreference(memberId, "AVOID_FOOD", v);
+                saved = "‘" + v + "’을(를) 못 먹는 음식으로 저장했어요. ";
+                break;
+            case "ADD_AVOID_EXERCISE":
+                err = record.addPreference(memberId, "AVOID_EXERCISE", v);
+                saved = "‘" + v + "’을(를) 못 하는 운동으로 저장했어요. ";
+                break;
+            case "SET_PLACE":
+                err = record.setExercisePlace(memberId, v);
+                saved = "운동 장소를 ‘" + v + "’(으)로 저장했어요. ";
+                break;
+            case "TODAY_AVOID_FOOD":
+                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_FOOD, List.of(v));
+                saved = "오늘만 ‘" + v + "’을(를) 빼기로 했어요. ";
+                break;
+            case "TODAY_AVOID_EXERCISE":
+                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_EXERCISE, List.of(v));
+                saved = "오늘만 ‘" + v + "’을(를) 빼기로 했어요. ";
+                break;
+            case "TODAY_CHANGE_MEAL": {
+                AiRecommendDto rec = coaching.today(memberId);
+                List<String> names = foodNamesOf(rec, v);
+                if (names.isEmpty()) return "오늘 받은 추천이 아직 없어서 바꿀 게 없어요. 체성분을 입력하면 추천이 만들어져요";
+                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_FOOD, names);
+                saved = "지금 추천된 " + (v.isEmpty() ? "" : v + " ") + "음식을 오늘만 빼기로 했어요. ";
+                break;
+            }
+            case "TODAY_CHANGE_EXERCISE": {
+                AiRecommendDto rec = coaching.today(memberId);
+                List<String> names = exerciseNamesOf(rec);
+                if (names.isEmpty()) return "오늘 받은 추천이 아직 없어서 바꿀 게 없어요. 체성분을 입력하면 추천이 만들어져요";
+                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_EXERCISE, names);
+                saved = "지금 추천된 운동을 오늘만 빼기로 했어요. ";
+                break;
+            }
+            default:
+                return "처리할 수 없는 요청이에요";
+        }
+        if (err != null) return err;
+
+        try {
+            coaching.recommendAndSave(memberId);   // 오늘의 추천을 다시 만들어 저장 (홈 화면에 반영)
+            return saved + "오늘의 추천을 다시 만들었어요. 홈에서 확인해 보세요";
+        } catch (IllegalStateException | AiServerException e) {   // 예: "오늘 체성분을 먼저 입력해 주세요"
+            return saved + "다만 추천은 만들지 못했어요: " + e.getMessage();
+        }
+    }
+
+    /** 오늘 추천의 음식 이름들 (meal이 아침·점심·저녁·간식이면 그 끼니만) */
+    private static List<String> foodNamesOf(AiRecommendDto rec, String meal) {
+        List<String> out = new ArrayList<>();
+        if (rec == null || rec.meals == null) return out;
+        for (AiRecommendDto.Meal m : rec.meals) {
+            if (!meal.isEmpty() && !meal.equals(m.type)) continue;
+            if (m.foodNames != null) for (String n : m.foodNames) if (n != null && !n.isBlank() && !out.contains(n)) out.add(n);
+        }
+        return out;
+    }
+
+    private static List<String> exerciseNamesOf(AiRecommendDto rec) {
+        List<String> out = new ArrayList<>();
+        if (rec == null || rec.exercises == null) return out;
+        for (AiRecommendDto.Exercise e : rec.exercises) {
+            if (e.exerciseName != null && !e.exerciseName.isBlank() && !out.contains(e.exerciseName)) out.add(e.exerciseName);
+        }
+        return out;
+    }
+}

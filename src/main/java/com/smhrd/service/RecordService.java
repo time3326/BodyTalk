@@ -697,6 +697,37 @@ public class RecordService {
         return null;
     }
 
+    /** 오늘만 제외 구분 (member_preference.pref_type, pref_date에 그 날짜). 못 먹는 음식·못 하는 운동(영구)과 따로 둔다 */
+    public static final String TODAY_NO_FOOD = "TODAY_NO_FOOD";
+    public static final String TODAY_NO_EXERCISE = "TODAY_NO_EXERCISE";
+
+    /**
+     * 오늘만 제외할 음식·운동 저장 (member_preference, type = TODAY_NO_FOOD / TODAY_NO_EXERCISE, 날짜 = 오늘).
+     * 오늘 날짜에만 쓰이고 다음 날에는 PageDataService가 읽지 않는다. 저장할 때 지난 날짜 항목도 같이 지운다.
+     * 이미 있는 건 건너뛴다. 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.
+     */
+    @Transactional
+    public String addTodayAvoid(String memberId, String type, List<String> names) {
+        if (memberId == null) return "로그인이 필요해요";
+        if (!TODAY_NO_FOOD.equals(type) && !TODAY_NO_EXERCISE.equals(type)) return "구분을 확인해 주세요";
+        LocalDate today = LocalDate.now();
+        prefs.deleteByMember_MemberIdAndPrefTypeInAndPrefDateBefore(memberId, List.of(TODAY_NO_FOOD, TODAY_NO_EXERCISE), today);
+        if (names == null) return null;
+        for (String raw : names) {
+            String name = trim(raw);
+            if (name == null) continue;
+            if (name.length() > 100) name = name.substring(0, 100);
+            if (prefs.existsByMember_MemberIdAndPrefTypeAndItemNameAndPrefDate(memberId, type, name, today)) continue;
+            MemberPreference pref = new MemberPreference();
+            pref.setMember(members.getReferenceById(memberId));
+            pref.setPrefType(type);
+            pref.setItemName(name);
+            pref.setPrefDate(today);
+            prefs.save(pref);
+        }
+        return null;
+    }
+
     /** 운동 장소로 고를 수 있는 값 (화면 칩과 같은 글자). "모두"는 장소 상관없이 추천 */
     public static final List<String> PLACES = List.of("집", "야외", "헬스장");
 

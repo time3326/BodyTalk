@@ -4,6 +4,7 @@ import static com.smhrd.controller.SessionKeys.loginId;
 
 import com.smhrd.dto.CoachItemDto;
 import com.smhrd.service.AiServerException;
+import com.smhrd.service.CoachActionService;
 import com.smhrd.service.CoachingService;
 import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
@@ -27,11 +28,14 @@ public class CoachController {
     private final PageDataService data;
     private final RecordService record;
     private final CoachingService coaching;
+    private final CoachActionService actions;   // 챗봇 [예]/[아니요] 확인 버튼 처리
 
-    public CoachController(PageDataService data, RecordService record, CoachingService coaching) {
+    public CoachController(PageDataService data, RecordService record, CoachingService coaching,
+                           CoachActionService actions) {
         this.data = data;
         this.record = record;
         this.coaching = coaching;
+        this.actions = actions;
     }
 
     private static <T> T first(List<T> list) { return list.isEmpty() ? null : list.get(0); }
@@ -114,6 +118,18 @@ public class CoachController {
         if (!message.isBlank() && !record.saveQuestion(loginId(session), message.trim())) {
             ra.addAttribute("msg", "오늘 질문을 모두 썼어요. 내일 다시 물어봐 주세요");
         }
+        return "medication".equals(mode) ? "redirect:/coach/medication" : "redirect:/coach";
+    }
+
+    /**
+     * 챗봇 답변 아래 [예]/[아니요] 버튼 (chatId = 대화 번호, idx = 그 답변의 몇 번째 확인 항목, decision = YES / NO).
+     * 예: 저장하고 다시 추천(10~30초)까지 하고, 결과 문장은 대화 기록(chatbot_log.actions)에 남겨서 /coach 말풍선 아래에 보인다.
+     * 오늘 체성분이 없으면 추천이 실패하는데, 그 이유도 같은 자리에 보인다. mode=medication 이면 약 복용 화면으로 돌아간다.
+     */
+    @PostMapping("/action")
+    public String action(@RequestParam Long chatId, @RequestParam int idx, @RequestParam String decision,
+                         @RequestParam(required = false) String mode, HttpSession session) {
+        actions.decide(loginId(session), chatId, idx, "YES".equals(decision));
         return "medication".equals(mode) ? "redirect:/coach/medication" : "redirect:/coach";
     }
 

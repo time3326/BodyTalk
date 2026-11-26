@@ -234,6 +234,21 @@ public class PageDataService {
     /** 못 하는 운동 (member_preference, AVOID_EXERCISE) */
     public List<String> avoidExercises(String memberId) { return prefNames(memberId, "AVOID_EXERCISE"); }
 
+    /**
+     * 오늘만 제외한 음식 (member_preference, TODAY_NO_FOOD, 오늘 날짜 것만). 지난 날짜는 읽지 않아서 다음 날 자동으로 풀린다.
+     * AI 코치 챗봇의 "오늘은 다른 걸로" 요청이 저장한다 (CoachActionService). 못 먹는 음식(영구)과 합쳐서 추천에 쓴다
+     */
+    public List<String> todayAvoidFoods(String memberId) { return todayNames(memberId, RecordService.TODAY_NO_FOOD); }
+
+    /** 오늘만 제외한 운동 (member_preference, TODAY_NO_EXERCISE, 오늘 날짜 것만) */
+    public List<String> todayAvoidExercises(String memberId) { return todayNames(memberId, RecordService.TODAY_NO_EXERCISE); }
+
+    private List<String> todayNames(String memberId, String type) {
+        if (memberId == null) return List.of();
+        return prefs.findByMember_MemberIdAndPrefTypeAndPrefDateOrderByPrefIdAsc(memberId, type, LocalDate.now()).stream()
+                .map(MemberPreference::getItemName).toList();
+    }
+
     /** 하루 운동 시간(분). member_preference의 EXERCISE_MINUTES가 120이면 120, 없거나 그 밖이면 기본 60 */
     public int exerciseMinutes(String memberId) {
         List<String> v = prefNames(memberId, "EXERCISE_MINUTES");
@@ -469,9 +484,18 @@ public class PageDataService {
         if (memberId == null) return List.of();
         LocalDateTime from = LocalDate.now().atStartOfDay();
         List<ChatDto> out = new ArrayList<>();
-        for (ChatbotLog c : chatLogs.findByMember_MemberIdAndCreatedAtBetweenOrderByChatIdAsc(memberId, from, from.plusDays(1))) {
+        List<ChatbotLog> rows = chatLogs.findByMember_MemberIdAndCreatedAtBetweenOrderByChatIdAsc(memberId, from, from.plusDays(1));
+        for (int i = 0; i < rows.size(); i++) {
+            ChatbotLog c = rows.get(i);
             out.add(userBubble(c));
-            out.add(botBubble(c));
+            ChatDto bot = botBubble(c);
+            bot.chatId = c.getChatId();
+            // [예]/[아니요] 확인 항목: 눌러서 결과가 남은 것은 계속 보여 주고, 아직 안 누른 것은 가장 최근 대화에서만 버튼을 띄운다
+            boolean latest = i == rows.size() - 1;
+            for (ChatActionDto a : ChatActionDto.parse(c.getActions())) {
+                if (!a.isPending() || latest) bot.actions.add(a);
+            }
+            out.add(bot);
         }
         return out;
     }

@@ -142,8 +142,9 @@ public class RecommendService {
 
         ProfileDto p = data.profile(memberId);
         boolean excludeDietDrug = avoidDietDrugFoods(m);
-        List<String> avoidFoods = data.avoidFoods(memberId);           // AI 코치 화면에서 저장한 못 먹는 음식
-        List<String> avoidExercises = data.avoidExercises(memberId);   // 못 하는 운동
+        // AI 코치 화면에서 저장한 못 먹는 음식·못 하는 운동(영구) + 챗봇에서 "오늘만 빼 달라"고 한 것(오늘 날짜만)
+        List<String> avoidFoods = mergeNames(data.avoidFoods(memberId), data.todayAvoidFoods(memberId));
+        List<String> avoidExercises = mergeNames(data.avoidExercises(memberId), data.todayAvoidExercises(memberId));
 
         GoalDto goal = data.goal(memberId);
         String place = data.exercisePlace(memberId);            // AI 코치 화면에서 고른 운동 장소 (집/야외/헬스장, 기본 모두)
@@ -985,6 +986,14 @@ public class RecommendService {
     }
 
     // ───────────── 작은 도구 ─────────────
+
+    /** 영구 목록 + 오늘만 목록을 합쳐서 같은 필터(containsAny)에 넣는다. 중복은 뺀다 */
+    private static List<String> mergeNames(List<String> forever, List<String> todayOnly) {
+        if (todayOnly == null || todayOnly.isEmpty()) return forever;
+        List<String> all = new ArrayList<>(forever);
+        for (String n : todayOnly) if (!all.contains(n)) all.add(n);
+        return all;
+    }
 
     private static boolean containsAny(String name, List<String> words) {
         if (name == null || words == null) return false;

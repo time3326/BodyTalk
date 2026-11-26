@@ -40,6 +40,9 @@ public class ChatbotLog {
     @ColumnDefault("'NORMAL'")
     private String safetyLevel = "NORMAL";       // NORMAL/CONSULT
 
+    @Column(name = "actions", columnDefinition = "TEXT")
+    private String actions;                      // 답변 아래 [예]/[아니요] 확인 항목(JSON 배열: type, value, message, status, result). 없으면 NULL
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;             // 대화 일시

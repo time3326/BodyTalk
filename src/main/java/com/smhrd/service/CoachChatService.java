@@ -1,6 +1,7 @@
 package com.smhrd.service;
 
 import com.smhrd.dto.AiChatDto;
+import com.smhrd.dto.ChatActionDto;
 import com.smhrd.dto.BodyCompDto;
 import com.smhrd.dto.GoalDto;
 import com.smhrd.dto.MemberDto;
@@ -63,10 +64,13 @@ public class CoachChatService {
 
         String answer;
         String safety = "NORMAL";
+        List<ChatActionDto> actions = new ArrayList<>();
         try {
             AiChatDto res = ai.chat(req);
             answer = res.answer == null || res.answer.isBlank() ? FALLBACK : res.answer.trim();
             if ("CONSULT".equals(res.safetyLevel)) safety = "CONSULT";   // AI 서버가 위험 단어를 보고 정함
+            // [예]/[아니요] 확인 항목: 스프링이 처리할 수 있는 것만 남기고, 위험 안내(CONSULT) 답변에는 붙이지 않는다
+            if (!"CONSULT".equals(safety)) actions = ChatActionDto.sanitize(res.actions);
         } catch (AiServerException e) {
             log.error("AI 코치 답변 실패: {}", e.getMessage());
             answer = FALLBACK;
@@ -77,6 +81,7 @@ public class CoachChatService {
         row.setQuestion(question);
         row.setAnswer(answer);
         row.setSafetyLevel(safety);
+        row.setActions(ChatActionDto.toJson(actions));   // 버튼과 버튼 상태(대기·예·아니요)를 대화 기록과 함께 저장
         logs.save(row);
         return true;
     }
@@ -126,6 +131,9 @@ public class CoachChatService {
 
         req.put("avoid_foods", data.avoidFoods(memberId));
         req.put("avoid_exercises", data.avoidExercises(memberId));
+        req.put("today_avoid_foods", data.todayAvoidFoods(memberId));         // 오늘만 제외한 것 (이미 말한 항목에 버튼을 또 띄우지 않으려고)
+        req.put("today_avoid_exercises", data.todayAvoidExercises(memberId));
+        req.put("exercise_place", data.exercisePlace(memberId));              // 집/야외/헬스장/모두
         return req;
     }
 

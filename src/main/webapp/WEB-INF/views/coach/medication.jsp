@@ -18,7 +18,7 @@
     <section class="chat" aria-label="약 복용 중 코칭 대화">
       <div class="msgs">
         <span class="sys">바디톡은 생활습관만 코칭해요. 약의 처방·용량·중단은 꼭 의사와 상의해 주세요</span>
-        <bt:chat chats="${chats}"/>
+        <bt:chat chats="${chats}" mode="medication"/>
       </div>
       <form class="composer" action="${ctx}/coach/send" method="post">
         <input type="hidden" name="mode" value="medication">

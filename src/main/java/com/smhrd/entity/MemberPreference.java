@@ -1,5 +1,7 @@
 package com.smhrd.entity;
 
+import java.time.LocalDate;
+
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -31,4 +33,7 @@ public class MemberPreference {
 
     @Column(name = "item_name", nullable = false, length = 100)
     private String itemName;                     // 항목명
+
+    @Column(name = "pref_date")
+    private LocalDate prefDate;                  // '오늘만 제외'(TODAY_NO_FOOD / TODAY_NO_EXERCISE)일 때만 그 날짜. 그 날에만 적용되고 다음 날부터는 무시. 영구 항목은 NULL
 }

@@ -17,6 +17,9 @@ public interface ChatbotLogRepository extends JpaRepository<ChatbotLog, Long> {
     /** 기간 안 질문 수 (하루 질문 제한) */
     long countByMember_MemberIdAndCreatedAtBetween(String memberId, LocalDateTime from, LocalDateTime to);
 
+    /** 내 대화 1건 (확인 버튼을 누른 사람이 그 대화의 주인인지 같이 확인) */
+    Optional<ChatbotLog> findByChatIdAndMember_MemberId(Long chatId, String memberId);
+
     /** 가장 최근 대화 1건 */
     Optional<ChatbotLog> findFirstByMember_MemberIdOrderByChatIdDesc(String memberId);
 }
