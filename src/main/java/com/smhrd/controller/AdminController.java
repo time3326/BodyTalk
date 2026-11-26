@@ -4,6 +4,7 @@ import static com.smhrd.controller.SessionKeys.isAdmin;
 import static com.smhrd.controller.SessionKeys.loginId;
 
 import com.smhrd.dto.InquiryDto;
+import com.smhrd.service.AdminMemberService;
 import com.smhrd.service.ChallengeService;
 import com.smhrd.service.PageDataService;
 import com.smhrd.service.RecordService;
@@ -17,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 관리자: 문의 관리, 챌린지 관리(11/17) (관리자가 아니면 홈으로 보냄)
+ * 관리자: 문의 관리, 챌린지 관리(11/17), 회원 관리(11/26) (관리자가 아니면 홈으로 보냄)
  * 화면: views/admin/*.jsp
  */
 @Controller
@@ -27,11 +28,14 @@ public class AdminController {
     private final PageDataService data;
     private final RecordService record;
     private final ChallengeService challenge;
+    private final AdminMemberService adminMembers;
 
-    public AdminController(PageDataService data, RecordService record, ChallengeService challenge) {
+    public AdminController(PageDataService data, RecordService record, ChallengeService challenge,
+                           AdminMemberService adminMembers) {
         this.data = data;
         this.record = record;
         this.challenge = challenge;
+        this.adminMembers = adminMembers;
     }
 
     /** S-26 관리자 문의 관리. id를 주면 오른쪽에 그 문의를 연다 */
@@ -76,6 +80,18 @@ public class AdminController {
         }
         ra.addAttribute("msg", "챌린지를 만들었어요");
         return "redirect:/admin/challenges";
+    }
+
+    /** 11/26 회원 관리: 회원 목록. open=회원 아이디면 그 줄 아래에 참여 챌린지를 펼친다 */
+    @GetMapping("/members")
+    public String members(@RequestParam(required = false) String open, HttpSession session, Model model) {
+        if (!isAdmin(data, session)) return "redirect:/home";
+        model.addAttribute("members", adminMembers.rows());
+        if (open != null && !open.isBlank()) {
+            model.addAttribute("open", open);
+            model.addAttribute("joins", adminMembers.joins(open));
+        }
+        return "admin/members";
     }
 
     /** 11/17 챌린지 삭제 (참여 기록·한마디 포함) */
