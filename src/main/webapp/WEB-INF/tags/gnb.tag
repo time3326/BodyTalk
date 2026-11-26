@@ -6,6 +6,25 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <header class="gnb">
+  <%-- 11/26 관리자는 전용 헤더: 문의 관리 · 챌린지 관리 · 회원 관리만 (회원 화면 메뉴·내 정보 없음, 멘토 피드백) --%>
+  <c:if test="${isAdmin}">
+  <div class="gnb-in gnb-admin">
+    <a class="logo" href="${ctx}/admin/inquiries">
+      <span class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>바디톡<span class="adm-tag" style="margin-left:8px;font-size:12px;font-weight:600;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px">관리자</span>
+    </a>
+    <nav class="menu" aria-label="관리자 메뉴">
+      <a href="${ctx}/admin/inquiries" class="${active == 'admin' ? 'on' : ''}">문의 관리</a>
+      <a href="${ctx}/admin/challenges" class="${active == 'adminChallenge' ? 'on' : ''}">챌린지 관리</a>
+      <a href="${ctx}/admin/members" class="${active == 'adminMember' ? 'on' : ''}">회원 관리</a>
+    </nav>
+    <div class="gnb-user">
+      <span class="nick">${fn:escapeXml(me.nickname)}</span>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="${ctx}/logout">로그아웃</a>
+    </div>
+  </div>
+  </c:if>
+  <c:if test="${!isAdmin}">
   <div class="gnb-in">
     <a class="logo" href="${ctx}/home">
       <span class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>바디톡
@@ -37,6 +56,7 @@
     <%-- 11/25 휴대폰(720px 이하): 위 메뉴 대신 오른쪽 프로필 동그라미 = 내 정보 --%>
     <c:if test="${me != null}"><a class="gnb-me ${active == 'settings' ? 'on' : ''}" href="${ctx}/settings" aria-label="내 정보"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></c:if>
   </div>
+  </c:if>
 </header>
 <%-- 11/25 휴대폰(720px 이하) 하단 메뉴 5개 (멘토 피드백). 관리자는 모바일 대응 안 함 --%>
 <c:if test="${me != null and !isAdmin}">

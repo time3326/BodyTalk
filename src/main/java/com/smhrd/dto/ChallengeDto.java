@@ -30,6 +30,7 @@ public class ChallengeDto {
     public long participants;        // 참여 인원 (그만둔 사람 제외)
 
     // ---- 내 참여 ----
+    public LocalDate joinedAt;       // 11/26 관리자 회원 관리: 참여일
     public String myStatus;          // null(참여 안 함) / JOINED / ACHIEVED / FAILED / QUIT
     public int verifiedDays;         // 인증된 날 수
     public int weeksMet;             // WEEKLY: 기준을 채운 주 수

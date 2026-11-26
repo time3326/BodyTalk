@@ -90,6 +90,20 @@ public class ChallengeService {
 
     // ================= 관리자 (11/17) =================
 
+    /** 11/26 관리자 회원 관리: 한 회원이 참여한 챌린지 전부 (그만둔 것 포함, 종료된 건 달성/실패로 정리) */
+    @Transactional
+    public List<ChallengeDto> adminJoins(String memberId) {
+        LocalDate today = LocalDate.now();
+        List<ChallengeDto> out = new ArrayList<>();
+        for (ChallengeMember cm : joins.findByMember_MemberId(memberId)) {
+            settle(cm, today);
+            ChallengeDto d = toDto(cm.getChallenge(), cm, memberId, today);
+            d.joinedAt = cm.getJoinedAt() == null ? null : cm.getJoinedAt().toLocalDate();
+            out.add(d);
+        }
+        return out;
+    }
+
     /** 관리자 챌린지 목록: 모든 챌린지, 시작일 늦은 순 (모집 전·종료 포함) */
     @Transactional(readOnly = true)
     public List<ChallengeDto> adminList() {
