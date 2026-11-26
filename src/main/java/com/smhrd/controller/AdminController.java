@@ -3,6 +3,7 @@ package com.smhrd.controller;
 import static com.smhrd.controller.SessionKeys.isAdmin;
 import static com.smhrd.controller.SessionKeys.loginId;
 
+import com.smhrd.dto.AdminMemberDto;
 import com.smhrd.dto.InquiryDto;
 import com.smhrd.service.AdminMemberService;
 import com.smhrd.service.ChallengeService;
@@ -84,9 +85,20 @@ public class AdminController {
 
     /** 11/26 회원 관리: 회원 목록. open=회원 아이디면 그 줄 아래에 참여 챌린지를 펼친다 */
     @GetMapping("/members")
-    public String members(@RequestParam(required = false) String open, HttpSession session, Model model) {
+    public String members(@RequestParam(required = false) String open, @RequestParam(required = false) Integer page,
+                          HttpSession session, Model model) {
         if (!isAdmin(data, session)) return "redirect:/home";
-        model.addAttribute("members", adminMembers.rows());
+        // 11/26 10명씩 쪽 나누기. 펼친 회원이 있고 쪽 번호가 없으면 그 회원이 있는 쪽을 보여 줌
+        List<AdminMemberDto.Row> all = adminMembers.rows();
+        int size = 10, pages = Math.max(1, (all.size() + size - 1) / size);
+        int p = page == null ? 1 : page;
+        if (page == null && open != null)
+            for (int i = 0; i < all.size(); i++) if (all.get(i).memberId.equals(open)) { p = i / size + 1; break; }
+        p = Math.max(1, Math.min(pages, p));
+        model.addAttribute("members", all.subList((p - 1) * size, Math.min(all.size(), p * size)));
+        model.addAttribute("total", all.size());
+        model.addAttribute("page", p);
+        model.addAttribute("pages", pages);
         if (open != null && !open.isBlank()) {
             model.addAttribute("open", open);
             model.addAttribute("joins", adminMembers.joins(open));

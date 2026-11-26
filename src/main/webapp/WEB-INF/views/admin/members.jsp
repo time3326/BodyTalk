@@ -33,6 +33,13 @@
 .am-pill.daily,.am-pill.run{background:#E6F4EC;color:#1F7A55}
 .am-pill.done{background:#1F7A55;color:#fff}
 .am-pill.before{background:#EEF2F7;color:#4A5B70}
+.am-tbl th small{display:block;font-size:11px;font-weight:400;color:var(--ink-3);margin-top:2px}
+.am-pages{display:flex;justify-content:center;align-items:center;gap:6px;margin:24px 0 8px}
+.am-pages a,.am-pages span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 10px;border-radius:999px;font-size:14px;text-decoration:none;color:var(--ink-2)}
+.am-pages a:hover{background:var(--bg-2)}
+.am-pages .cur{background:var(--ink);color:#fff;font-weight:700}
+.am-pages .off{color:var(--line)}
+.am-pages-n{text-align:center;font-size:13px;color:var(--ink-3)}
 </style>
 </head>
 <body>
@@ -40,11 +47,11 @@
      [참여 챌린지 n개]를 누르면 ?open=아이디로 다시 열려 그 줄 아래에 펼쳐진다 (한 번에 한 회원) --%>
 <bt:gnb active="adminMember"/>
 <main class="wrap page">
-  <div class="phead"><div><h1>회원 관리</h1><p class="sub">가입한 회원 ${members.size()}명 · [참여 챌린지]를 누르면 어떤 챌린지를 하고 있는지 펼쳐져요. 관리자 계정은 목록에 나오지 않아요.</p></div></div>
+  <div class="phead"><div><h1>회원 관리</h1></div></div>
   <c:choose>
-  <c:when test="${not empty members}">
+  <c:when test="${total > 0}">
   <div class="tbl-wrap"><table class="tbl am-tbl">
-    <thead><tr><th>아이디</th><th>닉네임</th><th>가입일</th><th>목표</th><th>최근 기록</th><th>상태</th><th style="width:130px">참여 챌린지</th></tr></thead>
+    <thead><tr><th>아이디</th><th>닉네임</th><th>가입일</th><th>목표</th><th>최근 기록<small>식단·운동·체성분</small></th><th>상태</th><th style="width:130px">참여 챌린지</th></tr></thead>
     <tbody>
     <c:forEach var="m" items="${members}">
       <c:set var="isOpen" value="${open == m.memberId}"/>
@@ -58,8 +65,8 @@
         <td>
           <c:choose>
             <c:when test="${m.challengeCount == 0}"><span class="am-zero">0개</span></c:when>
-            <c:when test="${isOpen}"><a class="am-btn on" href="${ctx}/admin/members#m-${fn:escapeXml(m.memberId)}" aria-expanded="true">${m.challengeCount}개 ▴</a></c:when>
-            <c:otherwise><a class="am-btn" href="${ctx}/admin/members?open=${fn:escapeXml(m.memberId)}#m-${fn:escapeXml(m.memberId)}" aria-expanded="false">${m.challengeCount}개 ▾</a></c:otherwise>
+            <c:when test="${isOpen}"><a class="am-btn on" href="${ctx}/admin/members?page=${page}#m-${fn:escapeXml(m.memberId)}" aria-expanded="true">${m.challengeCount}개 ▴</a></c:when>
+            <c:otherwise><a class="am-btn" href="${ctx}/admin/members?page=${page}&open=${fn:escapeXml(m.memberId)}#m-${fn:escapeXml(m.memberId)}" aria-expanded="false">${m.challengeCount}개 ▾</a></c:otherwise>
           </c:choose>
         </td>
       </tr>
@@ -93,6 +100,17 @@
     </c:forEach>
     </tbody>
   </table></div>
+  <%-- 11/26 10명씩 쪽 나누기 (10명 이하면 안 보임) --%>
+  <c:if test="${pages > 1}">
+  <nav class="am-pages" aria-label="회원 목록 쪽">
+    <c:choose><c:when test="${page > 1}"><a href="${ctx}/admin/members?page=${page - 1}" aria-label="이전 쪽">‹</a></c:when><c:otherwise><span class="off">‹</span></c:otherwise></c:choose>
+    <c:forEach var="i" begin="1" end="${pages}">
+      <c:choose><c:when test="${i == page}"><span class="cur" aria-current="page">${i}</span></c:when><c:otherwise><a href="${ctx}/admin/members?page=${i}">${i}</a></c:otherwise></c:choose>
+    </c:forEach>
+    <c:choose><c:when test="${page < pages}"><a href="${ctx}/admin/members?page=${page + 1}" aria-label="다음 쪽">›</a></c:when><c:otherwise><span class="off">›</span></c:otherwise></c:choose>
+  </nav>
+  <p class="am-pages-n">${(page - 1) * 10 + 1}–${(page - 1) * 10 + members.size()}번째 회원 / 전체 ${total}명</p>
+  </c:if>
   </c:when>
   <c:otherwise><p class="first-empty">가입한 회원이 없어요.</p></c:otherwise>
   </c:choose>
