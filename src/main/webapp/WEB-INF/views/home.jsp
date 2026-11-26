@@ -82,8 +82,8 @@
     .coach .cz-grid[data-on=meal] .cz-box.ex,.coach .cz-grid[data-on=ex] .cz-box.meal{display:none}
     .coach .cz-box{background:#fff;border-radius:12px;padding:4px 14px}
     .coach .cz-box h3{display:none}
-    .coach .cz-box .cz-r{color:var(--ink);border-top-color:#E6EEEA;padding:12px 0;align-items:center}
-    .coach .cz-box .cz-r .k{min-width:2.6em}
+    .coach .cz-box .cz-r{color:var(--ink);border-top-color:#E6EEEA;padding:12px 0;align-items:center;min-height:61px;box-sizing:border-box;gap:10px}   /* 11/26 식단·운동 탭 줄 높이 61px로 통일 */
+    .coach .cz-box .cz-r .k{min-width:2.6em;font-size:16px;font-weight:700}   /* 11/26 아침·점심도 운동 이름처럼 16px */
     .coach .cz-box .cz-r .v{color:var(--ink-2);display:block;-webkit-line-clamp:unset;line-clamp:none;overflow:visible;white-space:normal}
     .coach .cz-box .cz-r .v.w{color:var(--ink)}
     .coach .cz-box .cz-r .e{color:var(--ink-3);font-size:13px;min-width:2.6em}
