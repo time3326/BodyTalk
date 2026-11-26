@@ -89,7 +89,7 @@
     .coach .cz-box .cz-r .e{color:var(--ink-3);font-size:13px;min-width:2.6em}
     .coach .cz-tag{display:none}
     .coach .cz-warm{display:inline;font-size:12px;font-weight:500;color:#1F7A55;margin-left:8px}
-    .coach .cz-sub{display:block;margin:2px 0 0;color:var(--ink-3);opacity:1}
+    .coach .cz-sub{display:inline;margin:0 0 0 8px;color:var(--ink-3);opacity:1}   /* 11/26 세트×횟수: 운동 이름 옆 (웹·휴대폰 둘 다) */
     .coach .cz-log{color:#1F7A55}
     .coach .cz-box .cz-r .pv{width:36px;height:36px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #CFE0D6}
     .coach .pv svg{display:block;width:12px;height:12px;margin-left:2px;fill:#1F7A55}
