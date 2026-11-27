@@ -109,13 +109,17 @@ public class CoachController {
         model.addAttribute("avoidFoods", data.avoidFoods(id));
         model.addAttribute("avoidExercises", data.avoidExercises(id));
         model.addAttribute("exercisePlace", data.exercisePlace(id));   // 운동 장소: 집/야외/헬스장/모두(기본)
+        List<String> todayAvoids = new ArrayList<>(data.todayAvoidFoods(id));   // 11/27 오른쪽 '오늘만 제외' 칸 (오늘 날짜 것만, 자정이 지나면 안 보임)
+        todayAvoids.addAll(data.todayAvoidExercises(id));
+        model.addAttribute("todayAvoids", todayAvoids);
         return "coach/chat";
     }
 
     @PostMapping("/send")
     public String send(@RequestParam String message, @RequestParam(required = false) String mode,
+                       @RequestParam(required = false) String topic,   // 11/27 홈 [식단/운동 다시 추천 받기]로 들어왔으면 meal / ex
                        HttpSession session, RedirectAttributes ra) {
-        if (!message.isBlank() && !record.saveQuestion(loginId(session), message.trim())) {
+        if (!message.isBlank() && !record.saveQuestion(loginId(session), message.trim(), topic)) {
             ra.addAttribute("msg", "오늘 질문을 모두 썼어요. 내일 다시 물어봐 주세요");
         }
         return "medication".equals(mode) ? "redirect:/coach/medication" : "redirect:/coach";
@@ -163,13 +167,26 @@ public class CoachController {
 
     /** '이대로 추천 받기': 저장된 제약을 반영해 추천을 다시 만들어 저장하고 홈으로 (10~30초 걸림) */
     @PostMapping("/regenerate")
-    public String regenerate(HttpSession session, RedirectAttributes ra) {
+    public String regenerate(@RequestParam(required = false) String topic,   // 11/27 meal(식단만) / ex(운동만) / 없으면 둘 다
+                             @RequestParam(required = false) String fresh,   // 1이면 지금 추천을 오늘만 빼고 다시 ([그냥 다른 걸로])
+                             HttpSession session, RedirectAttributes ra) {
+        String id = loginId(session);
+        String part = CoachingService.PART_MEAL.equals(topic) || CoachingService.PART_EX.equals(topic) ? topic : "all";
+        boolean one = !"all".equals(part);
         try {
-            coaching.recommendAndSave(loginId(session));
-            ra.addAttribute("msg", "바뀐 조건으로 오늘의 추천을 다시 만들었어요");
+            if (one && "1".equals(fresh)) {
+                String err = actions.changeToday(id, part);
+                if (err != null) throw new IllegalStateException(err);
+            } else {
+                coaching.recommendAndSave(id, part);
+            }
+            ra.addAttribute("msg", !one ? "바뀐 조건으로 오늘의 추천을 다시 만들었어요"
+                    : CoachingService.PART_MEAL.equals(part) ? "새 식단으로 바꿨어요" : "새 운동으로 바꿨어요");
+            if (one) ra.addAttribute("tab", part);   // 홈에서 바꾼 쪽 탭이 열리게
             return "redirect:/home";
         } catch (IllegalStateException | AiServerException e) {
             ra.addAttribute("msg", e.getMessage());
+            if (one) ra.addAttribute("topic", part);
             return "redirect:/coach";
         }
     }

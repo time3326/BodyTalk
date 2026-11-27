@@ -9,12 +9,16 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;   // ← AiServerClient.java가 import한 ObjectMapper와 똑같이 맞추세요
 
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 /** AI 추천을 받아 coaching 테이블에 저장하고, 저장된 추천을 다시 꺼내는 서비스 */
 @Service
 public class CoachingService {
 
     public static final String TYPE = "DAILY_RECOMMEND";   // coaching_type (20자 이내)
+    public static final String PART_MEAL = "meal";          // 11/27 식단만 다시 추천
+    public static final String PART_EX = "ex";              // 11/27 운동만 다시 추천
 
     private final RecommendService recommend;
     private final CoachingRepository coachings;
@@ -34,7 +38,53 @@ public class CoachingService {
     /** 추천 받기 + 저장. 예외는 RecommendService와 같음 (IllegalStateException, AiServerException) */
     public AiRecommendDto recommendAndSave(String memberId) {
         AiRecommendDto res = recommend.recommend(memberId);   // 오래 걸리는 AI 호출은 트랜잭션 밖에서
+        save(memberId, res);
+        return res;
+    }
 
+    /**
+     * 11/27 식단 또는 운동 한쪽만 다시 추천 (part = "meal" / "ex", 그 밖의 값은 전체).
+     * 오늘 추천이 이미 있으면 그 추천을 바탕으로 한쪽만 새것으로 바꿔 저장한다 (다른 쪽은 그대로).
+     * 새 추천이 직전과 같은 조합이면 한 번만 다시 만든다. 오늘 추천이 없으면 전체를 새로 만든다.
+     * 예외는 recommendAndSave(memberId)와 같음 (IllegalStateException, AiServerException)
+     */
+    public AiRecommendDto recommendAndSave(String memberId, String part) {
+        if (!PART_MEAL.equals(part) && !PART_EX.equals(part)) return recommendAndSave(memberId);
+        AiRecommendDto prev = today(memberId);
+        if (prev == null) return recommendAndSave(memberId);
+
+        AiRecommendDto res = recommend.recommend(memberId);
+        if (samePart(prev, res, part)) res = recommend.recommend(memberId);   // 직전과 같으면 한 번만 다시
+
+        if (PART_MEAL.equals(part)) {
+            res.exercises = prev.exercises;          // 운동은 그대로, 식단만 새것
+        } else {
+            res.meals = prev.meals;                  // 식단은 그대로, 운동만 새것
+            res.totalKcal = prev.totalKcal;
+            res.summary = prev.summary;
+        }
+        save(memberId, res);
+        return res;
+    }
+
+    private static boolean samePart(AiRecommendDto a, AiRecommendDto b, String part) {
+        return PART_EX.equals(part) ? exerciseIds(a).equals(exerciseIds(b)) : foodIds(a).equals(foodIds(b));
+    }
+
+    private static Set<Long> foodIds(AiRecommendDto r) {
+        Set<Long> s = new HashSet<>();
+        if (r != null && r.meals != null) for (AiRecommendDto.Meal m : r.meals) if (m.foodIds != null) s.addAll(m.foodIds);
+        return s;
+    }
+
+    private static Set<Long> exerciseIds(AiRecommendDto r) {
+        Set<Long> s = new HashSet<>();
+        if (r != null && r.exercises != null) for (AiRecommendDto.Exercise e : r.exercises) if (e.exerciseId != null) s.add(e.exerciseId);
+        return s;
+    }
+
+    /** 추천 결과를 coaching 테이블에 한 줄로 저장 */
+    private void save(String memberId, AiRecommendDto res) {
         Coaching c = new Coaching();
         c.setMember(members.getReferenceById(memberId));
         c.setCoachingType(TYPE);
@@ -47,7 +97,6 @@ public class CoachingService {
         c.setReason(res.summary);
         c.setDrugNotice(drugNotice(data.member(memberId)));
         coachings.save(c);
-        return res;
     }
 
     /** 가장 최근에 저장된 추천 (홈 화면용: 체성분을 입력할 때 만든 추천). 없거나 읽을 수 없으면 null */

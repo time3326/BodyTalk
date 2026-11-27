@@ -646,6 +646,9 @@ public class RecordService {
      */
     public boolean saveQuestion(String memberId, String message) { return coachChat.ask(memberId, message); }
 
+    /** 11/27 topic: 홈 [식단/운동 다시 추천 받기]로 들어왔을 때 meal / ex (챗봇이 방금 물은 질문의 답으로 알아듣게) */
+    public boolean saveQuestion(String memberId, String message, String topic) { return coachChat.ask(memberId, message, topic); }
+
     /**
      * 추천에 반영할 제약 저장 (member_preference). type: AVOID_FOOD(못 먹는 음식) / AVOID_EXERCISE(못 하는 운동)
      * 쉼표로 여러 개를 한 번에 넣을 수 있고, 이미 있는 건 건너뛴다. 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.

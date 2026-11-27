@@ -52,7 +52,7 @@ public class CoachActionService {
         if (!running.add(key)) return;
         try {
             String status = yes ? ChatActionDto.YES : ChatActionDto.NO;
-            String result = yes ? apply(memberId, a) : "저장하지 않았어요";
+            String result = yes ? apply(memberId, a) : declined(a.type);
             save(memberId, chatId, idx, status, result);
         } catch (RuntimeException e) {
             log.error("AI 코치 확인 버튼 처리 실패: {}", e.toString());
@@ -60,6 +60,11 @@ public class CoachActionService {
         } finally {
             running.remove(key);
         }
+    }
+
+    /** [아니요] 때 보여 줄 문장 (오늘만 빼기는 저장이 아니라 '바꾸기'라서 말을 구분) */
+    private static String declined(String type) {
+        return type != null && type.startsWith("TODAY_") ? "그대로 둘게요. 오늘 추천은 바뀌지 않았어요" : "저장하지 않았어요";
     }
 
     /** 처리 도중 다른 버튼 상태가 바뀌었을 수 있어서, 저장 직전에 대화를 다시 읽어 이 버튼 하나만 바꾼다 */
@@ -122,10 +127,41 @@ public class CoachActionService {
         if (err != null) return err;
 
         try {
-            coaching.recommendAndSave(memberId);   // 오늘의 추천을 다시 만들어 저장 (홈 화면에 반영)
-            return saved + "오늘의 추천을 다시 만들었어요. 홈에서 확인해 보세요";
+            String part = partOf(a.type);   // 11/27 음식 이야기면 식단만, 운동 이야기면 운동만 다시 만든다
+            coaching.recommendAndSave(memberId, part);   // 오늘의 추천을 다시 만들어 저장 (홈 화면에 반영)
+            String what = CoachingService.PART_MEAL.equals(part) ? "식단을" : CoachingService.PART_EX.equals(part) ? "운동을" : "추천을";
+            return saved + "오늘의 " + what + " 다시 만들었어요. 홈에서 확인해 보세요";
         } catch (IllegalStateException | AiServerException e) {   // 예: "오늘 체성분을 먼저 입력해 주세요"
             return saved + "다만 추천은 만들지 못했어요: " + e.getMessage();
+        }
+    }
+
+    /** 11/27 확인 항목 type → 다시 만들 부분 (식단 meal / 운동 ex) */
+    private static String partOf(String type) {
+        switch (type) {
+            case "ADD_AVOID_FOOD": case "TODAY_AVOID_FOOD": case "TODAY_CHANGE_MEAL": return CoachingService.PART_MEAL;
+            case "ADD_AVOID_EXERCISE": case "TODAY_AVOID_EXERCISE": case "TODAY_CHANGE_EXERCISE": case "SET_PLACE": return CoachingService.PART_EX;
+            default: return "all";
+        }
+    }
+
+    /**
+     * 11/27 홈 [식단/운동 다시 추천 받기] → 챗봇 [그냥 다른 걸로]: 지금 추천된 음식(또는 운동)을 오늘만 빼고 그 부분만 다시 만든다.
+     * 문제가 있으면 화면에 보여 줄 문장, 성공하면 null
+     */
+    public String changeToday(String memberId, String part) {
+        AiRecommendDto rec = coaching.today(memberId);
+        if (rec != null) {
+            String err = CoachingService.PART_EX.equals(part)
+                    ? record.addTodayAvoid(memberId, RecordService.TODAY_NO_EXERCISE, exerciseNamesOf(rec))
+                    : record.addTodayAvoid(memberId, RecordService.TODAY_NO_FOOD, foodNamesOf(rec, ""));
+            if (err != null) return err;
+        }
+        try {
+            coaching.recommendAndSave(memberId, part);
+            return null;
+        } catch (IllegalStateException | AiServerException e) {
+            return e.getMessage();
         }
     }
 

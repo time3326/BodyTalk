@@ -29,7 +29,7 @@
     <c:if test="${recStale}"><div class="cz-say">오늘 추천을 아직 만들지 못해서 지난 추천을 보여 드려요.</div></c:if>
     <div class="acts">
       <c:if test="${recStale}"><button class="btn on-green" type="button" data-retry>다시 시도</button></c:if>
-      <c:if test="${!recStale}"><a class="btn on-green" href="${ctx}/coach">다시 추천 받기</a></c:if>
+      <c:if test="${!recStale}"><%-- 11/27 현재 탭(식단/운동)에 따라 이름·주소가 바뀜 (home.jsp czTab) --%><a class="btn on-green" id="czAsk" href="${ctx}/coach?topic=meal" data-base="${ctx}/coach">식단 다시 추천 받기</a></c:if>
     </div>
   </c:when>
   <c:otherwise>

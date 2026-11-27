@@ -32,11 +32,20 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
 .bt-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes btDot { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-6px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bt-dots i { animation: none; opacity: .6; } }
+/* 11/27 홈 [식단/운동 다시 추천 받기]로 들어왔을 때: 첫 질문 + [그냥 다른 걸로] + 아래 [새 추천 받기] 줄 */
+.chips-q { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.chips-q form { margin: 0; }
+.regen-bar { flex: none; padding: 10px 12px 0; background: #fff; border-top: 1px solid var(--line); }
+.regen-bar .btn { width: 100%; }
+.regen-bar + .composer { border-top: 0; }
 </style></head>
 <body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>
 <bt:gnb active="coach"/>
 <c:set var="onMed" value="${me != null and me.onMedication()}"/>
+<%-- 11/27 topic: meal(식단) / ex(운동) / 빈 값(그냥 챗봇). 홈의 [식단·운동 다시 추천 받기]가 /coach?topic=meal|ex 로 보냄 --%>
+<c:set var="topic" value="${param.topic eq 'ex' ? 'ex' : (param.topic eq 'meal' ? 'meal' : '')}"/>
+<c:set var="topicName" value="${topic eq 'ex' ? '운동' : '식단'}"/>
 <main class="wrap page">
   <div class="phead"><div><h1>AI 코치</h1>
     <c:if test="${me != null and me.chatRemaining() != null and me.plan != 'PAID'}"><p class="sub">오늘 남은 질문 <b class="num">${me.chatRemaining()} / ${me.chatLimit}</b> · 무료 플랜</p></c:if></div>
@@ -47,9 +56,23 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       <div class="cbar"><img src="${ctx}/img/char/coach-ai-face.png" alt=""><b>코치 비만두</b><span class="sub">식단 · 운동</span><button class="btn sm" type="button" id="guideOpen" aria-controls="guideSheet">가이드 보기</button></div>
       <div class="msgs">
         <c:if test="${onMed}"><span class="sys">복용 중인 약과 관련된 결정은 꼭 의사와 상의해 주세요</span></c:if>
-        <bt:chat chats="${chats}"/>
+        <bt:chat chats="${chats}" hideEmpty="${not empty topic}"/>
+        <c:if test="${not empty topic}">
+        <%-- 11/27 첫 질문: 첫 메시지를 보내면 사라지고(아래 스크립트) 이후는 서버 대화 목록이 보여 줌 --%>
+        <div class="ch-bot" id="btStart"><img class="coach-av" src="${ctx}/img/char/coach-ai-face.png" alt=""><div><span class="who">코치 비만두</span>
+          <div class="bub bot">${topic eq 'ex' ? '어떤 운동을 바꾸고 싶으세요? 못 하는 운동이나 오늘 몸 상태를 알려 주세요.' : '어떤 음식을 바꾸고 싶으세요? 먹기 싫거나 못 먹는 음식을 알려 주세요.'}
+            <div class="chips-q"><form action="${ctx}/coach/regenerate" method="post" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요…';">
+              <input type="hidden" name="topic" value="${topic}"><input type="hidden" name="fresh" value="1"><button class="chip" type="submit">그냥 다른 걸로</button></form></div>
+          </div></div></div>
+        </c:if>
       </div>
+      <c:if test="${not empty topic}">
+      <form class="regen-bar" action="${ctx}/coach/regenerate" method="post" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요… (10~30초)';">
+        <input type="hidden" name="topic" value="${topic}"><button class="btn dark" type="submit">새 ${topicName} 추천 받기</button>
+      </form>
+      </c:if>
       <form class="composer" action="${ctx}/coach/send" method="post" autocomplete="off">
+        <input type="hidden" name="topic" value="${topic}">
         <a class="sq" href="${ctx}/record/meal/upload" aria-label="사진 첨부">+</a>
         <div class="field"><input name="message" placeholder="코치에게 물어보기" required></div>
         <button class="sq dark" type="submit" aria-label="보내기">↑</button>
@@ -100,6 +123,11 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
           <div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div>
           <button class="btn sm" type="submit">추가</button>
         </form>
+        <%-- 11/27 오늘만 제외한 음식·운동 (모델 todayAvoids: 문자열 목록, 없으면 칸 숨김. 자정이 지나면 서버가 빼서 보여 줌) --%>
+        <c:if test="${not empty todayAvoids}">
+        <p class="label">오늘만 제외 <span class="opt">(자정에 사라져요)</span></p>
+        <div class="chips"><c:forEach var="ta" items="${todayAvoids}"><span class="chip">${fn:escapeXml(ta)}</span></c:forEach></div>
+        </c:if>
         <p class="label">운동 장소</p>
         <div class="chips">
           <c:forEach var="pl" items="집,야외,헬스장,모두">
@@ -215,6 +243,7 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
       sending = true; input.readOnly = true; btn.disabled = true;
       var body = new URLSearchParams(new FormData(form)); body.set('message', text);
       input.value = '';
+      var st = document.getElementById('btStart'); if (st) st.remove();   // 11/27 첫 질문은 첫 메시지를 보내면 치움
       addMe(text);
       var typing = addTyping(); down();
 

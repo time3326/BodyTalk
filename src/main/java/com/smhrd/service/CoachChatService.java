@@ -51,6 +51,11 @@ public class CoachChatService {
 
     /** 질문하고 답을 저장 (하루 질문 수 제한 없음). 회원·질문이 비어 있으면 false (저장 안 함) */
     public boolean ask(String memberId, String message) {
+        return ask(memberId, message, null);
+    }
+
+    /** 11/27 topic = meal / ex (홈 [식단/운동 다시 추천 받기]에서 온 대화). 그 밖의 값·null은 일반 대화 */
+    public boolean ask(String memberId, String message, String topic) {
         if (memberId == null || message == null || message.isBlank()) return false;
         String question = message.trim();
         if (question.length() > MAX_MESSAGE) question = question.substring(0, MAX_MESSAGE);
@@ -59,7 +64,7 @@ public class CoachChatService {
         LocalDateTime to = from.plusDays(1);
 
         List<ChatbotLog> today = logs.findByMember_MemberIdAndCreatedAtBetweenOrderByChatIdAsc(memberId, from, to);
-        Map<String, Object> req = buildRequest(memberId, question, today);
+        Map<String, Object> req = buildRequest(memberId, question, today, topic);
         log.info("AI 코치 요청 닉네임 포함 여부: {}", ((Map<?, ?>) req.get("member")).containsKey("nickname"));   // 확인용 로그 (연동 확인 후 지워도 됨)
 
         String answer;
@@ -87,9 +92,10 @@ public class CoachChatService {
     }
 
     /** AI 서버 /chat 요청 (키 이름은 FastAPI ChatRequest와 같게). 아이디는 보내지 않음 (닉네임은 코치 호칭용으로 보냄) */
-    private Map<String, Object> buildRequest(String memberId, String question, List<ChatbotLog> today) {
+    private Map<String, Object> buildRequest(String memberId, String question, List<ChatbotLog> today, String topic) {
         Map<String, Object> req = new LinkedHashMap<>();
         req.put("message", question);
+        if ("meal".equals(topic) || "ex".equals(topic)) req.put("topic", topic);   // FastAPI chat_actions가 '식단/운동 다시 추천' 대화로 알아듣는 데 씀
 
         List<Map<String, String>> history = new ArrayList<>();
         int start = Math.max(0, today.size() - HISTORY_ROWS);

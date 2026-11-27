@@ -359,16 +359,21 @@ btSayMore();
   var who=card.querySelector('.who').outerHTML;
   var WAIT='<div class="cz-wait"><blockquote style="font-size:18px;color:#CFE3DB">오늘의 추천을 만들고 있어요…</blockquote><div class="cz-sk"><i></i><i></i><i></i></div></div>';
   var FAIL='<blockquote style="font-size:18px;color:#CFE3DB">추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</blockquote><div class="acts"><button class="btn on-green" type="button" data-retry>다시 시도</button></div>';
+  /* 11/27 식단/운동 탭 전환 + 버튼 이름·주소 (?tab=ex 로 들어오면 운동 탭부터) */
+  var START='${param.tab eq 'ex' ? 'ex' : 'meal'}';
+  function czTab(name){var tb=card.querySelector('.cz-tabs button[data-cz="'+name+'"]');if(!tb)return;
+    card.querySelectorAll('.cz-tabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb);});
+    var gd=card.querySelector('.cz-grid');if(gd)gd.setAttribute('data-on',name);
+    var a=card.querySelector('#czAsk');if(a){a.textContent=(name==='ex'?'운동':'식단')+' 다시 추천 받기';a.href=a.getAttribute('data-base')+'?topic='+name;}}
   function load(){card.innerHTML=who+WAIT;
     fetch('${ctx}/coaching/card',{method:'POST',credentials:'same-origin'})
       .then(function(r){if(r.redirected){location.reload();return null;}if(!r.ok)throw new Error(r.status);return r.text();})
-      .then(function(t){if(t==null)return;card.innerHTML=who+t;btSayMore();})
+      .then(function(t){if(t==null)return;card.innerHTML=who+t;btSayMore();czTab(START);})
       .catch(function(){card.innerHTML=who+FAIL;});}
   card.addEventListener('click',function(e){if(e.target.closest('[data-retry]'))load();
     /* 11/25 휴대폰 [식단][운동] 탭 */
-    var tb=e.target.closest('.cz-tabs button');if(tb){card.querySelectorAll('.cz-tabs button').forEach(function(x){x.setAttribute('aria-selected',x===tb);});
-      var gd=card.querySelector('.cz-grid');if(gd)gd.setAttribute('data-on',tb.getAttribute('data-cz'));}});
-  if(card.querySelector('.cz-wait'))load();})();
+    var tb=e.target.closest('.cz-tabs button');if(tb)czTab(tb.getAttribute('data-cz'));});
+  if(card.querySelector('.cz-wait'))load();else czTab(START);})();
 (function(){var a=document.querySelector('.nt-arr');if(!a)return;var box=a.closest('.notice');
   function tg(){var o=box.classList.toggle('open');a.setAttribute('aria-expanded',o);}
   a.addEventListener('click',tg);
