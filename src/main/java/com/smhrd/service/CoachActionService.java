@@ -38,33 +38,41 @@ public class CoachActionService {
         this.coaching = coaching;
     }
 
-    /** 버튼 처리. 내 대화가 아니거나, 이미 누른 버튼이거나, 처리 중이면 아무것도 하지 않는다 */
-    public void decide(String memberId, Long chatId, int idx, boolean yes) {
-        if (memberId == null || chatId == null) return;
+    /**
+     * 버튼 처리. 내 대화가 아니거나, 이미 누른 버튼이거나, 처리 중이면 아무것도 하지 않는다.
+     * 11/27 추천을 다시 만들었으면 홈에서 열 탭(meal / ex)을 돌려주고(컨트롤러가 바로 홈으로 보냄), 아니면 null (챗봇 화면에 결과 문장이 보임)
+     */
+    public String decide(String memberId, Long chatId, int idx, boolean yes) {
+        if (memberId == null || chatId == null) return null;
         ChatbotLog row = logs.findByChatIdAndMember_MemberId(chatId, memberId).orElse(null);
-        if (row == null) return;
+        if (row == null) return null;
         List<ChatActionDto> list = ChatActionDto.parse(row.getActions());
-        if (idx < 0 || idx >= list.size()) return;
+        if (idx < 0 || idx >= list.size()) return null;
         ChatActionDto a = list.get(idx);
-        if (!a.isPending()) return;
+        if (!a.isPending()) return null;
 
         String key = chatId + ":" + idx;
-        if (!running.add(key)) return;
+        if (!running.add(key)) return null;
         try {
             String status = yes ? ChatActionDto.YES : ChatActionDto.NO;
-            String result = yes ? apply(memberId, a) : declined(a.type);
+            String result = yes ? apply(memberId, a.type, a.value) : declined(memberId, a);
             save(memberId, chatId, idx, status, result);
+            return result != null && result.contains("다시 만들었어요") ? partOf(a.type) : null;
         } catch (RuntimeException e) {
             log.error("AI 코치 확인 버튼 처리 실패: {}", e.toString());
             save(memberId, chatId, idx, ChatActionDto.YES, "처리하지 못했어요. 잠시 뒤 오른쪽 칸에서 직접 저장해 주세요");
+            return null;
         } finally {
             running.remove(key);
         }
     }
 
-    /** [아니요] 때 보여 줄 문장 (오늘만 빼기는 저장이 아니라 '바꾸기'라서 말을 구분) */
-    private static String declined(String type) {
-        return type != null && type.startsWith("TODAY_") ? "그대로 둘게요. 오늘 추천은 바뀌지 않았어요" : "저장하지 않았어요";
+    /** [아니요] 처리: 영구 저장 확인이면 오늘만 빼기로 바꿔 실행, 나머지는 아무것도 안 함 */
+    private String declined(String memberId, ChatActionDto a) {
+        // 11/27 못 먹는 음식·못 하는 운동 저장을 [아니요] 하면: 저장은 안 하고 오늘 추천에서만 뺀 뒤 그 부분만 다시 추천
+        if ("ADD_AVOID_FOOD".equals(a.type)) return apply(memberId, "TODAY_AVOID_FOOD", a.value);
+        if ("ADD_AVOID_EXERCISE".equals(a.type)) return apply(memberId, "TODAY_AVOID_EXERCISE", a.value);
+        return a.type != null && a.type.startsWith("TODAY_") ? "그대로 둘게요. 오늘 추천은 바뀌지 않았어요" : "저장하지 않았어요";
     }
 
     /** 처리 도중 다른 버튼 상태가 바뀌었을 수 있어서, 저장 직전에 대화를 다시 읽어 이 버튼 하나만 바꾼다 */
@@ -80,30 +88,31 @@ public class CoachActionService {
     }
 
     /** [예]: 저장 → 다시 추천. 화면에 보여 줄 결과 문장을 돌려준다 */
-    private String apply(String memberId, ChatActionDto a) {
-        String v = a.value == null ? "" : a.value.trim();
+    private String apply(String memberId, String type, String value) {
+        String v = value == null ? "" : value.trim();
+        String shown = String.join(", ", splitNames(v));   // 11/27 여러 개를 쉼표로 묶어 보냄 (예: 파프리카,대구구이,샐러드)
         String err;
         String saved;
-        switch (a.type) {
+        switch (type) {
             case "ADD_AVOID_FOOD":
                 err = record.addPreference(memberId, "AVOID_FOOD", v);
-                saved = "‘" + v + "’을(를) 못 먹는 음식으로 저장했어요. ";
+                saved = "‘" + shown + "’을(를) 못 먹는 음식으로 저장했어요. ";
                 break;
             case "ADD_AVOID_EXERCISE":
                 err = record.addPreference(memberId, "AVOID_EXERCISE", v);
-                saved = "‘" + v + "’을(를) 못 하는 운동으로 저장했어요. ";
+                saved = "‘" + shown + "’을(를) 못 하는 운동으로 저장했어요. ";
                 break;
             case "SET_PLACE":
                 err = record.setExercisePlace(memberId, v);
-                saved = "운동 장소를 ‘" + v + "’(으)로 저장했어요. ";
+                saved = "운동 장소를 ‘" + shown + "’(으)로 저장했어요. ";
                 break;
             case "TODAY_AVOID_FOOD":
-                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_FOOD, List.of(v));
-                saved = "오늘만 ‘" + v + "’을(를) 빼기로 했어요. ";
+                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_FOOD, splitNames(v));
+                saved = "오늘만 ‘" + shown + "’을(를) 빼기로 했어요. ";
                 break;
             case "TODAY_AVOID_EXERCISE":
-                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_EXERCISE, List.of(v));
-                saved = "오늘만 ‘" + v + "’을(를) 빼기로 했어요. ";
+                err = record.addTodayAvoid(memberId, RecordService.TODAY_NO_EXERCISE, splitNames(v));
+                saved = "오늘만 ‘" + shown + "’을(를) 빼기로 했어요. ";
                 break;
             case "TODAY_CHANGE_MEAL": {
                 AiRecommendDto rec = coaching.today(memberId);
@@ -127,13 +136,31 @@ public class CoachActionService {
         if (err != null) return err;
 
         try {
-            String part = partOf(a.type);   // 11/27 음식 이야기면 식단만, 운동 이야기면 운동만 다시 만든다
-            coaching.recommendAndSave(memberId, part);   // 오늘의 추천을 다시 만들어 저장 (홈 화면에 반영)
+            String part = partOf(type);   // 11/27 음식 이야기면 식단만, 운동 이야기면 운동만 다시 만든다
+            if (isByName(type)) coaching.replaceAndSave(memberId, part, splitNames(v));   // 11/27 이름을 말해 뺀 경우: 그 자리만 바꾸고 나머지는 그대로
+            else coaching.recommendAndSave(memberId, part);   // 이름 없이 "다른 걸로" / 운동 장소 변경: 그 부분을 통째로 다시 (홈 화면에 반영)
             String what = CoachingService.PART_MEAL.equals(part) ? "식단을" : CoachingService.PART_EX.equals(part) ? "운동을" : "추천을";
             return saved + "오늘의 " + what + " 다시 만들었어요. 홈에서 확인해 보세요";
         } catch (IllegalStateException | AiServerException e) {   // 예: "오늘 체성분을 먼저 입력해 주세요"
             return saved + "다만 추천은 만들지 못했어요: " + e.getMessage();
         }
+    }
+
+    /** 이름을 말해서 뺀 확인 항목인지 (음식·운동 저장 / 오늘만 빼기) */
+    private static boolean isByName(String type) {
+        return "ADD_AVOID_FOOD".equals(type) || "ADD_AVOID_EXERCISE".equals(type)
+                || "TODAY_AVOID_FOOD".equals(type) || "TODAY_AVOID_EXERCISE".equals(type);
+    }
+
+    /** "a,b,c" → [a, b, c] (공백 제거, 중복 제거) */
+    private static List<String> splitNames(String v) {
+        List<String> out = new ArrayList<>();
+        if (v == null) return out;
+        for (String p : v.split("[,，]")) {
+            String n = p.trim();
+            if (!n.isEmpty() && !out.contains(n)) out.add(n);
+        }
+        return out;
     }
 
     /** 11/27 확인 항목 type → 다시 만들 부분 (식단 meal / 운동 ex) */

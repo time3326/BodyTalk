@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;   // ← AiServerClient.java가 import한 ObjectMapper와 똑같이 맞추세요
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** AI 추천을 받아 coaching 테이블에 저장하고, 저장된 추천을 다시 꺼내는 서비스 */
@@ -65,6 +67,102 @@ public class CoachingService {
         }
         save(memberId, res);
         return res;
+    }
+
+    /**
+     * 11/27 챗봇에서 음식·운동을 빼 달라고 했을 때: 오늘 추천은 그대로 두고, 뺀 것이 들어 있던 자리만 새것으로 바꿔 저장한다.
+     * (식단은 뺀 음식이 든 끼니만, 운동은 뺀 운동 하나만 바꾼다.) 빼 달라는 조건은 호출하기 전에 이미 저장돼 있어야 새 추천에서 빠진다.
+     * 오늘 추천이 없으면 전체를 새로 만든다. 예외는 recommendAndSave(memberId)와 같음 (IllegalStateException, AiServerException)
+     */
+    public AiRecommendDto replaceAndSave(String memberId, String part, List<String> removed) {
+        if (removed == null || removed.isEmpty() || (!PART_MEAL.equals(part) && !PART_EX.equals(part)))
+            return recommendAndSave(memberId, part);
+        AiRecommendDto prev = today(memberId);
+        if (prev == null) return recommendAndSave(memberId);
+
+        AiRecommendDto fresh = recommend.recommend(memberId);   // 제외 조건이 반영된 새 추천: 바꿀 자리를 채울 후보로만 쓴다
+        boolean changed = PART_MEAL.equals(part) ? replaceMeals(prev, fresh, removed) : replaceExercises(prev, fresh, removed);
+        if (changed) save(memberId, prev);                       // 오늘 추천에 뺀 게 없었으면 저장할 것도 없음
+        return prev;
+    }
+
+    private static boolean replaceMeals(AiRecommendDto prev, AiRecommendDto fresh, List<String> removed) {
+        if (prev.meals == null || fresh == null || fresh.meals == null) return false;
+        boolean changed = false;
+        for (int i = 0; i < prev.meals.size(); i++) {
+            AiRecommendDto.Meal old = prev.meals.get(i);
+            if (!hasAny(old.foodNames, removed)) continue;
+            AiRecommendDto.Meal repl = null;
+            for (AiRecommendDto.Meal m : fresh.meals) {
+                if (old.type != null && old.type.equals(m.type) && !hasAny(m.foodNames, removed)) { repl = m; break; }
+            }
+            if (repl == null) continue;
+            addNum(prev, "totalKcal", num(repl.kcal) - num(old.kcal));   // 하루 합계를 바뀐 끼니만큼 고침
+            prev.meals.set(i, repl);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static boolean replaceExercises(AiRecommendDto prev, AiRecommendDto fresh, List<String> removed) {
+        if (prev.exercises == null || fresh == null || fresh.exercises == null) return false;
+        List<AiRecommendDto.Exercise> list = new ArrayList<>(prev.exercises);
+        Set<Long> used = exerciseIds(prev);
+        boolean changed = false;
+        for (int i = 0; i < list.size(); i++) {
+            AiRecommendDto.Exercise old = list.get(i);
+            if (!matches(old.exerciseName, removed)) continue;
+            boolean stretch = Boolean.TRUE.equals(old.stretch);
+            AiRecommendDto.Exercise best = null;
+            for (AiRecommendDto.Exercise e : fresh.exercises) {   // 같은 종류(스트레칭/운동)이고 시간이 가장 비슷한 새 운동
+                if (e.exerciseId == null || used.contains(e.exerciseId) || matches(e.exerciseName, removed)) continue;
+                if (Boolean.TRUE.equals(e.stretch) != stretch) continue;
+                if (best == null || Math.abs(num(e.minutes) - num(old.minutes)) < Math.abs(num(best.minutes) - num(old.minutes))) best = e;
+            }
+            String field = stretch ? "stretchMinutes" : "exerciseMinutes";
+            if (best == null) {                                   // 바꿀 후보가 없으면 그 운동만 뺀다
+                addNum(prev, field, -num(old.minutes));
+                list.remove(i--);
+            } else {
+                addNum(prev, field, num(best.minutes) - num(old.minutes));
+                used.add(best.exerciseId);
+                list.set(i, best);
+            }
+            changed = true;
+        }
+        prev.exercises = list;
+        return changed;
+    }
+
+    /** 이름 목록 중 하나라도 removed 와 (포함 관계로) 겹치는지 */
+    private static boolean hasAny(List<String> names, List<String> removed) {
+        if (names == null) return false;
+        for (String n : names) if (matches(n, removed)) return true;
+        return false;
+    }
+
+    private static boolean matches(String name, List<String> removed) {
+        if (name == null || name.isBlank()) return false;
+        for (String r : removed) {
+            if (r == null || r.isBlank()) continue;
+            if (name.contains(r) || r.contains(name)) return true;
+        }
+        return false;
+    }
+
+    private static double num(Object o) { return o instanceof Number n ? n.doubleValue() : 0; }
+
+    /** DTO의 숫자 필드(int/long/double 어느 것이든)에 값을 더한다. 필드가 없거나 못 쓰면 건너뜀 */
+    private static void addNum(Object target, String field, double delta) {
+        if (delta == 0) return;
+        try {
+            java.lang.reflect.Field f = target.getClass().getField(field);
+            double v = num(f.get(target)) + delta;
+            Class<?> t = f.getType();
+            if (t == int.class || t == Integer.class) f.set(target, (int) Math.round(v));
+            else if (t == long.class || t == Long.class) f.set(target, Math.round(v));
+            else if (t == double.class || t == Double.class) f.set(target, v);
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
     }
 
     private static boolean samePart(AiRecommendDto a, AiRecommendDto b, String part) {

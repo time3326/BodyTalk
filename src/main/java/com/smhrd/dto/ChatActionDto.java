@@ -6,6 +6,7 @@ import tools.jackson.databind.json.JsonMapper;   // ← CoachingService가 impor
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -29,6 +30,8 @@ public class ChatActionDto {
     private static final Set<String> PLACES = Set.of("집", "야외", "헬스장", "모두");
     private static final Set<String> MEALS = Set.of("", "아침", "점심", "저녁", "간식");
     private static final int MAX_ACTIONS = 2;
+    private static final int MAX_NAMES = 10;        // 한 항목에 담을 수 있는 이름 개수
+    private static final int MAX_VALUE_LEN = 100;   // 쉼표로 이은 value 전체 길이
 
     public String type;
     public String value = "";
@@ -76,8 +79,23 @@ public class ChatActionDto {
     }
 
     /**
+     * "브로콜리, 낙지회" / "브로콜리，낙지회" → "브로콜리,낙지회"
+     * 이름마다 앞뒤 공백을 지우고, 빈 이름과 중복 이름을 버린다. 이름이 하나도 없으면 빈 문자열.
+     */
+    private static String normalizeNames(String v) {
+        if (v == null) return "";
+        LinkedHashSet<String> names = new LinkedHashSet<>();
+        for (String n : v.replace('，', ',').split(",")) {
+            String t = n.trim();
+            if (!t.isEmpty()) names.add(t);
+        }
+        return String.join(",", names);
+    }
+
+    /**
      * AI 서버가 보낸 actions 를 한 번 더 검사해서 저장할 수 있는 것만 남긴다 (모두 PENDING 으로 시작).
-     * 모르는 type, 장소·끼니가 정해진 값이 아닌 것, 너무 긴 글자, 쉼표가 든 이름은 버린다.
+     * 모르는 type, 장소·끼니가 정해진 값이 아닌 것, 너무 긴 글자는 버린다.
+     * 회피 음식/운동은 이름이 여러 개여도 되고 (쉼표로 이어서 보낸다), 정리해서 저장한다.
      */
     public static List<ChatActionDto> sanitize(List<ChatActionDto> in) {
         List<ChatActionDto> out = new ArrayList<>();
@@ -91,7 +109,10 @@ public class ChatActionDto {
                 case "SET_PLACE": ok = PLACES.contains(v); break;
                 case "TODAY_CHANGE_MEAL": ok = MEALS.contains(v); break;
                 case "TODAY_CHANGE_EXERCISE": ok = v.isEmpty(); break;
-                default: ok = !v.isEmpty() && v.length() <= 50 && !v.matches(".*[,，].*"); break;
+                default: // ADD_AVOID_FOOD, ADD_AVOID_EXERCISE, TODAY_AVOID_FOOD, TODAY_AVOID_EXERCISE
+                    v = normalizeNames(v);
+                    ok = !v.isEmpty() && v.length() <= MAX_VALUE_LEN && v.split(",").length <= MAX_NAMES;
+                    break;
             }
             if (!ok) continue;
             ChatActionDto c = new ChatActionDto();

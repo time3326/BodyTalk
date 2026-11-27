@@ -66,11 +66,6 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
           </div></div></div>
         </c:if>
       </div>
-      <c:if test="${not empty topic}">
-      <form class="regen-bar" action="${ctx}/coach/regenerate" method="post" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요… (10~30초)';">
-        <input type="hidden" name="topic" value="${topic}"><button class="btn dark" type="submit">새 ${topicName} 추천 받기</button>
-      </form>
-      </c:if>
       <form class="composer" action="${ctx}/coach/send" method="post" autocomplete="off">
         <input type="hidden" name="topic" value="${topic}">
         <a class="sq" href="${ctx}/record/meal/upload" aria-label="사진 첨부">+</a>

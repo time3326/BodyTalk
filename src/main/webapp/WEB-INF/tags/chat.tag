@@ -25,7 +25,7 @@
             <%-- 누르면 저장 + 다시 추천(10~30초)이라 버튼을 잠그고 기다리는 문구를 보여 줌. 잠그는 건 전송이 시작된 뒤(setTimeout)라 누른 값은 그대로 간다 --%>
             <form action="${pageContext.request.contextPath}/coach/action" method="post"
                   style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"
-                  onsubmit="var f=this,y=!!(event.submitter&&event.submitter.value==='YES');setTimeout(function(){var b=f.querySelectorAll('button');for(var i=0;i<b.length;i++)b[i].disabled=true;var w=f.querySelector('.act-wait');if(w&&y)w.hidden=false;},0)">
+                  onsubmit="var f=this,y=!!(event.submitter&&event.submitter.value==='YES');setTimeout(function(){var b=f.querySelectorAll('button');for(var i=0;i<b.length;i++)b[i].disabled=true;var w=f.querySelector('.act-wait');if(w)w.hidden=false;},0)">
               <input type="hidden" name="chatId" value="${m.chatId}">
               <input type="hidden" name="idx" value="${a.idx}">
               <c:if test="${not empty mode}"><input type="hidden" name="mode" value="${fn:escapeXml(mode)}"></c:if>
@@ -35,11 +35,7 @@
             </form>
           </c:when>
           <c:otherwise>
-            <span style="display:block;margin-top:8px;font-size:13px;opacity:.8">${a.yes and not fn:contains(a.result, '처리하지 못했어요') ? '✔ ' : ''}${fn:escapeXml(a.result)}</span>
-            <%-- 11/27 추천을 다시 만들었으면 바뀐 쪽 탭이 열린 홈으로 가는 링크 (결과 문장에 식단을/운동을이 들어 있음) --%>
-            <c:if test="${a.yes and fn:contains(a.result, '다시 만들었어요')}">
-              <a class="btn sm" style="margin-top:8px" href="${pageContext.request.contextPath}/home?tab=${fn:contains(a.result, '운동을') ? 'ex' : 'meal'}">홈에서 보기</a>
-            </c:if>
+            <span style="display:block;margin-top:8px;font-size:13px;opacity:.8">${(a.yes or fn:contains(a.result, '다시 만들었어요')) and not fn:contains(a.result, '처리하지 못했어요') ? '✔ ' : ''}${fn:escapeXml(a.result)}</span>
           </c:otherwise>
         </c:choose>
       </div>

@@ -127,13 +127,18 @@ public class CoachController {
 
     /**
      * 챗봇 답변 아래 [예]/[아니요] 버튼 (chatId = 대화 번호, idx = 그 답변의 몇 번째 확인 항목, decision = YES / NO).
-     * 예: 저장하고 다시 추천(10~30초)까지 하고, 결과 문장은 대화 기록(chatbot_log.actions)에 남겨서 /coach 말풍선 아래에 보인다.
+     * 예: 저장하고 다시 추천(10~30초)까지 하면 바로 홈으로 간다. 결과 문장은 대화 기록(chatbot_log.actions)에도 남긴다.
      * 오늘 체성분이 없으면 추천이 실패하는데, 그 이유도 같은 자리에 보인다. mode=medication 이면 약 복용 화면으로 돌아간다.
      */
     @PostMapping("/action")
     public String action(@RequestParam Long chatId, @RequestParam int idx, @RequestParam String decision,
-                         @RequestParam(required = false) String mode, HttpSession session) {
-        actions.decide(loginId(session), chatId, idx, "YES".equals(decision));
+                         @RequestParam(required = false) String mode, HttpSession session, RedirectAttributes ra) {
+        String part = actions.decide(loginId(session), chatId, idx, "YES".equals(decision));
+        if (part != null) {   // 11/27 추천을 다시 만들었으면 [홈에서 보기]를 또 누르지 않게 바로 홈으로 (바꾼 쪽 탭이 열림)
+            ra.addAttribute("msg", CoachingService.PART_EX.equals(part) ? "새 운동으로 바꿨어요" : "새 식단으로 바꿨어요");
+            ra.addAttribute("tab", part);
+            return "redirect:/home";
+        }
         return "medication".equals(mode) ? "redirect:/coach/medication" : "redirect:/coach";
     }
 
