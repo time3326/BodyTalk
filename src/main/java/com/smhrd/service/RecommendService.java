@@ -250,7 +250,7 @@ public class RecommendService {
     // ───────────── 최근 7일 기록 요약 (meal_log, exercise_log) ─────────────
 
     /** 최근 7일 식단: 날짜·끼니·음식 이름·kcal (아이디 등 개인정보 없음) */
-    private List<Map<String, Object>> recentMeals(String memberId) {
+    public List<Map<String, Object>> recentMeals(String memberId) {
         LocalDate to = LocalDate.now();
         LocalDate from = to.minusDays(RECENT_DAYS - 1);
         List<Map<String, Object>> out = new ArrayList<>();
@@ -266,7 +266,7 @@ public class RecommendService {
     }
 
     /** 최근 7일 운동: 날짜·운동 이름·분 */
-    private List<Map<String, Object>> recentExercises(String memberId) {
+    public List<Map<String, Object>> recentExercises(String memberId) {
         LocalDate to = LocalDate.now();
         LocalDate from = to.minusDays(RECENT_DAYS - 1);
         List<Map<String, Object>> out = new ArrayList<>();
