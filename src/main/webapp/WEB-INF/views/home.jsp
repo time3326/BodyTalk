@@ -79,6 +79,7 @@
     .coach .cz-tabs button[aria-selected=true] b{color:#1F7A55}
     .coach .cz-tabs button:focus-visible{outline:2px solid #1F7A55;outline-offset:2px}
     .coach .cz-grid{gap:0;margin-bottom:16px}
+    .coach .cz-grid.cz-one{grid-template-columns:1fr}   /* 식단만/운동만: 칸이 하나면 전체 폭 */
     .coach .cz-grid[data-on=meal] .cz-box.ex,.coach .cz-grid[data-on=ex] .cz-box.meal{display:none}
     .coach .cz-box{background:#fff;border-radius:12px;padding:4px 14px}
     .coach .cz-box h3{display:none}

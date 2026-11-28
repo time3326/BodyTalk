@@ -1,5 +1,7 @@
 package com.smhrd.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.smhrd.dto.AiRecommendDto;
 import com.smhrd.dto.BodyCompDto;
 import com.smhrd.dto.GoalDto;
@@ -77,6 +79,7 @@ public class RecommendService {
     private static final int MAX_EXERCISES = 50;
     private static final int EXERCISES_PER_CATEGORY = 20;   // 근력이 20개라 전부 후보에 들어가야 120분 웨이트 위주를 채울 수 있음
 
+    private static final Logger log = LoggerFactory.getLogger(RecommendService.class);
     /** exercise_db.category 값. 스트레칭·웨이트(근력·맨몸)가 아닌 분류는 유산소로 본다 */
     private static final String CAT_STRETCH = "스트레칭";
     private static final Set<String> CAT_WEIGHT = Set.of("근력", "맨몸");
@@ -165,7 +168,7 @@ public class RecommendService {
         List<Map<String, Object>> foodList = pick.foods();
         List<ExerciseDb> allExercises = new ArrayList<>(exercises.findAll());
         List<ExerciseDb> exerciseList = pickExercises(allExercises, avoidExercises, place);   // 유산소·근력·맨몸 (스트레칭 제외, 고른 장소에서 할 수 있는 것만)
-        List<ExerciseDb> stretchList = pickStretching(allExercises, avoidExercises, place);
+        List<ExerciseDb> stretchList = pickStretching(allExercises, place);
 
         AiRecommendDto res = ai.recommend(buildRequest(m, goal, bodies.get(0), p, target, pick.targets(),
                 pick.combos(), toExerciseMaps(exerciseList),
@@ -176,7 +179,33 @@ public class RecommendService {
             Set<String> weightParts = fitExercises(res, exerciseList, cardioMinutes(goal, MIN_TOTAL_MINUTES), latestLogs(memberId));
             addStretching(res, stretchList, weightParts);   // 스트레칭은 맨 위에, 운동 시간에는 포함하지 않음
         }
+        // 코칭 범위에 맞게 안 쓰는 쪽을 비운다 → 홈 추천 카드·챗봇(today_plan)에 그쪽이 안 나옴 (식단만 = 운동 없음, 운동만 = 식단 없음)
+        if (isDietOnly(p)) {
+            res.exercises = new ArrayList<>();
+        } else if (isExerciseOnly(p)) {
+            res.meals = new ArrayList<>();
+            res.totalKcal = 0;
+        }
         return res;
+    }
+
+    /**
+     * 이미 만들어 둔 오늘 추천(저장해 둔 것)에 스트레칭이 없으면 exercise_db에서 골라 맨 위에 넣는다.
+     * 스트레칭 기능이 생기기 전에 만든 추천이나 그때 스트레칭 후보가 없어서 빠진 추천용. 이미 있으면 그대로 둠.
+     * 운동이 하나도 없는 추천(식단만 코칭)에는 넣지 않는다. 추천을 저장해 둔 걸 꺼내 화면에 보내기 직전에 한 번 부르면 됨
+     */
+    public void ensureStretching(AiRecommendDto res, String memberId) {
+        if (res == null || res.exercises == null || res.exercises.isEmpty()) return;
+        if (res.exercises.stream().anyMatch(e -> e.stretch)) return;
+        List<ExerciseDb> all = new ArrayList<>(exercises.findAll());
+        Map<Long, ExerciseDb> byId = new HashMap<>();
+        for (ExerciseDb e : all) byId.put(e.getExerciseId().longValue(), e);
+        Set<String> weightParts = new HashSet<>();   // 오늘 웨이트 부위와 같은 스트레칭을 앞으로
+        for (AiRecommendDto.Exercise ex : res.exercises) {
+            ExerciseDb e = byId.get(ex.exerciseId);
+            if (e != null && isWeight(e) && e.getBodyPart() != null) weightParts.add(e.getBodyPart());
+        }
+        addStretching(res, pickStretching(all, data.exercisePlace(memberId)), weightParts);
     }
 
     /** 다이어트약을 지금 쓰는 회원이면 true → 피해야 할 음식은 후보에서 뺀다 (중단·다른 약·약 없음은 전체 음식) */
@@ -674,7 +703,7 @@ public class RecommendService {
         Map<String, Integer> perCategory = new HashMap<>();
         for (ExerciseDb e : all) {
             if (picked.size() >= MAX_EXERCISES) break;
-            if (CAT_STRETCH.equals(e.getCategory())) continue;
+            if (isStretch(e)) continue;
             if (containsAny(e.getExerciseName(), avoid)) continue;
             if (!atPlace(e, place)) continue;
             int n = perCategory.getOrDefault(e.getCategory(), 0);
@@ -697,12 +726,28 @@ public class RecommendService {
         return false;
     }
 
-    /** 스트레칭 후보 (못 하는 운동·고른 장소에서 못 하는 것은 뺌) */
-    private List<ExerciseDb> pickStretching(List<ExerciseDb> allExercises, List<String> avoid, String place) {
+    private static boolean isStretch(ExerciseDb e) {
+        return e.getCategory() != null && e.getCategory().contains(CAT_STRETCH);
+    }
+
+    /**
+     * 스트레칭 후보. 스트레칭은 항상 맨 위에 들어가야 해서 '못 하는 운동' 목록으로는 거르지 않는다
+     * (exercise_db의 스트레칭이 '스트레칭' 하나뿐이라, 목록에 '스트레칭'이나 그 일부 글자가 있으면 통째로 사라졌음).
+     * 고른 장소에서 할 수 있는 것을 먼저 찾고, 하나도 없으면 장소 조건을 풀어서라도 찾는다
+     */
+    private List<ExerciseDb> pickStretching(List<ExerciseDb> allExercises, String place) {
         List<ExerciseDb> out = new ArrayList<>();
+        List<ExerciseDb> anyPlace = new ArrayList<>();
         for (ExerciseDb e : allExercises) {
-            if (CAT_STRETCH.equals(e.getCategory()) && !containsAny(e.getExerciseName(), avoid) && atPlace(e, place)) out.add(e);
+            if (!isStretch(e)) continue;
+            anyPlace.add(e);
+            if (atPlace(e, place)) out.add(e);
         }
+        if (out.isEmpty() && !anyPlace.isEmpty()) {
+            log.info("스트레칭: 고른 장소({})에서 할 수 있는 것이 없어 장소 조건 없이 추천해요", place);
+            out = anyPlace;
+        }
+        if (out.isEmpty()) log.warn("스트레칭 후보가 없어요 (exercise_db에 '{}' 분류가 있는지 확인)", CAT_STRETCH);
         Collections.shuffle(out);
         return out;
     }
@@ -804,6 +849,10 @@ public class RecommendService {
 
     private static boolean isDietOnly(ProfileDto p) {
         return p != null && "DIET".equals(p.coachingScope);
+    }
+
+    private static boolean isExerciseOnly(ProfileDto p) {
+        return p != null && "EXERCISE".equals(p.coachingScope);
     }
 
     /** 목표별 웨이트 비중: 체중 감량 30%(유산소 위주) · 탄탄한 몸 70%(웨이트 위주) · 그 밖 50% */

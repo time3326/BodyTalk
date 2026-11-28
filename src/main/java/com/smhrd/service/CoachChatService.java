@@ -9,6 +9,7 @@ import com.smhrd.dto.NutritionDto;
 import com.smhrd.dto.BodyCompDto;
 import com.smhrd.dto.GoalDto;
 import com.smhrd.dto.MemberDto;
+import com.smhrd.dto.ProfileDto;
 import com.smhrd.entity.ChatbotLog;
 import com.smhrd.repository.ChatbotLogRepository;
 import com.smhrd.repository.MemberRepository;
@@ -140,7 +141,13 @@ public class CoachChatService {
         req.put("member", member);
         GoalDto goal = data.goal(memberId);
         req.put("goal", goalLabel(goal));
-        putIfNotEmpty(req, "goal_detail", goalDetail(goal));   // 11/28 목표 종류·시작/현재/목표 값·진행률·예상 도달일
+        putIfNotEmpty(req, "goal_detail", goalDetail(goal));
+        try {   // 생활 패턴의 코칭 범위: DIET(식단만) / EXERCISE(운동만) / BOTH. 챗봇이 없는 쪽을 물어보면 "생활 패턴이 ○○만이라 없다"고 답하게
+            ProfileDto pf = data.profile(memberId);
+            putIfNotNull(req, "coaching_scope", pf == null || pf.coachingScope == null || pf.coachingScope.isBlank() ? "BOTH" : pf.coachingScope);
+        } catch (RuntimeException e) {
+            log.warn("AI 코치: 코칭 범위를 못 읽어 건너뜀: {}", e.getMessage());
+        }   // 11/28 목표 종류·시작/현재/목표 값·진행률·예상 도달일
 
         Map<String, Object> body = new LinkedHashMap<>();
         List<BodyCompDto> bodies = data.bodyHistory(memberId);

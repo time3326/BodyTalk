@@ -3,7 +3,9 @@ package com.smhrd.controller;
 import static com.smhrd.controller.SessionKeys.loginId;
 
 import com.smhrd.dto.AiRecommendDto;
+import com.smhrd.dto.ProfileDto;
 import com.smhrd.service.CoachingService;
+import com.smhrd.service.PageDataService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -17,9 +19,21 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class HomeCoachingAdvice {
 
     private final CoachingService coaching;
+    private final PageDataService data;
 
-    public HomeCoachingAdvice(CoachingService coaching) {
+    public HomeCoachingAdvice(CoachingService coaching, PageDataService data) {
         this.coaching = coaching;
+        this.data = data;
+    }
+
+    /** 코칭 범위 DIET(식단만) / EXERCISE(운동만) / BOTH. 홈 추천 카드(card-body.jspf)가 식단·운동 칸을 고르는 데 씀 */
+    @ModelAttribute("coachScope")
+    public String coachScope(HttpServletRequest req, HttpSession session) {
+        if (!req.getRequestURI().endsWith("/home")) return null;
+        String id = loginId(session);
+        if (id == null) return null;
+        ProfileDto p = data.profile(id);
+        return p == null || p.coachingScope == null || p.coachingScope.isBlank() ? "BOTH" : p.coachingScope;
     }
 
     @ModelAttribute("rec")

@@ -2,6 +2,7 @@ package com.smhrd.service;
 
 import com.smhrd.dto.AiRecommendDto;
 import com.smhrd.dto.MemberDto;
+import com.smhrd.dto.ProfileDto;
 import com.smhrd.entity.Coaching;
 import com.smhrd.repository.CoachingRepository;
 import com.smhrd.repository.MemberRepository;
@@ -111,6 +112,7 @@ public class CoachingService {
         boolean changed = false;
         for (int i = 0; i < list.size(); i++) {
             AiRecommendDto.Exercise old = list.get(i);
+            if (old.stretch) continue;                            // 11/28 스트레칭은 빼 달라고 해도 항상 맨 위에 둔다
             if (!matches(old.exerciseName, removed)) continue;
             boolean stretch = Boolean.TRUE.equals(old.stretch);
             AiRecommendDto.Exercise best = null;
@@ -201,7 +203,7 @@ public class CoachingService {
     public AiRecommendDto latest(String memberId) {
         return coachings
                 .findFirstByMember_MemberIdAndCoachingTypeOrderByCoachingIdDesc(memberId, TYPE)
-                .map(this::parse)
+                .map(c -> withStretch(parse(c), memberId))
                 .orElse(null);
     }
 
@@ -214,7 +216,10 @@ public class CoachingService {
 
     /** 저장된 추천 줄 → 추천 내용. 읽을 수 없으면 null */
     public AiRecommendDto read(Coaching c) {
-        return c == null ? null : parse(c);
+        if (c == null) return null;
+        String memberId = null;
+        try { memberId = c.getMember().getMemberId(); } catch (RuntimeException ignored) { }   // 회원 번호는 프록시에서도 읽힘. 못 읽으면 스트레칭 보정만 건너뜀
+        return withStretch(parse(c), memberId);
     }
 
     /** 오늘 저장된 가장 최근 추천. 없거나 읽을 수 없으면 null */
@@ -222,8 +227,34 @@ public class CoachingService {
         return coachings
                 .findFirstByMember_MemberIdAndCoachingTypeAndCoachingDateOrderByCoachingIdDesc(
                         memberId, TYPE, LocalDate.now())
-                .map(this::parse)
+                .map(c -> withStretch(parse(c), memberId))
+                .filter(r -> fitsScope(r, memberId))   // 코칭 범위를 바꿨는데 오늘 추천이 옛 범위로 만든 것이면 없는 것으로 → 홈이 새로 만든다
                 .orElse(null);
+    }
+
+    /** 저장된 추천이 지금 코칭 범위(식단만 / 운동만 / 둘 다)에 필요한 것을 갖고 있는지 */
+    private boolean fitsScope(AiRecommendDto r, String memberId) {
+        if (r == null) return false;
+        ProfileDto p = data.profile(memberId);
+        String scope = p == null ? null : p.coachingScope;
+        boolean hasMeals = r.meals != null && !r.meals.isEmpty();
+        boolean hasEx = r.exercises != null && !r.exercises.isEmpty();
+        if ("DIET".equals(scope)) return hasMeals;
+        if ("EXERCISE".equals(scope)) return hasEx;
+        return hasMeals && hasEx;   // 둘 다(기본)
+    }
+
+    /**
+     * 11/28 저장된 추천에 스트레칭이 없으면(옛 추천, 챗봇에서 빼 달라고 한 경우 등) exercise_db에서 가져와 맨 위에 넣는다.
+     * 저장된 추천을 꺼내는 모든 길(today·latest·read)이 여기를 지나므로 홈 카드에서 스트레칭이 빠지지 않는다.
+     * 스트레칭을 못 넣어도 추천은 그대로 보여 준다.
+     */
+    private AiRecommendDto withStretch(AiRecommendDto r, String memberId) {
+        if (r == null || memberId == null) return r;
+        try {
+            recommend.ensureStretching(r, memberId);
+        } catch (RuntimeException ignored) { }
+        return r;
     }
 
     private AiRecommendDto parse(Coaching c) {

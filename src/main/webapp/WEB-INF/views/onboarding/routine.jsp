@@ -5,7 +5,8 @@
 <head><bt:head title="생활 패턴"/></head>
 <body>
 <%-- S-04 목표 설정 2/2 (goal_setup_02) · DB: member_profile(coaching_scope, weekly_workout_count, daily_meal_count). coaching_scope 값: BOTH(식단+운동)/DIET(식단만)/EXERCISE(운동만).
-     11/10 개편: 가볍게/보통/집중 프리셋 삭제, 세부 조정 접기 삭제(항상 펼침). 하루 끼니 1~4 (4 = 3끼+야식) --%>
+     11/10 개편: 가볍게/보통/집중 프리셋 삭제, 세부 조정 접기 삭제(항상 펼침). 하루 끼니 1~4 (4 = 3끼+간식).
+     11/28 코칭 범위에 따라 식단만 = 주당 운동 횟수 숨김, 운동만 = 하루 끼니 수 숨김, 식단+운동 = 둘 다 표시 --%>
 <c:set var="edit" value="${param.mode == 'edit'}"/>
 <div class="auth-bg">
   <%@ include file="/WEB-INF/views/common/auth-top.jspf" %>
@@ -46,13 +47,13 @@
               <b>식단 + 운동</b><span>둘 다 함께</span></button>
           </div>
         </div>
-        <div class="row">
+        <div class="row" id="rowMeal" style="${scope == 'EXERCISE' ? 'display:none' : ''}">
           <p class="f-h">하루 끼니 수</p>
           <div class="seg split" data-name="dailyMealCount">
-            <c:forEach var="v" begin="1" end="4"><button type="button" data-v="${v}" class="${meal == v ? 'on' : ''}">${v == 4 ? '3끼+야식' : v += '끼'}</button></c:forEach>
+            <c:forEach var="v" begin="1" end="4"><button type="button" data-v="${v}" class="${meal == v ? 'on' : ''}">${v == 4 ? '3끼+간식' : v += '끼'}</button></c:forEach>
           </div>
         </div>
-        <div class="row">
+        <div class="row" id="rowEx" style="${scope == 'DIET' ? 'display:none' : ''}">
           <p class="f-h">주당 운동 횟수</p>
           <div class="stepper" data-name="weeklyWorkout"><button type="button" data-d="-">−</button><span class="num">${ex}회</span><button type="button" data-d="+">+</button></div>
         </div>
@@ -62,5 +63,18 @@
     </form>
   </main>
 </div>
+<script>
+  // 코칭 범위를 누를 때마다 보이는 칸을 바꾼다 (식단만 = 운동 횟수 숨김 / 운동만 = 끼니 수 숨김 / 둘 다 = 모두 표시)
+  (function () {
+    var meal = document.getElementById('rowMeal'), ex = document.getElementById('rowEx');
+    document.querySelectorAll('.scope .pick').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-v');
+        meal.style.display = v === 'EXERCISE' ? 'none' : '';
+        ex.style.display = v === 'DIET' ? 'none' : '';
+      });
+    });
+  })();
+</script>
 </body>
 </html>
