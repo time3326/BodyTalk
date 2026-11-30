@@ -9,7 +9,7 @@
 <main class="wrap page">
   <div class="phead"><div><h1>목표 리포트</h1>
     <c:if test="${goal != null}"><p class="sub num">${fn:escapeXml(goal.goalType)} · <bt:date value="${goal.startDate}" pattern="M/d"/> ~ <c:choose><c:when test="${goal.targetDate != null}"><bt:date value="${goal.targetDate}" pattern="M/d"/> · ${goal.totalWeeks()}주 중 ${goal.currentWeek()}주차</c:when><c:otherwise>목표 체지방률 ${goal.targetText()}</c:otherwise></c:choose></p></c:if></div>
-    <div class="end"><a class="btn sm" href="${ctx}/onboarding/goal?mode=edit&back=report">목표 변경</a></div></div>
+    </div>
 
   <c:choose>
   <c:when test="${goal == null}">
@@ -47,7 +47,7 @@
 
   <c:if test="${goal.late()}">
   <div class="notice mt32">
-    <p><b>${not empty goal.paceText() ? '지금 속도(' += goal.paceText() += ')로는 목표일까지 어려워요.' : '지금 속도로는 목표일까지 어려워요.'}</b> 기간을 늘리거나 코치와 계획을 다시 세워 보세요.</p>
+    <p><b>지금 속도로는 목표일까지 어려워요.</b> 기간을 늘리거나 코치와 계획을 다시 세워 보세요.</p>
     <a class="btn sm" href="${ctx}/onboarding/goal?mode=edit&back=report">기간 조정</a>
     <a class="btn dark sm" href="${ctx}/coach">코치와 상담</a>
   </div>
@@ -110,9 +110,8 @@
         <div><h2>코치 비만두</h2><p class="co-role">목표 리포트 안내</p></div>
       </div>
       <ul class="co-can">
-        <li><b>여기서 보는 것</b><span>목표 진행률 · 남은 체중 · 예상 도달일, 비만두 단계, 목표 기간 체중 그래프와 체성분 변화를 한눈에 봐요.</span></li>
         <li><b>기록되는 것</b><span>[기록 › 체성분]에 저장할 때마다 그래프에 점이 하나 생기고, 진행률 · 예상 도달일 · 체성분 변화가 다시 계산돼요.</span></li>
-        <li><b>목표 바꾸기</b><span>오른쪽 위 [목표 변경]에서 목표 체중 · 기간을 바꾸면 그래프 길이도 같이 바뀌어요.</span></li>
+        <li><b>목표 바꾸기</b><span>[내 정보]에서 목표 체중 · 기간을 바꾸면 그래프도 같이 바뀌어요.</span></li>
       </ul>
     </div>
     <div class="box">
@@ -170,7 +169,7 @@
     const ys = [...actual, ...guide, ...trend].map(p => p.y);
     const note = document.getElementById('chartNote');
     if (note && td != null) note.textContent = late && trend.length
-      ? '지금 속도면 목표일(' + md(td) + ')에 약 ' + trend[1].y + 'kg이에요. 목표 체중 ' + tw + 'kg은 ' + md(ed) + '쯤 도달해요. 기간을 늘리려면 [목표 변경]에서 바꿔 주세요.'
+      ? '지금 속도면 목표일(' + md(td) + ')에 약 ' + trend[1].y + 'kg이에요.'
       : '목표 기간(' + md(0) + ' ~ ' + md(td) + ')만 보여요. 기간을 바꾸면 그래프도 같이 바뀌어요.';
     new Chart(document.getElementById('weightChart'), {
       type: 'line',
