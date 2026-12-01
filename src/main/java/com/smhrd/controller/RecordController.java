@@ -36,7 +36,7 @@ public class RecordController {
     private final CoachingService coaching;
     private final BodyOcrService bodyOcr;
     private final DailyService daily;   // 11/24 식단 탭 하루 권장 칼로리 (데일리 '내 범위'와 같은 계산)
-    private final FoodVisionService vision;   // 11/25 식단 사진 음식 인식 (OpenAI) + 식약처 영양 DB
+    private final FoodVisionService vision;   // 11/25 식단 사진 음식 인식 + 식약처 영양 DB (12/01 인식은 비전 LLM(FastAPI) → 음식 DB 기준)
 
     public RecordController(PageDataService data, RecordService record, CoachingService coaching, BodyOcrService bodyOcr,
                             DailyService daily, FoodVisionService vision) {
@@ -178,38 +178,24 @@ public class RecordController {
         String id = loginId(session);
         model.addAttribute("meals", data.mealsToday(id));
         model.addAttribute("kr", id == null ? null : daily.range(id));   // 11/24 kcalLow ~ kcalHigh
-        model.addAttribute("aiReady", vision.ready());     // 11/25 키(OPENAI_API_KEY)가 없으면 사진은 미리보기만
+        model.addAttribute("aiReady", vision.ready());     // 12/01 AI 서버가 인식하므로 항상 true (AI 서버 오류는 인식할 때 문장으로 알려 줌)
         model.addAttribute("govReady", vision.govReady()); // 11/25 키(FOOD_API_KEY)가 없으면 식약처 후보 없이 검색칸으로
         return "record/meal";
     }
 
     /**
-     * 11/25 사진 속 음식 인식 (meal.jsp가 fetch로 부름). 저장은 하지 않는다.
-     * 돌려주는 값: { foods: [ { name: AI가 찾은 이름, match: food_db 1인분 값(검색과 같은 모양) 또는 null } ] }
-     * 실패하면 { message } + 400(사진 문제) / 503(키 없음) / 502(OpenAI 문제)
+     * 사진 속 음식 인식 (meal.jsp가 fetch로 부름). 저장은 하지 않는다.
+     * 12/01 비전 LLM이 음식 DB(food_db)에 있는 음식으로 연결해서 돌려준다.
+     * 돌려주는 값: { foods: [ { name, match: food_db 1인분 값(검색과 같은 모양) 또는 null, cands: 비슷한 food_db 후보 목록, category: 음식 분류 또는 null } ] }
+     *   match 가 있으면 화면이 바로 목록에 넣고, 없으면 화면이 식약처 후보(GET /record/meal/gov?q=&cat=)를 불러 선택하게 한다.
+     * 실패하면 { message } + 400(사진 문제) / 502(AI 서버 문제)
      */
     @PostMapping("/meal/recognize")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> mealRecognize(@RequestParam MultipartFile file, HttpSession session) {
         loginId(session);
         try {
-            List<Map<String, Object>> out = new java.util.ArrayList<>();
-            for (String name : vision.recognize(file)) {
-                // 11/25 이름이 똑같을 때만 음식 목록과 연결 (띄어쓰기 무시, 공기밥→쌀밥 같은 바꿔 찾기 포함).
-                // '포함'으로 고르면 김치→김치국, 탕→탕수육처럼 엉뚱한 음식이 들어가서, 똑같은 게 없으면 식약처 후보로 보냄
-                Map<String, Object> match = null;
-                for (String key : new java.util.LinkedHashSet<>(List.of(name.replaceAll("\\s+", ""), FoodVisionService.searchName(name)))) {
-                    match = record.searchFoods(key).stream()
-                            .filter(h -> key.equals(String.valueOf(h.get("name")).replaceAll("\\s+", "")))
-                            .findFirst().orElse(null);
-                    if (match != null) break;   // 원래 이름이 똑같으면 그것, 아니면 바꿔 찾은 이름(공기밥→쌀밥)
-                }
-                Map<String, Object> f = new LinkedHashMap<>();
-                f.put("name", name);
-                f.put("match", match);
-                out.add(f);
-            }
-            return ResponseEntity.ok(Map.of("foods", out));
+            return ResponseEntity.ok(Map.of("foods", vision.recognize(file)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (IllegalStateException e) {
@@ -219,13 +205,17 @@ public class RecordController {
         }
     }
 
-    /** 11/25 식약처 식품영양성분DB 후보 (기준량, 보통 100g 기준). food_db에 없는 음식용 */
+    /**
+     * 식약처 식품영양성분DB 후보 (food_db에 없는 음식용). cat = 음식 DB 분류(recognize 가 알려 준 값, 없어도 됨).
+     * 값은 그 분류의 1회 제공량(1인분) 기준으로 환산돼 있다: name, maker, portion, kcal, carb, protein, fat
+     */
     @GetMapping("/meal/gov")
     @ResponseBody
-    public ResponseEntity<Object> mealGov(@RequestParam(defaultValue = "") String q, HttpSession session) {
+    public ResponseEntity<Object> mealGov(@RequestParam(defaultValue = "") String q,
+                                          @RequestParam(required = false) String cat, HttpSession session) {
         loginId(session);
         try {
-            return ResponseEntity.ok(vision.gov(q));
+            return ResponseEntity.ok(vision.gov(q, cat));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (IllegalStateException e) {

@@ -85,6 +85,39 @@ public class AiServerClient {
         }
     }
 
+    /**
+     * 12/01 POST /recognize/food (음식 사진 → 음식 DB의 음식). multipart: file(사진) + foods(음식 DB 목록 JSON 문자열).
+     * 받는 값: {foods: [{name, seen_name, food_id, status(matched/candidates/unmatched), confidence, category, candidates}], needs_review}
+     * 음식 사진이 아니면(AI 서버 400) IllegalArgumentException(화면에 보여 줄 문장), 그 밖의 문제는 AiServerException
+     */
+    public Map<String, Object> recognizeFood(byte[] bytes, String filename, String contentType, String foodsJson) {
+        MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
+        HttpHeaders partHeaders = new HttpHeaders();
+        partHeaders.setContentType(MediaType.parseMediaType(contentType));
+        parts.add("file", new HttpEntity<>(new ByteArrayResource(bytes) {
+            @Override public String getFilename() { return filename; }
+        }, partHeaders));
+        parts.add("foods", foodsJson);
+        try {
+            Map<String, Object> res = client.post()
+                    .uri("/recognize/food")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(parts)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+            if (res == null) throw new AiServerException("AI 서버 응답이 비어 있어요");
+            return res;
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode().value() == 400) {   // 음식 사진이 아님 등: FastAPI가 {"detail": "..."}로 이유를 줌
+                throw new IllegalArgumentException(detailOf(e.getResponseBodyAsString()));
+            }
+            throw new AiServerException("AI 서버 오류 (" + e.getStatusCode().value() + "): "
+                    + e.getResponseBodyAsString(), e);
+        } catch (ResourceAccessException e) {
+            throw new AiServerException("AI 서버에 연결할 수 없어요. 서버가 켜져 있는지, 주소가 맞는지 확인해 주세요", e);
+        }
+    }
+
     /** FastAPI 오류 본문 {"detail": "..."} 에서 문장만 꺼내기. 못 꺼내면 기본 문장 */
     private static final java.util.regex.Pattern DETAIL =
             java.util.regex.Pattern.compile("\"detail\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");

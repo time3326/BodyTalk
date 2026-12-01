@@ -31,6 +31,8 @@
         <c:forEach var="m" items="${rec.meals}">
         <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal} kcal</c:if></span></div>
         </c:forEach>
+        <%-- 12/01 하루 1끼만 먹는 회원: 추천이 한 끼(점심)뿐이라 하루 열량을 채우기 어려움 → 안내 (2끼는 정상 범위라 안내 없음) --%>
+        <c:if test="${fn:length(rec.meals) == 1}"><p class="cz-note" style="margin:10px 0 0;font-size:12px;line-height:1.5;opacity:.85">한 끼만으로는 영양과 열량을 채우기 어려워요. 끼니나 간식을 추가해 보세요.</p></c:if>
       </div>
       </c:if>
       <c:if test="${showEx}">
