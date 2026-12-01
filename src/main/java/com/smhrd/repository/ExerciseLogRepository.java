@@ -13,7 +13,7 @@ import java.util.List;
 public interface ExerciseLogRepository extends JpaRepository<ExerciseLog, Long> {
 
     /** 챌린지 인증용: 회원들의 운동 기록 [회원 아이디, 운동일, 저장 시각] (기간 안) */
-    @Query("select e.member.memberId, e.logDate, e.createdAt from ExerciseLog e "
+    @Query("select e.member.memberId, e.logDate, e.createdAt, e.durationMin from ExerciseLog e "
          + "where e.member.memberId in :ids and e.logDate between :from and :to")
     List<Object[]> findDays(@Param("ids") Collection<String> memberIds,
                             @Param("from") LocalDate from, @Param("to") LocalDate to);

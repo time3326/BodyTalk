@@ -15,6 +15,7 @@ public interface ChallengeMemberRepository extends JpaRepository<ChallengeMember
     /** 회원이 참여한 챌린지 전부 (챌린지 정보까지 한 번에) */
     @EntityGraph(attributePaths = {"challenge"})
     List<ChallengeMember> findByMember_MemberId(String memberId);
+    List<ChallengeMember> findByChallenge_ChallengeId(Long challengeId);   // 12/1 숨기기
 
     /** 회원이 이 챌린지에 참여했는지 (챌린지+회원은 1건뿐) */
     Optional<ChallengeMember> findByChallenge_ChallengeIdAndMember_MemberId(Long challengeId, String memberId);

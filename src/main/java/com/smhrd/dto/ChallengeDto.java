@@ -27,6 +27,8 @@ public class ChallengeDto {
     public int totalDays;            // 기간 일수 (시작~종료 포함)
     public int totalWeeks;           // 기간 주 수 (7일 단위, 올림)
     public String phase;             // BEFORE(모집 전, 목록에 안 보임) / RECRUIT(모집중) / RUNNING(진행중) / ENDED(종료)
+    public Integer dailyMin;         // 12/1 하루 인증 조건 (NULL = 기록 1개)
+    public boolean hidden;           // 12/1 관리자가 숨김
     public long participants;        // 참여 인원 (그만둔 사람 제외)
 
     // ---- 내 참여 ----
@@ -108,6 +110,17 @@ public class ChallengeDto {
     }
 
     /** 달성 기준 글자: "12일 이상 기록" / "4주 × 주 3회" */
+    /** 12/1 하루 인증 조건 글자: "식단 2끼 이상" / "운동 20분 이상" / "체성분 측정 1번" */
+    public String getDailyText() {
+        int m = dailyMin == null ? 0 : dailyMin;
+        return switch (verifyType == null ? "" : verifyType) {
+            case "DIET" -> m >= 3 ? "아침·점심·저녁 3끼 모두" : m == 2 ? "식단 2끼 이상" : "식단 1끼 이상";
+            case "EXERCISE" -> m > 0 ? "운동 " + m + "분 이상" : "운동 1개 이상";
+            case "BODY" -> "체성분 측정 1번";
+            default -> "";
+        };
+    }
+
     public String getRuleText() {
         return isWeekly() ? totalWeeks + "주 × 주 " + requiredCount + "회" : requiredCount + "일 이상 기록";
     }

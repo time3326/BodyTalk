@@ -87,6 +87,7 @@ public class AdminMemberService {
                 case "ACHIEVED" -> "달성";
                 case "FAILED" -> "실패";
                 case "QUIT" -> "그만둠";
+                case "CLOSED" -> "운영 종료";
                 default -> "RECRUIT".equals(d.phase) || "BEFORE".equals(d.phase) ? "시작 전" : "진행 중";
             };
             out.add(j);

@@ -54,7 +54,7 @@
       <c:if test="${me == null}"><a href="${ctx}/login">로그인</a></c:if>
     </div>
     <%-- 11/25 휴대폰(720px 이하): 위 메뉴 대신 오른쪽 프로필 동그라미 = 내 정보 --%>
-    <c:if test="${me != null}"><a class="gnb-me ${active == 'settings' ? 'on' : ''}" href="${ctx}/settings" aria-label="내 정보"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></c:if>
+    <c:if test="${me != null}"><a class="gnb-me ${active == 'settings' ? 'on' : ''}" href="${ctx}/settings" aria-label="내 정보"><img src="${ctx}/img/char/me-mandu.png?v=1201" alt=""></a></c:if>
   </div>
   </c:if>
 </header>
