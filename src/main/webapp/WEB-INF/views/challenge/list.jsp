@@ -125,7 +125,7 @@
   <c:forEach var="c" items="${done}">
     <li>
       <span class="medal ${c.myStatus == 'ACHIEVED' ? '' : 'x'}">${c.myStatus == 'ACHIEVED' ? '✓' : '–'}</span>
-      <div class="grow">${fn:escapeXml(c.title)}<span class="sub"><bt:date value="${c.startDate}" pattern="M월 d일"/> ~ <bt:date value="${c.endDate}" pattern="M월 d일"/> · ${c.progressNow} / ${c.progressMax}${c.progressUnit} · ${c.myStatus == 'ACHIEVED' ? '달성' : '미달성'}</span></div>
+      <div class="grow">${fn:escapeXml(c.title)}<span class="sub"><bt:date value="${c.startDate}" pattern="M월 d일"/> ~ <bt:date value="${c.endDate}" pattern="M월 d일"/> · ${c.progressNow} / ${c.progressMax}${c.progressUnit} · ${c.myStatus == 'ACHIEVED' ? '달성' : (c.myStatus == 'CLOSED' ? '운영 종료' : '미달성')}</span></div>
       <c:if test="${c.myStatus == 'ACHIEVED'}"><a class="link" href="${ctx}/challenge/card?id=${c.id}">달성 카드 보기 ›</a></c:if>
     </li>
   </c:forEach>

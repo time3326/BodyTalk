@@ -40,7 +40,7 @@ public class ChallengeMember {
 
     @Column(nullable = false, length = 20)
     @ColumnDefault("'JOINED'")
-    private String status = "JOINED";            // JOINED/ACHIEVED/FAILED/QUIT
+    private String status = "JOINED";            // JOINED/ACHIEVED/FAILED/QUIT/CLOSED(12/1 진행 중에 운영 종료)
 
     @CreationTimestamp
     @Column(name = "joined_at", nullable = false, updatable = false)

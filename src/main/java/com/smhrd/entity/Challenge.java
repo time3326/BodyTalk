@@ -59,4 +59,10 @@ public class Challenge {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;             // 개설일
+
+    @Column(name = "daily_min")
+    private Integer dailyMin;                    // 12/1 하루 인증 조건: 식단=끼니 수(아침·점심·저녁), 운동=분. NULL이면 기록 1개면 인증(예전 방식)
+
+    @Column(name = "hidden_at")
+    private LocalDateTime hiddenAt;              // 12/1 관리자가 숨긴 시각 (NULL = 보임). 숨기면 회원 목록·상세·신청에서 빠지고 참여 기록·뱃지는 남음
 }

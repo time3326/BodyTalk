@@ -98,7 +98,7 @@
         <ul class="my-chl" id="chEndList" hidden>
           <c:forEach var="c" items="${chDone}">
           <c:set var="ok" value="${c.myStatus == 'ACHIEVED'}"/>
-          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb"><i class="${ok ? 'ok' : 'fail'}" style="width:${ok ? 100 : c.progressPct}%"></i></span></span><span class="my-st ${ok ? 's-ok' : 's-fail'}">${ok ? '달성' : '실패'}</span></a></li>
+          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb"><i class="${ok ? 'ok' : 'fail'}" style="width:${ok ? 100 : c.progressPct}%"></i></span></span><c:set var="closed" value="${c.myStatus == 'CLOSED'}"/><span class="my-st ${ok ? 's-ok' : (closed ? 's-on' : 's-fail')}">${ok ? '달성' : (closed ? '운영 종료' : '실패')}</span></a></li>
           </c:forEach>
           <c:if test="${empty chDone}"><li class="my-empty">아직 끝난 챌린지가 없어요.</li></c:if>
         </ul>

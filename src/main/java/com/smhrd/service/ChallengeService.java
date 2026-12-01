@@ -70,6 +70,7 @@ public class ChallengeService {
         List<ChallengeDto> joined = new ArrayList<>(), open = new ArrayList<>(), done = new ArrayList<>();
         for (Challenge c : challenges.findByEndDateGreaterThanEqualOrderByStartDateAsc(today)) {
             if ("BEFORE".equals(phase(c, today))) continue; // 모집 시작 전 챌린지는 목록에 안 보임
+            if (c.getHiddenAt() != null) continue;           // 12/1 관리자가 숨긴 챌린지
             ChallengeMember cm = mineById.get(c.getChallengeId());
             ChallengeDto d = toDto(c, cm, memberId, today);
             if (cm != null && JOINED.equals(cm.getStatus())) joined.add(d);
@@ -77,7 +78,7 @@ public class ChallengeService {
         }
         open.sort(Comparator.comparing((ChallengeDto d) -> !d.isRecruit())); // 모집중 먼저
         mine.stream()
-            .filter(cm -> ACHIEVED.equals(cm.getStatus()) || FAILED.equals(cm.getStatus()))
+            .filter(cm -> ACHIEVED.equals(cm.getStatus()) || FAILED.equals(cm.getStatus()) || "CLOSED".equals(cm.getStatus()))
             .sorted(Comparator.comparing((ChallengeMember cm) -> cm.getChallenge().getEndDate()).reversed())
             .forEach(cm -> done.add(toDto(cm.getChallenge(), cm, memberId, today)));
 
@@ -114,8 +115,9 @@ public class ChallengeService {
     }
 
     /**
-     * 관리자 챌린지 만들기. form: title, description, verifyType, ruleType, requiredCount,
-     * recruitStartDate(비우면 지금부터 모집), startDate, endDate.
+     * 관리자 챌린지 만들기 (12/1 새 방식). form: verifyType, dailyMin(하루 인증 조건), weeks(1·2·4주), startDate,
+     * ruleType, requiredCount, title, description(비우면 조건 문장으로 채움).
+     * 종료일 = 시작일 + 주×7 − 1, 모집 시작일 = 시작 7일 전 (이미 지났으면 바로 모집).
      * 잘못된 값이 있으면 저장하지 않고 이유 목록을 돌려준다 (빈 목록 = 저장함)
      */
     @Transactional
@@ -126,37 +128,50 @@ public class ChallengeService {
         String verify = trim(form.get("verifyType")), rule = trim(form.get("ruleType"));
         if (title == null) err.add("제목을 입력해 주세요.");
         else if (title.length() > 100) err.add("제목은 100자까지 쓸 수 있어요.");
-        if (desc == null) err.add("설명을 입력해 주세요.");
-        else if (desc.length() > 300) err.add("설명은 300자까지 쓸 수 있어요.");
-        if (!List.of("DIET", "EXERCISE", "BODY").contains(verify)) err.add("인증 기록(식단·운동·체성분)을 골라 주세요.");
+        if (desc != null && desc.length() > 300) err.add("설명은 300자까지 쓸 수 있어요.");
+        if (!List.of("DIET", "EXERCISE", "BODY").contains(verify)) err.add("무엇을 기록할지(식단·운동·체성분) 골라 주세요.");
         if (!List.of("TOTAL_DAYS", "WEEKLY").contains(rule)) err.add("달성 기준 방식을 골라 주세요.");
 
-        LocalDate start = date(form.get("startDate")), end = date(form.get("endDate")), recruit = date(form.get("recruitStartDate"));
-        if (start == null || end == null) err.add("시작일과 종료일을 입력해 주세요.");
-        else {
-            if (!start.isAfter(today)) err.add("시작일은 내일 이후로 정해 주세요. 시작 전날까지 모집해요.");
-            if (end.isBefore(start)) err.add("종료일은 시작일보다 뒤여야 해요.");
-            else if (end.toEpochDay() - start.toEpochDay() + 1 > 90) err.add("기간은 90일까지 정할 수 있어요.");
-            if (recruit != null && !recruit.isBefore(start)) err.add("모집 시작일은 시작일보다 앞이어야 해요.");
-        }
+        // 하루 인증 조건: 식단 1~3끼, 운동 0(아무 운동)·20·30분, 체성분은 없음
+        Integer dailyMin = null;
+        try { dailyMin = Integer.parseInt(trim(form.get("dailyMin"))); } catch (NumberFormatException | NullPointerException e) { }
+        if ("DIET".equals(verify)) { if (dailyMin == null || dailyMin < 1 || dailyMin > 3) err.add("하루 몇 끼를 기록해야 하는지 골라 주세요."); }
+        else if ("EXERCISE".equals(verify)) { if (dailyMin == null || !List.of(0, 20, 30).contains(dailyMin)) err.add("하루 운동 조건을 골라 주세요."); }
+        else dailyMin = null;
+
+        Integer weeks = null;
+        try { weeks = Integer.parseInt(trim(form.get("weeks"))); } catch (NumberFormatException | NullPointerException e) { }
+        if (weeks == null || !List.of(1, 2, 4).contains(weeks)) err.add("기간(1주·2주·4주)을 골라 주세요.");
+        LocalDate start = date(form.get("startDate"));
+        if (start == null) err.add("시작일을 입력해 주세요.");
+        else if (!start.isAfter(today)) err.add("시작일은 내일 이후로 정해 주세요. 시작 전날까지 모집해요.");
 
         Integer count = null;
         try { count = Integer.parseInt(trim(form.get("requiredCount"))); } catch (NumberFormatException | NullPointerException e) { }
-        if (count == null || count < 1) err.add("달성 기준 숫자를 1 이상으로 입력해 주세요.");
+        if (count == null || count < 1) err.add("달성 기준 숫자를 1 이상으로 정해 주세요.");
         else if ("WEEKLY".equals(rule) && count > 7) err.add("주당 횟수는 7회까지예요.");
-        else if ("TOTAL_DAYS".equals(rule) && start != null && end != null && !end.isBefore(start)
-                && count > end.toEpochDay() - start.toEpochDay() + 1) err.add("인증 일수가 기간(" + (end.toEpochDay() - start.toEpochDay() + 1) + "일)보다 많아요.");
+        else if ("TOTAL_DAYS".equals(rule) && weeks != null && count > weeks * 7) err.add("인증 일수가 기간(" + weeks * 7 + "일)보다 많아요.");
         if (!err.isEmpty()) return err;
 
+        LocalDate end = start.plusDays(weeks * 7L - 1);
+        LocalDate recruit = start.minusDays(7);
         Challenge c = new Challenge();
         c.setTitle(title);
-        c.setDescription(desc);
         c.setVerifyType(verify);
+        c.setDailyMin(dailyMin);
         c.setRuleType(rule);
         c.setRequiredCount(count);
-        c.setRecruitStartDate(recruit);
+        c.setRecruitStartDate(recruit.isAfter(today) ? recruit : null);   // 지났으면 바로 모집
         c.setStartDate(start);
         c.setEndDate(end);
+        if (desc == null) {                                                // 설명을 안 쓰면 회원에게 보일 문장으로
+            ChallengeDto d = new ChallengeDto();
+            d.verifyType = verify; d.dailyMin = dailyMin; d.ruleType = rule; d.requiredCount = count;
+            d.totalDays = weeks * 7; d.totalWeeks = weeks;
+            desc = "하루 " + d.getDailyText() + " 기록하면 그날 인증돼요. "
+                 + (d.isWeekly() ? weeks + "주 동안 매주 " + count + "회" : weeks * 7 + "일 중 " + count + "일") + " 인증하면 달성이에요.";
+        }
+        c.setDescription(desc);
         c.setCreatedBy(members.getReferenceById(adminId));
         challenges.save(c);
         return err;
@@ -176,6 +191,87 @@ public class ChallengeService {
         return c.getTitle();
     }
 
+    /**
+     * 12/1 숨기기: 진행 중·종료 챌린지는 지우지 않고 숨긴다.
+     * 회원 목록·상세·신청에서 빠지고, 달성 뱃지·달성 카드·참여 기록은 남는다.
+     * 진행 중에 숨기면 아직 참여 중(JOINED)인 회원은 '운영 종료'(CLOSED)로 바뀌고 뱃지는 없다
+     */
+    /**
+     * 12/1 관리자: 한 챌린지의 참여자 목록. 참여 중 먼저, 같은 상태면 참여일 순.
+     * 값(Map): nickname, memberId, joinedAt, progressText, pct, todayDone, status, statusCss
+     */
+    @Transactional
+    public List<Map<String, Object>> adminPeople(Long challengeId) {
+        Challenge c = challenges.findById(challengeId).orElse(null);
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (c == null) return out;
+        LocalDate today = LocalDate.now();
+        List<ChallengeMember> list = new ArrayList<>(joins.findByChallenge_ChallengeId(challengeId));
+        List<String> order = List.of(JOINED, ACHIEVED, FAILED, "CLOSED", QUIT);
+        list.forEach(cm -> settle(cm, today));
+        list.sort(Comparator.comparing((ChallengeMember cm) -> order.indexOf(cm.getStatus()))
+                .thenComparing(cm -> cm.getJoinedAt(), Comparator.nullsLast(Comparator.naturalOrder())));
+        for (ChallengeMember cm : list) {
+            String id = cm.getMember().getMemberId();
+            ChallengeDto d = toDto(c, cm, id, today);
+            int now = d.getProgressNow(), goal = d.getProgressGoal();
+            Map<String, Object> r = new HashMap<>();
+            r.put("nickname", cm.getMember().getNickname());
+            r.put("memberId", id);
+            r.put("joinedAt", cm.getJoinedAt() == null ? null : cm.getJoinedAt().toLocalDate());
+            r.put("progressText", now + " / " + goal + (d.isWeekly() ? "주 채움" : "일 인증"));
+            r.put("pct", goal == 0 ? 0 : Math.min(100, now * 100 / goal));
+            r.put("todayDone", JOINED.equals(cm.getStatus()) && d.todayDone);
+            r.put("status", switch (cm.getStatus()) {
+                case "ACHIEVED" -> "달성"; case "FAILED" -> "실패"; case "QUIT" -> "그만둠"; case "CLOSED" -> "운영 종료";
+                default -> "RUNNING".equals(d.phase) ? "참여 중" : "신청함";
+            });
+            r.put("statusCss", switch (cm.getStatus()) {
+                case "ACHIEVED" -> "done"; case "JOINED" -> "RUNNING".equals(d.phase) ? "run" : "before"; default -> "";
+            });
+            out.add(r);
+        }
+        return out;
+    }
+
+    /** 12/1 삭제는 시작 전(모집 전·모집 중)만. 진행 중·종료는 null (숨기기를 써야 함) */
+    @Transactional
+    public String deleteBeforeStart(Long challengeId) {
+        Challenge c = challenges.findById(challengeId).orElse(null);
+        if (c == null) return null;
+        String ph = phase(c, LocalDate.now());
+        if ("RUNNING".equals(ph) || "ENDED".equals(ph)) return null;
+        return delete(challengeId);
+    }
+
+    @Transactional
+    public String hide(Long challengeId) {
+        Challenge c = challenges.findById(challengeId).orElse(null);
+        if (c == null) return null;
+        LocalDate today = LocalDate.now();
+        for (ChallengeMember cm : joins.findByChallenge_ChallengeId(challengeId)) {
+            settle(cm, today);                                    // 이미 끝난 챌린지면 달성/실패 먼저 정리
+            if (JOINED.equals(cm.getStatus())) { cm.setStatus("CLOSED"); cm.setEndedAt(today); }
+        }
+        c.setHiddenAt(LocalDateTime.now());
+        return c.getTitle();
+    }
+
+    /** 12/1 되살리기: 다시 보이게. 아직 기간 안이면 운영 종료된 회원을 참여 중으로 되돌린다 (인증은 기록에서 자동 계산이라 빠진 날 없음) */
+    @Transactional
+    public String unhide(Long challengeId) {
+        Challenge c = challenges.findById(challengeId).orElse(null);
+        if (c == null) return null;
+        boolean open = !LocalDate.now().isAfter(c.getEndDate());
+        for (ChallengeMember cm : joins.findByChallenge_ChallengeId(challengeId))
+            if ("CLOSED".equals(cm.getStatus())) {
+                if (open) { cm.setStatus(JOINED); cm.setEndedAt(null); }
+                else { cm.setStatus(JOINED); settle(cm, LocalDate.now()); }
+            }
+        c.setHiddenAt(null);
+        return c.getTitle();
+    }
+
     private static String trim(String s) { return s == null || s.isBlank() ? null : s.trim(); }
     private static LocalDate date(String s) {
         try { return s == null || s.isBlank() ? null : LocalDate.parse(s.trim()); } catch (Exception e) { return null; }
@@ -192,6 +288,7 @@ public class ChallengeService {
         ChallengeMember cm = joins.findByChallenge_ChallengeIdAndMember_MemberId(challengeId, memberId).orElse(null);
         if (cm != null) settle(cm, today);
         if ("BEFORE".equals(phase(c, today)) && cm == null) return null; // 모집 전에는 상세도 열지 않음
+        if (c.getHiddenAt() != null) return null;                       // 12/1 숨긴 챌린지 (달성 카드는 따로 열림)
         ChallengeDto d = toDto(c, cm, memberId, today);
 
         // 날짜 칸 + 최근 자동 인증
@@ -232,7 +329,7 @@ public class ChallengeService {
     @Transactional
     public String join(Long challengeId, String memberId) {
         Challenge c = challenges.findById(challengeId).orElse(null);
-        if (c == null) return "없는 챌린지예요";
+        if (c == null || c.getHiddenAt() != null) return "없는 챌린지예요";
         switch (phase(c, LocalDate.now())) {
             case "BEFORE" -> { return "아직 모집 전이에요"; }
             case "RUNNING" -> { return "모집이 끝난 챌린지예요. 이미 시작해서 지금은 참여할 수 없어요"; }
@@ -335,6 +432,7 @@ public class ChallengeService {
         d.title = c.getTitle();
         d.description = c.getDescription();
         d.verifyType = c.getVerifyType();
+        d.dailyMin = c.getDailyMin();
         d.ruleType = c.getRuleType();
         d.requiredCount = c.getRequiredCount();
         d.recruitStartDate = c.getRecruitStartDate();
@@ -343,6 +441,7 @@ public class ChallengeService {
         d.totalDays = totalDays(c);
         d.totalWeeks = (d.totalDays + 6) / 7;
         d.phase = phase(c, today);
+        d.hidden = c.getHiddenAt() != null;
         d.participants = joins.countByChallenge_ChallengeIdAndStatusNot(c.getChallengeId(), QUIT);
         if (cm != null) {
             d.myStatus = cm.getStatus();
@@ -402,13 +501,32 @@ public class ChallengeService {
             case "BODY" -> bodies.findDays(memberIds, from, to);
             default -> List.of();
         };
+        // 12/1 하루 인증 조건(daily_min): 식단은 그날 아침·점심·저녁 중 몇 끼(간식 제외), 운동은 그날 운동 분 합계
+        int min = c.getDailyMin() == null ? 0 : c.getDailyMin();
+        boolean dietMin = "DIET".equals(c.getVerifyType()) && min > 1;
+        boolean exMin = "EXERCISE".equals(c.getVerifyType()) && min > 0;
+        Map<String, Map<LocalDate, Set<String>>> meals = new HashMap<>();
+        Map<String, Map<LocalDate, Integer>> mins = new HashMap<>();
         for (Object[] row : rows) {
             String id = (String) row[0];
             LocalDate day = (LocalDate) row[1];
             LocalDateTime savedAt = (LocalDateTime) row[2];
             if (savedAt != null && savedAt.toLocalDate().isAfter(day)) continue; // 지난 날짜에 넣은 기록
-            r.computeIfAbsent(id, k -> new TreeSet<>()).add(day);
+            if (dietMin) {
+                String type = row.length > 3 ? (String) row[3] : null;
+                if (type != null && !"SNACK".equals(type))
+                    meals.computeIfAbsent(id, k -> new HashMap<>()).computeIfAbsent(day, k -> new HashSet<>()).add(type);
+            } else if (exMin) {
+                Number m = row.length > 3 ? (Number) row[3] : null;
+                mins.computeIfAbsent(id, k -> new HashMap<>()).merge(day, m == null ? 0 : m.intValue(), Integer::sum);
+            } else {
+                r.computeIfAbsent(id, k -> new TreeSet<>()).add(day);
+            }
         }
+        if (dietMin) meals.forEach((id, byDay) -> byDay.forEach((day, types) -> {
+            if (types.size() >= min) r.computeIfAbsent(id, k -> new TreeSet<>()).add(day); }));
+        if (exMin) mins.forEach((id, byDay) -> byDay.forEach((day, total) -> {
+            if (total >= min) r.computeIfAbsent(id, k -> new TreeSet<>()).add(day); }));
         return r;
     }
 
