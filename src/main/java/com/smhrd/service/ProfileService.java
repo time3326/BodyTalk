@@ -94,4 +94,39 @@ public class ProfileService {
 
     private static boolean isBlank(String s) { return s == null || s.isBlank(); }
     private static String trim(String s) { return isBlank(s) ? null : s.trim(); }
+
+    /** 12/2 아이디 찾기: 닉네임 + 생년월일이 같은 회원(관리자 제외)의 아이디를 앞 2글자만 보이게 가려서 */
+    @Transactional(readOnly = true)
+    public java.util.List<String> findIds(String nickname, java.time.LocalDate birthDate) {
+        String nick = trim(nickname);
+        if (nick == null || birthDate == null) return java.util.List.of();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (Member m : em.createQuery("select m from Member m where m.nickname = :n and m.birthDate = :b and m.role <> 'ADMIN' "
+                + "order by m.joinedAt", Member.class).setParameter("n", nick).setParameter("b", birthDate).getResultList()) {
+            String id = m.getMemberId();
+            int show = id.length() <= 2 ? 1 : 2;
+            out.add(id.substring(0, show) + "*".repeat(id.length() - show));
+        }
+        return out;
+    }
+
+    /** 12/2 비밀번호 찾기 1단계: 아이디와 생년월일이 맞는지 (관리자 계정은 여기서 못 바꿈) */
+    @Transactional(readOnly = true)
+    public boolean checkBirth(String memberId, java.time.LocalDate birthDate) {
+        String id = trim(memberId);
+        if (id == null || birthDate == null) return false;
+        Member m = members.findById(id).orElse(null);
+        return m != null && !"ADMIN".equals(m.getRole()) && birthDate.equals(m.getBirthDate());
+    }
+
+    /** 12/2 비밀번호 찾기 2단계: 새 비밀번호 저장 (개인정보 수정과 같은 규칙: 숫자 8자리, 두 칸 같아야 함). 성공이면 null */
+    @Transactional
+    public String resetPassword(String memberId, String newPassword, String newPasswordCheck) {
+        Member m = members.findById(memberId).orElse(null);
+        if (m == null) return "회원 정보를 찾을 수 없어요";
+        if (newPassword == null || !newPassword.matches("[0-9]{8}")) return "새 비밀번호는 숫자 8자리로 입력해 주세요";
+        if (!newPassword.equals(newPasswordCheck)) return "새 비밀번호 두 칸이 같지 않아요";
+        m.setPassword(encoder.encode(newPassword));
+        return null;
+    }
 }

@@ -19,7 +19,7 @@
       <button class="btn dark full" type="submit">로그인</button>
       <div class="spread mt8 small">
         <a class="link" href="${ctx}/signup">회원가입</a>
-        <button class="link gray" type="button" data-toast="비밀번호 찾기는 선택 구현 기능이에요">비밀번호 찾기</button>
+        <a class="link gray" href="${ctx}/find">아이디·비밀번호 찾기</a>
       </div>
     </form>
   </main>
