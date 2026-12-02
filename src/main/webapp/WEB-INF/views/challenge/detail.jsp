@@ -7,7 +7,7 @@
 <%-- 챌린지 상세 · 값: c(ChallengeDto: phase 모집중/진행중/종료, days 날짜 칸, recent 최근 자동 인증, comments 한마디, 참여자 현황)
      commentErrors·commentText: 한마디가 금지어에 걸렸을 때 (저장 안 됨) --%>
 <bt:gnb active="challenge"/>
-<main class="wrap page">
+<main class="wrap page t-page t-${c.verifyType}">
   <a class="back" href="${ctx}/challenge">‹ 챌린지 목록</a>
   <%-- 11/18 자동 인증 안내 배너: 참여 중 · 진행 중이고 오늘 인증됐을 때 --%>
   <c:if test="${c.joined and c.phase == 'RUNNING' and c.todayDone}">

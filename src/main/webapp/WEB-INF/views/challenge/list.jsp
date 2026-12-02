@@ -84,7 +84,7 @@
   <c:if test="${not empty joined}">
   <div class="stack">
   <c:forEach var="c" items="${joined}">
-    <a class="joined" href="${ctx}/challenge/detail?id=${c.id}">
+    <a class="joined t-${c.verifyType}" href="${ctx}/challenge/detail?id=${c.id}">
       <div>
         <span class="st ${c.badgeCss}">${c.badge}</span>
         <h3>${fn:escapeXml(c.title)}</h3>

@@ -1438,3 +1438,19 @@ body:has(.home){background:#F3F5F4}
 .ccard .ty-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ccard[class*="t-"] .btn.dark{background:var(--tc-d);border-color:var(--tc-d);color:#fff}
 .done-list li[class*="t-"] .medal:not(.x){background:var(--tc-s);color:var(--tc-d)}
+
+/* 12/2 참여 중 카드·챌린지 상세도 종류 색 (list.jsp .joined.t-타입, detail.jsp main.t-page.t-타입) */
+.joined[class*="t-"]{border-color:var(--tc-l)}
+.joined[class*="t-"]:hover{border-color:var(--tc)}
+.joined[class*="t-"] .st,.t-page .phead .st{background:var(--tc-s);color:var(--tc-d)}
+.joined[class*="t-"] .bar i,.t-page .bar i{background:var(--tc)}
+.joined[class*="t-"] .btn.dark,.t-page .btn.dark{background:var(--tc-d);border-color:var(--tc-d);color:#fff}
+.ccard[class*="t-"] .end .st.done,.ccard[class*="t-"] .end .st.recruit{background:var(--tc-s);color:var(--tc-d)}
+.done-list li[class*="t-"] .link,.t-page .link:not(.gray){color:var(--tc-d)}
+.t-page .period li.now{background:var(--tc-s);color:var(--tc-d)}
+.t-page .day.y{background:var(--tc);border-color:var(--tc);color:rgba(255,255,255,.8)}
+.t-page .leg i.y{background:var(--tc);border-color:var(--tc)}
+.t-page .ok-banner,.t-page .notice.info,.t-page .hint.green{background:var(--tc-s)}
+.t-page .ok-banner .ic{background:var(--tc)}
+.t-page .autolog .tick{color:var(--tc-d)}
+.t-page .cmts .st.done{background:var(--tc-s);color:var(--tc-d)}
