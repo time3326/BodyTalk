@@ -115,6 +115,7 @@ public class PageDataService {
         d.joinDate = m.getJoinedAt() == null ? null : m.getJoinedAt().toLocalDate();
         d.medicationType = m.getMedicationType();
         d.medicationStatus = m.getMedicationStatus();
+        d.avatarNo = m.getAvatarNo();   // 12/2 내 만두
 
         // 민감정보 동의 (consent_history SENSITIVE, 철회 안 된 최신 1건)
         ConsentHistory c = consents

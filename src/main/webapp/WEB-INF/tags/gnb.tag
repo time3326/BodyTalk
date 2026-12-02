@@ -44,7 +44,7 @@
     <div class="gnb-user">
       <c:if test="${isAdmin}"><span class="st done">관리자</span></c:if>
       <c:if test="${me != null}">
-        <span class="nick">${fn:escapeXml(me.nickname)}님</span>
+        <span class="nick"><i class="nick-av"><img src="${ctx}/img/mandu/m${me.avatar}.png" alt=""></i>${fn:escapeXml(me.nickname)}님</span>
         <span class="sep" aria-hidden="true"></span>
         <%-- 11/23 내 정보는 로그아웃 옆으로, 개인정보 수정은 내 정보 화면 제목 밑으로 옮김 --%>
         <a class="my-link ${active == 'settings' ? 'on' : ''}" href="${ctx}/settings">내 정보</a>
@@ -54,7 +54,7 @@
       <c:if test="${me == null}"><a href="${ctx}/login">로그인</a></c:if>
     </div>
     <%-- 11/25 휴대폰(720px 이하): 위 메뉴 대신 오른쪽 프로필 동그라미 = 내 정보 --%>
-    <c:if test="${me != null}"><a class="gnb-me ${active == 'settings' ? 'on' : ''}" href="${ctx}/settings" aria-label="내 정보"><img src="${ctx}/img/char/me-mandu.png?v=1201" alt=""></a></c:if>
+    <c:if test="${me != null}"><a class="gnb-me ${active == 'settings' ? 'on' : ''}" href="${ctx}/settings" aria-label="내 정보"><img src="${ctx}/img/mandu/m${me.avatar}.png" alt=""></a></c:if>
   </div>
   </c:if>
 </header>

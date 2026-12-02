@@ -95,6 +95,16 @@ public class ProfileService {
     private static boolean isBlank(String s) { return s == null || s.isBlank(); }
     private static String trim(String s) { return isBlank(s) ? null : s.trim(); }
 
+    /** 12/2 내 만두 고르기 (1~20번). 성공이면 true */
+    @Transactional
+    public boolean setAvatar(String memberId, Integer no) {
+        if (memberId == null || no == null || no < 1 || no > 20) return false;
+        Member m = members.findById(memberId).orElse(null);
+        if (m == null) return false;
+        m.setAvatarNo(no);
+        return true;
+    }
+
     /** 12/2 아이디 찾기: 닉네임 + 생년월일이 같은 회원(관리자 제외)의 아이디를 앞 2글자만 보이게 가려서 */
     @Transactional(readOnly = true)
     public java.util.List<String> findIds(String nickname, java.time.LocalDate birthDate) {

@@ -16,7 +16,30 @@
 <main class="wrap page">
   <div class="phead"><div>
     <h1>내 정보</h1>
-    <div class="my-top"><a class="btn sm" href="${ctx}/settings/profile">개인정보 수정</a><span>닉네임 · 비밀번호 바꾸기</span></div>
+    <div class="my-top"><a class="btn sm" href="${ctx}/settings/profile">개인정보 수정</a><button class="btn sm" type="button" id="avOpen">만두 바꾸기</button></div>
+    <%-- 12/2 내 만두 고르기 창 (광택 만두 20색). 고르면 상단 닉네임 앞·휴대폰 내 정보 아이콘이 바뀜 --%>
+    <div class="av-dim" id="avDim" hidden>
+      <form class="av-sheet" action="${ctx}/settings/avatar" method="post" role="dialog" aria-modal="true" aria-labelledby="avTitle">
+        <h3 id="avTitle">내 만두 고르기</h3>
+        <p>고른 만두가 위쪽 닉네임 앞과 휴대폰 내 정보 아이콘에 보여요.</p>
+        <div class="av-pick">
+          <c:forEach begin="1" end="20" var="n">
+            <label><input type="radio" name="avatarNo" value="${n}" ${me.avatar == n ? 'checked' : ''}><img src="${ctx}/img/mandu/m${n}.png" alt="${n}번 만두"></label>
+          </c:forEach>
+        </div>
+        <button class="btn dark full" type="submit">이 만두로 할게요</button>
+        <button class="btn full" type="button" id="avClose">닫기</button>
+      </form>
+    </div>
+    <script>
+    (function () {
+      var dim = document.getElementById('avDim');
+      document.getElementById('avOpen').onclick = function () { dim.hidden = false; };
+      document.getElementById('avClose').onclick = function () { dim.hidden = true; };
+      dim.addEventListener('click', function (e) { if (e.target === dim) dim.hidden = true; });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dim.hidden = true; });
+    })();
+    </script>
   </div></div>
 
   <div class="grid2">

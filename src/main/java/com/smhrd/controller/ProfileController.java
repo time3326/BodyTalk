@@ -47,6 +47,19 @@ public class ProfileController {
     }
 
     /** 11/23 회원 탈퇴: 확인 창에서 비밀번호를 한 번 더 받고, 맞으면 DB에서 삭제 후 로그아웃 */
+    /** 12/2 내 만두 고르기 (내 정보 [만두 바꾸기] 창) → 저장 후 상단 만두도 바로 바뀌게 세션 회원 정보 새로 읽음 */
+    @PostMapping("/settings/avatar")
+    public String avatar(@org.springframework.web.bind.annotation.RequestParam(required = false) Integer avatarNo,
+                         HttpSession session, org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
+        String id = SessionKeys.loginId(session);
+        if (id == null) return "redirect:/login";
+        if (profile.setAvatar(id, avatarNo)) {
+            SessionKeys.refreshMember(data, session);
+            ra.addAttribute("msg", "내 만두를 바꿨어요");
+        }
+        return "redirect:/settings";
+    }
+
     @PostMapping("/settings/profile/leave")
     public String leave(@RequestParam(required = false) String password, HttpSession session, RedirectAttributes ra) {
         ProfileService.Result r = profile.withdraw(SessionKeys.loginId(session), password);

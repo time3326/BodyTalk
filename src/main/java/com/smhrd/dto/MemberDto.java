@@ -13,6 +13,7 @@ public class MemberDto {
     public LocalDate joinDate;
 
     public String medicationType;    // NONE / OBESITY / OTHER  (member.medication_type)
+    public Integer avatarNo;          // 12/2 내 만두 1~20 (member.avatar_no, 없으면 null)
     public String medicationStatus;  // USING / STOPPED (다이어트약일 때만, member.medication_status)
     public String medicationName;    // member.medication_name (11/06 추가 결정)
     public boolean sensitiveConsent; // 민감정보 동의 여부 (consent_history)
@@ -23,6 +24,8 @@ public class MemberDto {
     public Integer chatLimit;        // 무료 5
 
     public boolean isAdmin() { return "ADMIN".equals(role); }
+    /** 12/2 내 만두 번호 (안 골랐으면 5번 하늘색). 그림: /img/mandu/m{번호}.png */
+    public int getAvatar() { return avatarNo == null || avatarNo < 1 || avatarNo > 20 ? 5 : avatarNo; }
     public boolean onMedication() { return medicationType != null && !"NONE".equals(medicationType); }
     public Integer chatRemaining() {
         return (chatLimit == null || chatUsedToday == null) ? null : Math.max(0, chatLimit - chatUsedToday);

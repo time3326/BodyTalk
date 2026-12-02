@@ -45,6 +45,9 @@ public class Member {
     @Column(name = "medication_status", length = 10)
     private String medicationStatus;             // 다이어트약 상태(USING/STOPPED), DIET_DRUG일 때만 사용, 그 외 null
 
+    @Column(name = "avatar_no")
+    private Integer avatarNo;                    // 12/2 내 만두(광택 만두 1~20번, static/img/mandu/m{n}.png). NULL이면 5번(하늘색)
+
     @Column(nullable = false, length = 10)
     @ColumnDefault("'USER'")
     private String role = "USER";                // 권한(USER/ADMIN)
