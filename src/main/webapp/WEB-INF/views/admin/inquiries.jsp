@@ -2,7 +2,14 @@
 <%@ include file="/WEB-INF/views/common/init.jspf" %>
 <!DOCTYPE html>
 <html lang="ko">
-<head><bt:head title="문의 관리"/></head>
+<head><bt:head title="문의 관리"/>
+<style>
+/* 12/2 멘토: 오른쪽 칸 윗선을 왼쪽 표 머리줄(번호·분류…) 선과 같은 높이로 */
+.aq-col{min-width:0}
+.aq-h{font-size:12px;font-weight:600;color:var(--ink-3);padding:0 0 10px;border-bottom:1px solid var(--ink)}
+.aq-col .box{border-top:0}
+</style>
+</head>
 <body>
 <%-- S-26 관리자 문의 관리 (cs_admin_01) · 값: allInquiries, 선택한 문의(sel). role=ADMIN만 접근. 답변 시 관리자 id·답변 일시 저장 --%>
 <bt:gnb active="admin"/>
@@ -29,6 +36,8 @@
       <c:otherwise><p class="first-empty">들어온 문의가 없어요.</p></c:otherwise>
       </c:choose>
     </div>
+    <div class="aq-col">
+    <div class="aq-h">문의 내용 · 답변</div>
     <c:choose>
     <c:when test="${sel != null}">
     <form class="box stack" style="gap:8px" action="${ctx}/admin/inquiries/answer" method="post">
@@ -45,6 +54,7 @@
     </c:when>
     <c:otherwise><div class="box"><p class="first-empty">왼쪽 목록에서 답변할 문의를 고르세요.</p></div></c:otherwise>
     </c:choose>
+    </div>
   </div>
 </main>
 </body>
