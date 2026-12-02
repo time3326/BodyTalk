@@ -115,14 +115,14 @@
           <li><a href="${ctx}/challenge/daily"><span class="my-ic DAILY">데일리</span><span class="my-g"><b>데일리 도장판</b><small><c:choose><c:when test="${stamp.waiting}"><bt:date value="${stamp.start}" pattern="M.d"/> ~ <bt:date value="${stamp.end}" pattern="M.d"/> · ${stamp.waitDays}일 뒤 시작</c:when><c:otherwise>도장 ${stamp.count}개 · <bt:date value="${stamp.start}" pattern="M.d"/> ~ <bt:date value="${stamp.end}" pattern="M.d"/> (${stamp.dayNo}/30일)</c:otherwise></c:choose></small><span class="pb dly"><i style="width:${stamp.pct}%"></i></span></span><span class="my-st s-on">${stamp.waiting ? '시작 전' : '진행 중'}</span></a></li>
           </c:if>
           <c:forEach var="c" items="${chOn}">
-          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb"><i style="width:${c.progressPct}%"></i></span></span><span class="my-st s-on">진행 중</span></a></li>
+          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb t-${c.verifyType}"><i style="width:${c.progressPct}%"></i></span></span><span class="my-st s-on">진행 중</span></a></li>
           </c:forEach>
           <c:if test="${onCnt == 0}"><li class="my-empty">진행 중인 챌린지가 없어요. <a href="${ctx}/challenge">챌린지 보러 가기</a></li></c:if>
         </ul>
         <ul class="my-chl" id="chEndList" hidden>
           <c:forEach var="c" items="${chDone}">
           <c:set var="ok" value="${c.myStatus == 'ACHIEVED'}"/>
-          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb"><i class="${ok ? 'ok' : 'fail'}" style="width:${ok ? 100 : c.progressPct}%"></i></span></span><c:set var="closed" value="${c.myStatus == 'CLOSED'}"/><span class="my-st ${ok ? 's-ok' : (closed ? 's-on' : 's-fail')}">${ok ? '달성' : (closed ? '운영 종료' : '실패')}</span></a></li>
+          <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb t-${c.verifyType}"><i class="${ok ? 'ok' : 'fail'}" style="width:${ok ? 100 : c.progressPct}%"></i></span></span><c:set var="closed" value="${c.myStatus == 'CLOSED'}"/><span class="my-st ${ok ? 's-ok' : (closed ? 's-on' : 's-fail')}">${ok ? '달성' : (closed ? '운영 종료' : '실패')}</span></a></li>
           </c:forEach>
           <c:if test="${empty chDone}"><li class="my-empty">아직 끝난 챌린지가 없어요.</li></c:if>
         </ul>

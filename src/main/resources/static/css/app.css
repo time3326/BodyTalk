@@ -1180,7 +1180,7 @@ body:has(.home){background:#F3F5F4}
 .my-chl .pb i{display:block;height:100%;background:var(--green);border-radius:99px}
 .my-chl .pb i.ok{background:#2A63C9}.my-chl .pb i.fail{background:#D9573F}
 .my-ic{flex:none;width:44px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;letter-spacing:-0.04em;background:var(--ink-3)}
-.my-ic.daily{background:#1F7352}.my-ic.DAILY{background:#F2B705;color:#4A3600}.my-ic.DIET{background:#E0559A}.my-ic.EXERCISE{background:var(--blue)}.my-ic.BODY{background:#7A5BC7}
+.my-ic.daily{background:#1F7352}.my-ic.DAILY{background:#EE7D22}.my-ic.DIET{background:#E0559A}.my-ic.EXERCISE{background:var(--blue)}.my-ic.BODY{background:#7A5BC7}
 .my-st{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .my-st.s-on{background:var(--green-soft);color:var(--green-d)}
 .my-st.s-ok{background:#E4ECFB;color:#2A63C9}
@@ -1455,5 +1455,6 @@ body:has(.home){background:#F3F5F4}
 .t-page .autolog .tick{color:var(--tc-d)}
 .t-page .cmts .st.done{background:var(--tc-s);color:var(--tc-d)}
 
-/* 12/2 내 정보 챌린지 기록: 데일리 아이콘은 노랑, 크기는 다른 챌린지와 같게(옛 class "daily"가 목록 데일리 카드 스타일을 받아 커졌음 → DAILY) */
-.my-chl .pb.dly i{background:#E5A800}
+/* 12/2 내 정보 챌린지 기록: 데일리 아이콘·막대는 주황, 크기는 다른 챌린지와 같게(옛 class "daily"가 목록 데일리 카드 스타일을 받아 커졌음 → DAILY) */
+.my-chl .pb.dly i{background:#EE7D22}
+.my-chl .pb[class*="t-"] i:not(.fail){background:var(--tc)}   /* 진행 중·달성 막대 = 종류 색 (미달성 빨강은 그대로) */
