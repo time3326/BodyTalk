@@ -122,7 +122,7 @@ public class ChallengeController {
         return "challenge/daily";
     }
 
-    /** 시작일 정하기 (오늘 ~ 14일 뒤). 진행 중·시작 전 판이 있으면 못 바꿈 */
+    /** 시작일 정하기 (12/2: 날짜 누르면 바로 시작, 오늘 이후 아무 날). 진행 중·시작 전 판이 있으면 못 바꿈 */
     @PostMapping("/daily/start")
     public String dailyStart(@RequestParam(required = false) String date, HttpSession session, RedirectAttributes ra) {
         LocalDate d;
@@ -133,14 +133,21 @@ public class ChallengeController {
         return "redirect:/challenge/daily";
     }
 
-    /** 오늘 찍을 만두 바꾸기 = 내 만두 바꾸기 (지난 도장은 그대로) */
+    /** 12/2 찍을 만두 바꾸기 = 이 판의 도장 만두만 (위 메뉴 프로필 만두는 그대로, 지난 도장도 그대로) */
     @PostMapping("/daily/avatar")
     public String dailyAvatar(@RequestParam(required = false) Integer avatarNo, HttpSession session, RedirectAttributes ra) {
-        String id = loginId(session);
-        if (id != null && profile.setAvatar(id, avatarNo)) {
-            SessionKeys.refreshMember(data, session);
-            ra.addAttribute("msg", "오늘 찍을 만두를 바꿨어요");
-        }
+        if (stamp.setStampAvatar(loginId(session), avatarNo))
+            ra.addFlashAttribute("info", "도장 만두만 바뀌었어요 · 위 메뉴 내 만두는 그대로예요");
+        return "redirect:/challenge/daily";
+    }
+
+    /** 12/2 10·20·30번째 도장에 스페셜 만두 붙이기 */
+    @PostMapping("/daily/special")
+    public String dailySpecial(@RequestParam(required = false) Integer order, @RequestParam(required = false) Integer sp,
+                               HttpSession session, RedirectAttributes ra) {
+        String error = stamp.pickSpecial(loginId(session), order, sp);
+        if (error != null) ra.addFlashAttribute("error", error);
+        else ra.addFlashAttribute("spJust", order);
         return "redirect:/challenge/daily";
     }
 

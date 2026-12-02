@@ -19,9 +19,11 @@ import java.util.*;
 
 /**
  * 12/2 데일리 도장판 (예전 '연속 초록' 데일리를 바꿈. 칼로리 범위 계산은 DailyService.range 그대로)
- *  - 회원이 고른 시작일(오늘 ~ 14일 뒤)부터 30일이 한 판 (daily_round). 진행 중·시작 전에는 새 판을 못 만듦
+ *  - 회원이 고른 시작일(오늘 이후 아무 날, 12/2 끝 제한 없앰)부터 30일이 한 판 (daily_round). 진행 중·시작 전에는 새 판을 못 만듦
  *  - 그날 식단을 1끼라도 기록하면 도장 1개. 그날이 지나서 넣은 기록(저장 시각 > 그날)은 안 셈. 끊김 없음
- *  - 도장 만두 = 그날 daily_check.avatar_no. 오늘 줄은 볼 때마다 지금 내 만두로 맞춤(오늘은 바꿀 수 있음, 지난 날은 그대로)
+ *  - 도장 만두 = 그날 daily_check.avatar_no. 오늘 줄은 볼 때마다 이 판의 도장 만두로 맞춤(오늘은 바꿀 수 있음, 지난 날은 그대로)
+ *    도장 만두는 daily_round.stamp_avatar (없으면 프로필 만두). 도장 만두를 바꿔도 프로필 만두(member.avatar_no)는 안 바뀜
+ *  - 10·20·30번째 도장 = 스페셜 만두 (daily_round.sp10·sp20·sp30, 1~10). 한 판에 같은 만두 한 번만
  *  - 배지: 한 판에 도장 10개 → 10D, 20개 → 20D, 30개 → 30D
  */
 @Service
@@ -51,7 +53,6 @@ public class StampService {
         StampDto d = new StampDto();
         d.today = today;
         d.minStart = today;
-        d.maxStart = today.plusDays(StampDto.MAX_AHEAD);
         Member m = members.findById(memberId).orElse(null);
         if (m == null) return d;
         d.avatar = avatar(m.getAvatarNo());
@@ -69,12 +70,6 @@ public class StampService {
                 mealDays.computeIfAbsent(day, k -> new HashSet<>()).add(MEAL_NAMES.getOrDefault((String) r[1], (String) r[1]));
             }
         }
-        // 오늘 도장: 오늘 줄의 만두를 지금 내 만두로 맞춤
-        if (mealDays.containsKey(today)) syncToday(m, today, mealDays.get(today).size());
-        Map<LocalDate, Integer> avatars = new HashMap<>();
-        for (DailyCheck c : checks.findByMember_MemberIdOrderByCheckDateAsc(memberId))
-            if (c.getAvatarNo() != null) avatars.put(c.getCheckDate(), c.getAvatarNo());
-
         DailyRound cur = null, last = null;
         for (DailyRound r : list) {
             LocalDate s = r.getStartDate(), e = s.plusDays(StampDto.DAYS - 1);
@@ -89,7 +84,17 @@ public class StampService {
             d.lastStart = last.getStartDate();
             d.lastEnd = d.lastStart.plusDays(StampDto.DAYS - 1);
         }
+        // 도장 만두 = 이 판에서 고른 만두 (없으면 프로필 만두)
+        if (cur != null && cur.getStampAvatar() != null) d.avatar = avatar(cur.getStampAvatar());
+        // 오늘 도장: 오늘 줄의 만두를 도장 만두로 맞춤
+        if (mealDays.containsKey(today)) syncToday(m, today, mealDays.get(today).size(), d.avatar);
+        Map<LocalDate, Integer> avatars = new HashMap<>();
+        for (DailyCheck c : checks.findByMember_MemberIdOrderByCheckDateAsc(memberId))
+            if (c.getAvatarNo() != null) avatars.put(c.getCheckDate(), c.getAvatarNo());
         if (cur == null) { d.state = "DONE"; return d; }
+        d.sp10 = nz(cur.getSp10());
+        d.sp20 = nz(cur.getSp20());
+        d.sp30 = nz(cur.getSp30());
 
         d.start = cur.getStartDate();
         d.end = d.start.plusDays(StampDto.DAYS - 1);
@@ -116,17 +121,22 @@ public class StampService {
             if (!c.future && mealDays.containsKey(x)) {
                 c.order = ++order;
                 c.avatar = c.today ? d.avatar : avatars.getOrDefault(x, d.avatar);
+                if (c.isMilestone()) { c.special = d.spOf(c.order); c.spName = StampDto.spName(c.special); }
             }
             d.cells.add(c);
         }
         d.count = order;
+        if (d.isRunning())
+            for (int k = 10; k <= 30; k += 10) if (d.count >= k && d.spOf(k) == 0) { d.spWait = k; break; }
         // 목록 카드: 최근 7일, 오늘이 맨 앞 (판 밖의 날은 빈 칸)
         for (int i = 0; i <= 6; i++) {
             LocalDate x = today.minusDays(i);
             Cell c = new Cell(0, x);
             c.today = i == 0;
-            if (!x.isBefore(d.start) && mealDays.containsKey(x))
+            if (!x.isBefore(d.start) && mealDays.containsKey(x)) {
                 c.avatar = c.today ? d.avatar : avatars.getOrDefault(x, d.avatar);
+                for (Cell b : d.cells) if (b.date.equals(x)) { c.special = b.special; c.spName = b.spName; }
+            }
             d.week.add(c);
         }
         return d;
@@ -136,8 +146,8 @@ public class StampService {
     @Transactional
     public String start(String memberId, LocalDate date) {
         LocalDate today = LocalDate.now();
-        if (date == null || date.isBefore(today) || date.isAfter(today.plusDays(StampDto.MAX_AHEAD)))
-            return "시작일은 오늘부터 " + StampDto.MAX_AHEAD + "일 안에서 골라 주세요";
+        if (date == null || date.isBefore(today))
+            return "시작일은 오늘이나 그 뒤로 골라 주세요";
         for (DailyRound r : rounds.findByMember_MemberIdOrderByStartDateAsc(memberId))
             if (!r.getStartDate().plusDays(StampDto.DAYS - 1).isBefore(today))
                 return "진행 중인 도장판이 있어서 시작일을 바꿀 수 없어요";
@@ -148,6 +158,43 @@ public class StampService {
         return null;
     }
 
+    /** 지금 판(시작 전 · 진행 중). 없으면 null */
+    private DailyRound current(String memberId) {
+        LocalDate today = LocalDate.now();
+        for (DailyRound r : rounds.findByMember_MemberIdOrderByStartDateAsc(memberId))
+            if (!r.getStartDate().plusDays(StampDto.DAYS - 1).isBefore(today)) return r;
+        return null;
+    }
+
+    /** 12/2 도장 만두 바꾸기 (이 판만). 프로필 만두(member.avatar_no)는 안 건드림 */
+    @Transactional
+    public boolean setStampAvatar(String memberId, Integer no) {
+        if (memberId == null || no == null || no < 1 || no > 20) return false;
+        DailyRound r = current(memberId);
+        if (r == null) return false;
+        r.setStampAvatar(no);
+        rounds.save(r);
+        return true;
+    }
+
+    /** 12/2 order(10·20·30)번째 도장에 스페셜 만두(1~10) 붙이기. 안 되면 이유(글자), 되면 null */
+    @Transactional
+    public String pickSpecial(String memberId, Integer order, Integer no) {
+        if (order == null || (order != 10 && order != 20 && order != 30)) return "스페셜 만두는 10·20·30번째 도장에만 붙일 수 있어요";
+        if (no == null || no < 1 || no > StampDto.SP_NAMES.length) return "스페셜 만두를 골라 주세요";
+        StampDto d = view(memberId);
+        if (!d.isRunning()) return "진행 중인 도장판이 없어요";
+        if (d.count < order) return order + "번째 도장을 찍은 뒤에 고를 수 있어요";
+        if (d.spOf(order) > 0) return "이미 스페셜 만두를 붙였어요";
+        if (d.spUsed(no)) return "이번 판에 이미 붙인 만두예요";
+        DailyRound r = current(memberId);
+        r.setSp(order, no);
+        rounds.save(r);
+        return null;
+    }
+
+    private static int nz(Integer n) { return n == null ? 0 : n; }
+
     private static int count(Map<LocalDate, Set<String>> mealDays, LocalDate from, LocalDate to) {
         int n = 0;
         for (LocalDate x = from; !x.isAfter(to); x = x.plusDays(1)) if (mealDays.containsKey(x)) n++;
@@ -156,9 +203,8 @@ public class StampService {
 
     private static int avatar(Integer no) { return no == null || no < 1 || no > 20 ? 5 : no; }
 
-    /** 오늘 daily_check 줄: 없으면 만들고, 만두 번호를 지금 내 만두로 */
-    private void syncToday(Member m, LocalDate today, int mealCount) {
-        int av = avatar(m.getAvatarNo());
+    /** 오늘 daily_check 줄: 없으면 만들고, 만두 번호를 도장 만두(av)로 */
+    private void syncToday(Member m, LocalDate today, int mealCount, int av) {
         DailyCheck c = checks.findByMember_MemberIdAndCheckDate(m.getMemberId(), today).orElse(null);
         if (c == null) {
             c = new DailyCheck();

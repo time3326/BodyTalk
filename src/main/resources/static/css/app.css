@@ -1458,3 +1458,58 @@ body:has(.home){background:#F3F5F4}
 /* 12/2 내 정보 챌린지 기록: 데일리 아이콘·막대는 주황, 크기는 다른 챌린지와 같게(옛 class "daily"가 목록 데일리 카드 스타일을 받아 커졌음 → DAILY) */
 .my-chl .pb.dly i{background:#EE7D22}
 .my-chl .pb[class*="t-"] i:not(.fail){background:var(--tc)}   /* 진행 중·달성 막대 = 종류 색 (미달성 빨강은 그대로) */
+
+/* 12/2 챌린지 상세 한마디: 닉네임 앞에 작성자 만두 (GNB .nick-av 재사용) */
+.cmts .who{align-items:center}
+.cmts .who .nick-av{width:26px;height:26px}
+
+/* 12/2 데일리 도장판: 10·20·30번째 도장 = 스페셜 만두 (목업 PnbhZBg74F7YcqnpWdNQ9R). 웹·앱 같이 */
+.stp.sp{border:2px solid #E7B740;background:radial-gradient(circle at 50% 45%,#FFFDF5 0%,#FFF2CC 70%,#FBE3A0 100%);box-shadow:0 0 0 3px #FFF1C7}
+.stp.sp img.m{inset:2%;width:96%;height:96%;transform:none}
+.stp.sp::after{content:"";position:absolute;left:-5px;top:-6px;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 7.4L22 11l-7.4 2.6L12 21l-2.6-7.4L2 11l7.4-2.6z' fill='%23E7A92E'/%3E%3C/svg%3E") center/contain no-repeat}
+.stp.sp .no{background:#C9921C}
+.stp.sp-wait{border:2px dashed #E7B740;background:#FFF8E3;cursor:pointer}
+.stp.sp-wait .q{font-size:12px;font-weight:800;color:#B07A10;line-height:1.15;text-align:center}
+.stp.sp-wait:hover{background:#FFF1C7}
+.st-leg i.sp{background:#FFF2CC;border:2px solid #E7B740}
+/* 오늘 카드: 스페셜 차례 */
+.dz-today.sp-turn{background:#FFF8E3;border-color:#EFD592}
+.dz-today .me.sp{border-color:#E7B740;background:#FFF2CC}
+.btn.gold{background:#C9921C;border-color:#C9921C;color:#fff}
+.btn.gold:hover{background:#B07F12}
+/* 배지 줄: 붙인 스페셜 만두 미리 보기 */
+.ms-row .b .spm{width:26px;height:26px;margin-left:-14px;align-self:flex-end;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.15))}
+/* 스페셜 만두 고르기 창 */
+.spk h3{display:flex;align-items:center;gap:8px}
+.spk .tag{font-size:11px;font-weight:700;color:#fff;background:#C9921C;border-radius:999px;padding:2px 8px}
+.spk .pk-g label{background:#FFF8E3;position:relative}
+.spk .pk-g label.on{border-color:#C9921C;background:#FFF1C7}
+.spk .pk-g label.used{opacity:.4;cursor:not-allowed}
+.spk .pk-g label.used::after{content:"붙였어요";position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#fff;background:#8A6A35;border-radius:999px;padding:0 6px;white-space:nowrap}
+.spk .nm{text-align:center;font-size:13px;color:var(--ink-2);margin:12px 0 0;min-height:20px}
+.spk .row{display:flex;gap:8px;margin-top:14px}
+.spk .row .btn{margin:0;flex:1}
+.spk .btn.later{background:#fff;color:var(--ink-2);border:1px solid var(--line)}
+/* 붙였을 때 축하 띠 */
+.sp-done{display:flex;align-items:center;gap:14px;padding:12px 16px;margin:0 0 14px;border-radius:14px;background:#FFF8E3;border:1px solid #EFD592}
+.sp-done img{width:48px;height:48px;object-fit:contain}
+.sp-done b{display:block;font-size:15px}
+.sp-done span{font-size:13px;color:var(--ink-3)}
+/* 30칸 완성 */
+.sp-full{display:flex;align-items:center;gap:20px;padding:20px 24px;margin:0 0 16px;border-radius:18px;background:linear-gradient(120deg,#FFF6D6,#FFFDF5 55%,#FCEBFF);border:1.5px solid #E7B740}
+.sp-full .tx{flex:1;min-width:0}
+.sp-full .k{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;color:#B07A10}
+.sp-full b{display:block;font-size:22px;margin:2px 0 4px;letter-spacing:-.02em}
+.sp-full .tx > span:not(.k){font-size:13px;color:var(--ink-3)}
+.sp-full .row3{display:flex;gap:14px;margin:14px 0 4px;flex-wrap:wrap}
+.sp-full figure{margin:0;text-align:center}
+.sp-full figure img{width:64px;height:64px;object-fit:contain;background:#fff;border:2px solid #E7B740;border-radius:50%;padding:4px;box-sizing:border-box}
+.sp-full figcaption{font-size:11px;color:var(--ink-3);margin-top:2px}
+.sp-full .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.sp-full img.bd{width:120px;height:120px;object-fit:contain;flex:none}
+@media (max-width:720px){.sp-full{flex-direction:column-reverse;align-items:flex-start;padding:16px}.sp-full img.bd{width:88px;height:88px}.sp-full b{font-size:19px}}
+@media (max-width:720px){.dz-today .a{flex-wrap:wrap}.spk .pk-g{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}}
+.stp.sp-wait{font:inherit;padding:0;color:inherit;width:100%}
+.stp.sp-wait:focus-visible{outline:2px solid #C9921C;outline-offset:3px}
+.spk .nm b{color:#8A6A35}
+.dd-wk i.sp{border:2px solid #E7B740;background-color:#FFF2CC;background-size:92%}

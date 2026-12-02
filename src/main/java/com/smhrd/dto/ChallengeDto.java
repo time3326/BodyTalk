@@ -68,6 +68,7 @@ public class ChallengeDto {
     @Getter
     public static class CommentDto {
         public String nickname;
+        public int avatar = 0;       // 12/2 작성자 만두 번호 (static/img/mandu/m{n}.png, 안 고르면 0 = 흰 만두 m0.png)
         public String content;
         public String ago;           // "10분 전"
         public int dayCount;         // 작성자의 인증 일수 ("7일째")

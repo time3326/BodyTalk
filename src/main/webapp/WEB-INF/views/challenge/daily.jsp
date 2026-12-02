@@ -17,7 +17,8 @@
 </style></head>
 <body>
 <%-- 12/2 데일리 도장판 · 값: s(StampDto). 규칙은 StampService 맨 위 설명 참고
-     내가 고른 시작일부터 30일이 한 판, 식단 1끼라도 기록한 날 = 출석 도장(그날 내 만두), 끊김 없음, 도장 10·20·30개 → 10D·20D·30D 배지
+     내가 고른 시작일부터 30일이 한 판, 식단 1끼라도 기록한 날 = 출석 도장(그날 도장 만두), 끊김 없음, 도장 10·20·30개 → 10D·20D·30D 배지
+     12/2 날짜를 누르면 바로 시작(끝 제한 없음) · 도장 만두는 이 판만(프로필 만두 그대로) · 10·20·30번째 도장 = 스페셜 만두(img/sp/s1~10) 골라 붙이기
      칼로리 범위(DailyService.range)는 식단 탭·홈에서 그대로 쓴다 --%>
 <bt:gnb active="challenge"/>
 <main class="wrap page">
@@ -28,13 +29,14 @@
     <p class="sub">
       <c:choose>
         <c:when test="${s.pick && s.state == 'DONE'}">지난 판이 끝났어요 · 새 도장판을 시작해 보세요</c:when>
-        <c:when test="${s.pick}">아직 시작 전이에요 · 시작할 날을 고르면 그날부터 30일이에요</c:when>
+        <c:when test="${s.pick}">아직 시작 전이에요 · 시작할 날을 누르면 그날부터 30일이에요</c:when>
         <c:when test="${s.waiting}"><bt:date value="${s.start}" pattern="M월 d일 (E)"/> ~ <bt:date value="${s.end}" pattern="M월 d일 (E)"/> · ${s.waitDays}일 뒤 시작</c:when>
         <c:otherwise><bt:date value="${s.start}" pattern="M월 d일 (E)"/> ~ <bt:date value="${s.end}" pattern="M월 d일 (E)"/> · ${s.dayNo}일째 · ${s.left}일 남음</c:otherwise>
       </c:choose>
     </p>
   </div></div>
   <c:if test="${not empty error}"><p class="hint amber">${fn:escapeXml(error)}</p></c:if>
+  <c:if test="${not empty info}"><p class="hint green">${fn:escapeXml(info)}</p></c:if>
 
   <c:choose>
   <%-- ===== 시작일 고르기 (처음 · 지난 판 끝) ===== --%>
@@ -46,16 +48,13 @@
       <form class="sd-card" method="post" action="${ctx}/challenge/daily/start" id="sdForm">
         <div>
           <h2>언제부터 도장판을 시작할까요?</h2>
-          <p class="d">시작한 날부터 30일 동안, 식단을 1끼라도 기록한 날마다 내 만두 도장이 찍혀요.<br>빠진 날이 있어도 끊기지 않아요. 도장 10개·20개·30개마다 배지를 받아요.</p>
-          <input type="hidden" name="date" id="sdVal" value="${s.today}">
+          <p class="d">날짜를 누르면 그날부터 <b>30일 판이 바로 시작</b>돼요. 기간은 따로 정하지 않아요.<br>식단을 1끼라도 기록한 날마다 도장, 10·20·30번째 도장은 스페셜 만두예요.</p>
           <div class="sd-chips" id="sdChips">
-            <button type="button" data-d="${s.today}">오늘 <bt:date value="${s.today}" pattern="M.d"/></button>
-            <button type="button" data-d="${s.tomorrow}">내일 <bt:date value="${s.tomorrow}" pattern="M.d"/></button>
-            <button type="button" data-d="${s.nextMonday}">다음 주 월요일 <bt:date value="${s.nextMonday}" pattern="M.d"/></button>
-            <label id="sdOwn">직접 <input type="date" id="sdDate" min="${s.minStart}" max="${s.maxStart}" aria-label="시작일 직접 고르기"></label>
+            <button type="submit" name="date" value="${s.today}">오늘 <bt:date value="${s.today}" pattern="M.d"/></button>
+            <button type="submit" name="date" value="${s.tomorrow}">내일 <bt:date value="${s.tomorrow}" pattern="M.d"/></button>
+            <button type="submit" name="date" value="${s.nextMonday}">다음 주 월요일 <bt:date value="${s.nextMonday}" pattern="M.d"/></button>
+            <label id="sdOwn">직접 <input type="date" id="sdDate" min="${s.minStart}" aria-label="시작일 직접 고르기"></label>
           </div>
-          <div class="sd-prev" id="sdPrev"></div>
-          <button class="btn dark sd-go" type="submit">이 날부터 시작하기</button>
         </div>
         <div class="sd-art" aria-hidden="true">
           <c:forEach var="i" begin="0" end="14">
@@ -66,25 +65,15 @@
       </form>
     </section>
     <script>
+    /* 12/2 날짜를 누르면 바로 시작 (미리보기·[이 날부터 시작하기] 버튼 없음). 직접 고르기는 오늘 이후 아무 날 */
     (function () {
-      var W = ['일','월','화','수','목','금','토'], today = '${s.today}';
-      var val = document.getElementById('sdVal'), own = document.getElementById('sdOwn'), inp = document.getElementById('sdDate');
-      function d(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
-      function fl(x) { return (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + W[x.getDay()] + ')'; }
-      function draw() {
-        var a = d(val.value), e = new Date(a); e.setDate(e.getDate() + 29);
-        var gap = Math.round((a - d(today)) / 864e5);
-        document.getElementById('sdPrev').innerHTML = '<b>' + fl(a) + ' ~ ' + fl(e) + '</b> · 30일' + (gap > 0 ? ' · ' + gap + '일 뒤 시작' : ' · 오늘 기록부터 도장');
-        document.querySelectorAll('#sdChips button').forEach(function (b) { b.classList.toggle('on', !own.classList.contains('on') && b.dataset.d === val.value); });
-      }
-      document.querySelectorAll('#sdChips button').forEach(function (b) {
-        b.addEventListener('click', function () { own.classList.remove('on'); inp.value = ''; val.value = b.dataset.d; draw(); });
-      });
+      var f = document.getElementById('sdForm'), inp = document.getElementById('sdDate'), sent = false;
+      f.addEventListener('submit', function (e) { if (sent) { e.preventDefault(); return; } sent = true; });
       inp.addEventListener('change', function () {
-        if (!inp.value || inp.value < inp.min || inp.value > inp.max) return;
-        own.classList.add('on'); val.value = inp.value; draw();
+        if (!inp.value || inp.value < inp.min || sent) return;
+        var h = document.createElement('input'); h.type = 'hidden'; h.name = 'date'; h.value = inp.value;
+        f.appendChild(h); sent = true; f.submit();
       });
-      draw();
     })();
     </script>
   </c:when>
@@ -93,9 +82,10 @@
   <c:otherwise>
     <c:set var="rules">
             <dl class="rule">
-              <dt>시작</dt><dd>시작할 날을 내가 골라요(오늘부터 2주 안). 그날부터 30일이 한 판이에요. 진행 중에는 바꿀 수 없어요</dd>
+              <dt>시작</dt><dd>시작할 날을 누르면 그날부터 바로 30일이 한 판이에요. 진행 중에는 바꿀 수 없어요</dd>
               <dt>출석 도장</dt><dd>그날 식단을 <b>1끼라도</b> 기록하면 도장 1개. 칼로리는 따지지 않아요. 날이 지난 뒤 넣은 기록은 안 세요</dd>
-              <dt>만두</dt><dd>그날 내가 고른 만두가 도장으로 찍혀요. 만두를 바꿔도 지난 도장은 그대로예요</dd>
+              <dt>만두</dt><dd>[찍을 만두 바꾸기]는 도장 만두만 바꿔요. 위 메뉴의 내 만두(프로필)와 지난 도장은 그대로예요</dd>
+              <dt>스페셜 만두</dt><dd><b>10·20·30번째 도장</b>은 반짝이 스페셜 만두 10종 중 하나를 골라 붙여요. 한 판에 같은 만두는 한 번만, 판이 끝나기 전까지 나중에 골라도 돼요</dd>
               <dt>빈 칸</dt><dd>기록 안 한 날은 빈 칸. 연속이 끊기는 건 없어요</dd>
               <dt>배지</dt><dd>한 판에 도장 10개 → 10D, 20개 → 20D, 30칸 모두 → 30D 배지</dd>
               <dt>다음 판</dt><dd>30일이 끝나면 다시 시작할 날을 골라요</dd>
@@ -111,6 +101,21 @@ ${rules}
       <button class="btn dark" type="button" id="ruleClose">닫기</button>
     </div>
     <section class="dx-top">
+      <c:if test="${s.full}">
+        <div class="sp-full" role="status"><div class="tx"><span class="k">30D COMPLETE</span><b>도장판 30칸을 모두 채웠어요!</b><span><bt:date value="${s.start}" pattern="M.d"/> ~ <bt:date value="${s.end}" pattern="M.d"/> · 30일 동안 하루도 빠짐없이 식단을 기록했어요</span>
+          <div class="row3">
+            <figure><img src="${ctx}/img/sp/s${s.sp10}.png" alt=""><figcaption>10번째 · ${s.sp10Name}</figcaption></figure>
+            <figure><img src="${ctx}/img/sp/s${s.sp20}.png" alt=""><figcaption>20번째 · ${s.sp20Name}</figcaption></figure>
+            <figure><img src="${ctx}/img/sp/s${s.sp30}.png" alt=""><figcaption>30번째 · ${s.sp30Name}</figcaption></figure>
+          </div></div>
+          <img class="bd" src="${ctx}/img/badge-30d.png" alt="30D 배지"></div>
+      </c:if>
+      <c:if test="${not empty spJust && !s.full}">
+        <c:set var="spJn" value="${spJust == 10 ? s.sp10 : spJust == 20 ? s.sp20 : s.sp30}"/>
+        <c:if test="${spJn > 0}">
+          <div class="sp-done" role="status"><img src="${ctx}/img/sp/s${spJn}.png" alt=""><div><b>${spJust}번째 도장에 ${spJust == 10 ? s.sp10Name : spJust == 20 ? s.sp20Name : s.sp30Name} 만두를 붙였어요!</b><span>${spJust}D 배지도 받았어요 · 내 정보 뱃지에서 다시 볼 수 있어요</span></div></div>
+        </c:if>
+      </c:if>
       <c:choose>
         <c:when test="${s.waiting}"><p class="ds-wait"><bt:date value="${s.start}" pattern="M월 d일 (E)"/>부터 시작해요. 그날 식단을 기록하면 첫 도장이 찍혀요.</p></c:when>
         <c:otherwise><p class="ds-lock">진행 중에는 시작일을 바꿀 수 없어요 · <bt:date value="${s.end}" pattern="M월 d일 (E)"/>에 이번 판이 끝나면 새로 고를 수 있어요</p></c:otherwise>
@@ -118,46 +123,69 @@ ${rules}
       <div class="dx-h">
         <p>이번 판 출석 도장<b class="big num">${s.count}개<span>/ 30칸<c:if test="${s.running}"> · 남은 ${s.left}일 동안 최대 ${s.maxCount}개</c:if></span></b></p>
         <div class="ms-row">
-          <div class="b ${s.b10 ? 'on' : 'off'}"><img src="${ctx}/img/badge-10d.png" alt="10D 배지"><span><b>도장 10개</b>${s.b10Text}</span></div>
-          <div class="b ${s.b20 ? 'on' : 'off'}"><img src="${ctx}/img/badge-20d.png" alt="20D 배지"><span><b>도장 20개</b>${s.b20Text}</span></div>
-          <div class="b ${s.b30 ? 'on' : 'off'}"><img src="${ctx}/img/badge-30d.png" alt="30D 배지"><span><b>도장 30개</b>${s.b30Text}</span></div>
+          <div class="b ${s.b10 ? 'on' : 'off'}"><img src="${ctx}/img/badge-10d.png" alt="10D 배지"><c:if test="${s.sp10 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp10}.png" alt=""></c:if><span><b>도장 10개</b>${s.b10Text}</span></div>
+          <div class="b ${s.b20 ? 'on' : 'off'}"><img src="${ctx}/img/badge-20d.png" alt="20D 배지"><c:if test="${s.sp20 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp20}.png" alt=""></c:if><span><b>도장 20개</b>${s.b20Text}</span></div>
+          <div class="b ${s.b30 ? 'on' : 'off'}"><img src="${ctx}/img/badge-30d.png" alt="30D 배지"><c:if test="${s.sp30 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp30}.png" alt=""></c:if><span><b>도장 30개</b>${s.b30Text}</span></div>
         </div>
       </div>
       <div class="st-board">
         <div class="ttl"><span>BODYTALK DAILY · <bt:date value="${s.start}" pattern="M.d"/> ~ <bt:date value="${s.end}" pattern="M.d"/></span><span>도장 ${s.count}<c:if test="${s.running}"> · 남은 날 ${s.left}</c:if></span></div>
         <div class="st-grid num">
           <c:forEach var="c" items="${s.cells}">
-            <div class="stp${c.on ? ' on' : ''}${c.today ? ' now' : ''}" title="${c.no}일째 · ${c.date.monthValue}.${c.date.dayOfMonth}">
+            <c:set var="lb"><span class="lb"><c:choose><c:when test="${c.today}">오늘</c:when><c:otherwise>${c.date.monthValue}.${c.date.dayOfMonth}</c:otherwise></c:choose></span></c:set>
+            <c:choose>
+              <c:when test="${c.spWait && s.running}">
+                <button type="button" class="stp sp-wait${c.today ? ' now' : ''}" data-pick="${c.order}" aria-label="${c.order}번째 도장에 스페셜 만두 고르기" title="${c.no}일째 · ${c.date.monthValue}.${c.date.dayOfMonth}"><span class="q">?<br>고르기</span><span class="no ms">${c.order}</span>${lb}</button>
+              </c:when>
+              <c:otherwise>
+            <div class="stp${c.on ? ' on' : ''}${c.special > 0 ? ' sp' : ''}${c.today ? ' now' : ''}" title="${c.no}일째 · ${c.date.monthValue}.${c.date.dayOfMonth}">
               <c:choose>
+                <c:when test="${c.special > 0}"><img class="m" src="${ctx}/img/sp/s${c.special}.png" alt="${c.spName} 스페셜 만두"><span class="no ms">${c.order}</span></c:when>
                 <c:when test="${c.on}"><img class="m" src="${ctx}/img/mandu/m${c.avatar}.png" alt="${c.avatar}번 만두 도장"><span class="no${c.milestone ? ' ms' : ''}">${c.order}</span></c:when>
                 <c:otherwise><span class="dn">${c.no}</span></c:otherwise>
               </c:choose>
-              <span class="lb"><c:choose><c:when test="${c.today}">오늘</c:when><c:otherwise>${c.date.monthValue}.${c.date.dayOfMonth}</c:otherwise></c:choose></span>
+              ${lb}
             </div>
+              </c:otherwise>
+            </c:choose>
           </c:forEach>
         </div>
-        <div class="st-leg"><span><i class="on"></i>도장 = 식단을 1끼 이상 기록한 날 (그날 고른 내 만두)</span><span><i class="e"></i>빈 칸 = 식단 기록 없는 날 (끊기지 않아요)</span><span>오른쪽 위 숫자 = 몇 번째 도장</span></div>
+        <div class="st-leg"><span><i class="on"></i>도장 = 식단을 1끼 이상 기록한 날 (그날 고른 도장 만두)</span><span><i class="sp"></i>10·20·30번째 도장 = 내가 고른 스페셜 만두</span><span><i class="e"></i>빈 칸 = 식단 기록 없는 날 (끊기지 않아요)</span><span>오른쪽 위 숫자 = 몇 번째 도장</span></div>
       </div>
     </section>
 
     <div class="grid-main">
       <div>
         <div class="spread" style="margin-bottom:10px"><h2 style="margin:0">오늘</h2><span class="small muted"><bt:date value="${s.today}" pattern="M월 d일 (E)"/></span></div>
+        <c:choose>
+          <c:when test="${s.spWait > 0}">
+        <div class="dz-today sp-turn">
+          <span class="me sp"><img src="${ctx}/img/sp/s1.png" alt=""></span>
+          <div class="t"><b>${s.spWait}번째 도장! 스페셜 만두를 골라 붙여요</b><span>반짝이 만두 10종 중 하나를 골라 이번 칸에 붙여요 · 나중에 골라도 돼요</span></div>
+          <div class="a">
+            <button class="btn gold" type="button" data-pick="${s.spWait}">스페셜 만두 고르기</button>
+            <a class="btn" href="${ctx}/record/meal">식단 기록하기</a>
+          </div>
+        </div>
+          </c:when>
+          <c:otherwise>
         <div class="dz-today ${s.todayStamp ? 'on' : 'e'}">
-          <span class="me"><img src="${ctx}/img/mandu/m${s.avatar}.png" alt="내 만두"></span>
+          <span class="me${s.todaySp > 0 ? ' sp' : ''}"><img src="${ctx}/img/${s.todaySp > 0 ? ('sp/s' += s.todaySp) : ('mandu/m' += s.avatar)}.png" alt="도장 만두"></span>
           <div class="t">
             <c:choose>
-              <c:when test="${s.waiting}"><b>아직 시작 전이에요</b><span>${s.waitDays}일 뒤부터 도장을 모아요</span></c:when>
-              <c:when test="${s.todayStamp}"><b>오늘 출석 도장 찍혔어요 · ${s.count}번째</b><span>${s.todayMeals} 기록 · 하루 한 번만 찍혀요</span></c:when>
-              <c:otherwise><b>아직 오늘 도장이 없어요</b><span>식단을 1끼만 기록해도 출석 도장이 찍혀요</span></c:otherwise>
+              <c:when test="${s.waiting}"><b><bt:date value="${s.start}" pattern="M월 d일"/>부터 30일 판이에요</b><span>${s.waitDays}일 뒤 그날 식단을 기록하면 첫 도장이 찍혀요</span></c:when>
+              <c:when test="${s.todayStamp}"><b>오늘 출석 도장 찍혔어요 · ${s.count}번째</b><span><c:choose><c:when test="${s.todaySp > 0}">${s.todaySpName} 스페셜 만두를 붙였어요</c:when><c:otherwise>${s.todayMeals} 기록 · 하루 한 번만 찍혀요</c:otherwise></c:choose></span></c:when>
+              <c:otherwise><b>아직 오늘 도장이 없어요</b><span>오늘 기록하면 ${s.count + 1}번째 도장<c:if test="${(s.count + 1) % 10 == 0}"> · 스페셜 만두를 고를 수 있어요!</c:if></span></c:otherwise>
             </c:choose>
           </div>
           <div class="a">
             <button class="btn" type="button" id="pkOpen">찍을 만두 바꾸기</button>
-            <a class="btn${s.todayStamp ? '' : ' dark'}" href="${ctx}/record/meal">식단 기록하기</a>
+            <c:if test="${!s.waiting}"><a class="btn${s.todayStamp ? '' : ' dark'}" href="${ctx}/record/meal">식단 기록하기</a></c:if>
           </div>
         </div>
-        <p class="note mt8">${s.nextBadge}</p>
+          </c:otherwise>
+        </c:choose>
+        <p class="note mt8"><c:choose><c:when test="${s.count >= 30}">30칸을 모두 채웠어요!</c:when><c:otherwise>다음 스페셜 만두까지 도장 ${10 - s.count % 10}개 · ${s.count - s.count % 10 + 10}번째 도장에 직접 골라 붙여요</c:otherwise></c:choose></p>
       </div>
       <aside>
         <section class="box">
@@ -168,17 +196,33 @@ ${rules}
       </aside>
     </div>
 
-    <%-- 오늘 찍을 만두 고르기 = 내 만두 바꾸기 (휴대폰은 아래에서 올라오는 창) --%>
+    <%-- 찍을 만두 바꾸기 = 이 판의 도장 만두만 (프로필 만두는 그대로). 휴대폰은 아래에서 올라오는 창 --%>
     <div class="pk-dim" id="pkDim" hidden>
-      <form class="pk" role="dialog" aria-label="오늘 찍을 만두" method="post" action="${ctx}/challenge/daily/avatar">
-        <h3>오늘 찍을 만두</h3>
-        <p>내 만두를 바꾸면 오늘 칸부터 그 만두로 찍혀요. 지난 칸은 그대로예요.</p>
+      <form class="pk" role="dialog" aria-label="찍을 만두 바꾸기" method="post" action="${ctx}/challenge/daily/avatar">
+        <h3>찍을 만두 바꾸기</h3>
+        <p>오늘 칸부터 이 만두로 찍혀요. 지난 칸은 그대로예요.<br><b>위 메뉴의 내 만두(프로필)는 바뀌지 않아요</b> · 프로필 만두는 내 정보에서 바꿔요</p>
         <div class="pk-g">
           <c:forEach var="k" begin="1" end="20">
             <label class="${k == s.avatar ? 'on' : ''}"><input type="radio" name="avatarNo" value="${k}" ${k == s.avatar ? 'checked' : ''}><img src="${ctx}/img/mandu/m${k}.png" alt="${k}번 만두"></label>
           </c:forEach>
         </div>
-        <button class="btn dark" type="submit">이 만두로 할게요</button>
+        <button class="btn dark" type="submit">이 만두로 찍을게요</button>
+      </form>
+    </div>
+    <%-- 12/2 스페셜 만두 고르기 (10·20·30번째 도장). 이번 판에 붙인 만두는 흐리게 --%>
+    <div class="pk-dim" id="spDim" hidden>
+      <form class="pk spk" role="dialog" aria-modal="true" aria-labelledby="spH" method="post" action="${ctx}/challenge/daily/special" id="spForm">
+        <input type="hidden" name="order" id="spOrder" value="${s.spWait}">
+        <h3 id="spH"><span class="tag" id="spTag">${s.spWait}번째 도장</span>스페셜 만두 고르기</h3>
+        <p>반짝이 만두 중 하나를 골라 이번 칸에 붙여요. 붙인 뒤에는 바꿀 수 없어요.</p>
+        <div class="pk-g" id="spG">
+          <c:forEach var="k" begin="1" end="10">
+            <c:set var="used" value="${k == s.sp10 || k == s.sp20 || k == s.sp30}"/>
+            <label class="${used ? 'used' : ''}" data-nm="${k == 1 ? '딸기' : k == 2 ? '오렌지' : k == 3 ? '레몬' : k == 4 ? '멜론' : k == 5 ? '소다' : k == 6 ? '포도' : k == 7 ? '체리' : k == 8 ? '진주' : k == 9 ? '민트' : '라벤더'}"><input type="radio" name="sp" value="${k}" ${used ? 'disabled' : ''}><img src="${ctx}/img/sp/s${k}.png" alt="${k}번 스페셜 만두"></label>
+          </c:forEach>
+        </div>
+        <div class="nm" id="spNm">만두를 골라 주세요</div>
+        <div class="row"><button class="btn later" type="button" id="spLater">나중에 고를게요</button><button class="btn gold" type="submit" id="spGo" disabled>이 만두 붙이기</button></div>
       </form>
     </div>
     <script>
@@ -191,12 +235,33 @@ ${rules}
     })();
     (function () {
       var dim = document.getElementById('pkDim');
-      document.getElementById('pkOpen').addEventListener('click', function () { dim.hidden = false; });
+      var po = document.getElementById('pkOpen');   // 스페셜 고를 차례 카드에는 이 버튼이 없음
+      if (po) po.addEventListener('click', function () { dim.hidden = false; });
       dim.addEventListener('click', function (e) { if (e.target === dim) dim.hidden = true; });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dim.hidden = true; });
       dim.querySelectorAll('.pk-g input').forEach(function (r) {
         r.addEventListener('change', function () { dim.querySelectorAll('.pk-g label').forEach(function (l) { l.classList.toggle('on', l.contains(r)); }); });
       });
+    })();
+    (function () {   // 12/2 스페셜 만두 고르기 창 (금빛 ? 칸 · [스페셜 만두 고르기])
+      var dim = document.getElementById('spDim'), go = document.getElementById('spGo'), nm = document.getElementById('spNm');
+      document.addEventListener('click', function (e) {
+        var p = e.target.closest('[data-pick]'); if (!p) return;
+        document.getElementById('spOrder').value = p.dataset.pick;
+        document.getElementById('spTag').textContent = p.dataset.pick + '번째 도장';
+        dim.querySelectorAll('.pk-g input').forEach(function (r) { r.checked = false; });
+        dim.querySelectorAll('.pk-g label').forEach(function (l) { l.classList.remove('on'); });
+        nm.textContent = '만두를 골라 주세요'; go.disabled = true; dim.hidden = false;
+      });
+      dim.querySelectorAll('.pk-g input').forEach(function (r) {
+        r.addEventListener('change', function () {
+          dim.querySelectorAll('.pk-g label').forEach(function (l) { l.classList.toggle('on', l.contains(r)); });
+          nm.innerHTML = '<b>' + r.closest('label').dataset.nm + '</b> 스페셜 만두'; go.disabled = false;
+        });
+      });
+      document.getElementById('spLater').addEventListener('click', function () { dim.hidden = true; });
+      dim.addEventListener('click', function (e) { if (e.target === dim) dim.hidden = true; });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dim.hidden = true; });
     })();
     </script>
   </c:otherwise>

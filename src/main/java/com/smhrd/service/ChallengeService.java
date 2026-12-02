@@ -314,6 +314,8 @@ public class ChallengeService {
         for (ChallengeComment cc : comments.findTop30ByChallenge_ChallengeIdOrderByCreatedAtDesc(challengeId)) {
             CommentDto x = new CommentDto();
             x.nickname = cc.getMember().getNickname();
+            Integer av = cc.getMember().getAvatarNo();
+            x.avatar = av == null || av < 1 || av > 20 ? 0 : av;   // 안 고른 사람은 흰 만두
             x.content = cc.getContent();
             x.mine = cc.getMember().getMemberId().equals(memberId);
             x.ago = ago(cc.getCreatedAt(), now);

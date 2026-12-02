@@ -55,13 +55,13 @@
     <div>
       <div class="dd-box">
         <c:choose>
-          <c:when test="${stamp.pick}"><div class="dd-n"><b class="num">시작 전</b><span><c:choose><c:when test="${stamp.lastStart != null}">지난 판 <bt:date value="${stamp.lastStart}" pattern="M.d"/> ~ <bt:date value="${stamp.lastEnd}" pattern="M.d"/> · 도장 ${stamp.lastCount}개</c:when><c:otherwise>시작할 날은 오늘부터 2주 안</c:otherwise></c:choose></span></div></c:when>
+          <c:when test="${stamp.pick}"><div class="dd-n"><b class="num">시작 전</b><span><c:choose><c:when test="${stamp.lastStart != null}">지난 판 <bt:date value="${stamp.lastStart}" pattern="M.d"/> ~ <bt:date value="${stamp.lastEnd}" pattern="M.d"/> · 도장 ${stamp.lastCount}개</c:when><c:otherwise>날짜를 누르면 바로 30일 판 시작</c:otherwise></c:choose></span></div></c:when>
           <c:when test="${stamp.waiting}"><div class="dd-n"><b class="num">${stamp.waitDays}일 뒤</b><span><bt:date value="${stamp.start}" pattern="M.d"/> 시작 · 30일</span></div></c:when>
           <c:otherwise>
             <div class="dd-n"><b class="num">${stamp.count}개</b><span>/ 30칸 · ${stamp.dayNo}일째</span></div>
             <div class="dd-wk num">
               <c:forEach var="w" items="${stamp.week}">
-                <div><i class="${w.on ? 'on' : ''}${w.today ? ' now' : ''}"<c:if test="${w.on}"> style="background-image:url('${ctx}/img/mandu/m${w.avatar}.png')"</c:if>></i><c:choose><c:when test="${w.today}">오늘</c:when><c:otherwise><bt:date value="${w.date}" pattern="E"/></c:otherwise></c:choose></div>
+                <div><i class="${w.on ? 'on' : ''}${w.special > 0 ? ' sp' : ''}${w.today ? ' now' : ''}"<c:if test="${w.on}"> style="background-image:url('${ctx}/img/${w.special > 0 ? ('sp/s' += w.special) : ('mandu/m' += w.avatar)}.png')"</c:if>></i><c:choose><c:when test="${w.today}">오늘</c:when><c:otherwise><bt:date value="${w.date}" pattern="E"/></c:otherwise></c:choose></div>
               </c:forEach>
             </div>
           </c:otherwise>
@@ -73,7 +73,7 @@
     </div>
     <div class="act">
       <c:choose>
-        <c:when test="${stamp.pick}"><a class="btn dark" href="${ctx}/challenge/daily">시작할 날 고르기</a><small>오늘·내일·다음 주 월요일 중에서 골라요</small></c:when>
+        <c:when test="${stamp.pick}"><a class="btn dark" href="${ctx}/challenge/daily">시작할 날 고르기</a><small>날짜를 누르면 그날부터 바로 시작해요</small></c:when>
         <c:when test="${stamp.waiting}"><a class="btn" href="${ctx}/challenge/daily">도장판 보기</a><small><bt:date value="${stamp.start}" pattern="M월 d일"/>부터 도장을 모아요</small></c:when>
         <c:when test="${stamp.todayStamp}"><a class="btn" href="${ctx}/challenge/daily">오늘 도장 ✓ · 도장판 보기</a><small>${stamp.todayMeals} 기록 · ${stamp.nextBadge}</small></c:when>
         <c:otherwise><a class="btn dark" href="${ctx}/record/meal">식단 기록하고 도장 받기</a><small>${stamp.nextBadge}</small></c:otherwise>

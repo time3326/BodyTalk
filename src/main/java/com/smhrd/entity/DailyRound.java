@@ -33,6 +33,24 @@ public class DailyRound {
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;                 // 회원이 고른 시작일
 
+    // 12/2 도장 만두: 이 판에서 찍을 만두 (null이면 프로필 만두 member.avatar_no). 바꿔도 프로필 만두는 그대로
+    @Column(name = "stamp_avatar")
+    private Integer stampAvatar;
+
+    // 12/2 10·20·30번째 도장에 붙인 스페셜 만두 번호 1~10 (img/sp/s{n}.png). null = 아직 안 고름. 한 판에 같은 번호 한 번만
+    @Column(name = "sp10")
+    private Integer sp10;
+    @Column(name = "sp20")
+    private Integer sp20;
+    @Column(name = "sp30")
+    private Integer sp30;
+
+    /** order(10·20·30)번째 도장의 스페셜 만두 (없으면 null) */
+    public Integer sp(int order) { return order == 10 ? sp10 : order == 20 ? sp20 : order == 30 ? sp30 : null; }
+    public void setSp(int order, Integer no) {
+        if (order == 10) sp10 = no; else if (order == 20) sp20 = no; else if (order == 30) sp30 = no;
+    }
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;             // 시작하기 누른 시각
 

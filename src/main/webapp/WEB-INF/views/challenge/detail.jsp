@@ -114,7 +114,7 @@
         </c:if>
         <ul class="cmts">
           <c:forEach var="m" items="${c.comments}">
-            <li><div class="who"><b>${fn:escapeXml(m.nickname)}</b><span>${m.ago}</span><span class="st done">${m.dayCount}일째</span></div>${fn:escapeXml(m.content)}</li>
+            <li><div class="who"><i class="nick-av"><img src="${ctx}/img/mandu/m${m.avatar}.png" alt=""></i><b>${fn:escapeXml(m.nickname)}</b><span>${m.ago}</span><span class="st done">${m.dayCount}일째</span></div>${fn:escapeXml(m.content)}</li>
           </c:forEach>
           <c:if test="${empty c.comments}"><li class="held">아직 한마디가 없어요.</li></c:if>
         </ul>
