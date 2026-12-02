@@ -1180,7 +1180,7 @@ body:has(.home){background:#F3F5F4}
 .my-chl .pb i{display:block;height:100%;background:var(--green);border-radius:99px}
 .my-chl .pb i.ok{background:#2A63C9}.my-chl .pb i.fail{background:#D9573F}
 .my-ic{flex:none;width:44px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;letter-spacing:-0.04em;background:var(--ink-3)}
-.my-ic.daily{background:#1F7352}.my-ic.DIET{background:#E8892B}.my-ic.EXERCISE{background:var(--blue)}.my-ic.BODY{background:#7A5BC7}
+.my-ic.daily{background:#1F7352}.my-ic.DIET{background:#E0559A}.my-ic.EXERCISE{background:var(--blue)}.my-ic.BODY{background:#7A5BC7}
 .my-st{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .my-st.s-on{background:var(--green-soft);color:var(--green-d)}
 .my-st.s-ok{background:#E4ECFB;color:#2A63C9}
@@ -1425,3 +1425,16 @@ body:has(.home){background:#F3F5F4}
   .dd-wk{width:100%;justify-content:space-between}
   .dd-wk i{width:38px;height:38px}
 }
+
+/* 12/2 챌린지 목록 카드 종류별 색 (B안 색 머리, 웹·앱 같이): 식단 분홍 · 운동 파랑 · 체성분 보라. 데일리는 초록 그대로 */
+.t-DIET{--tc:#E0559A;--tc-d:#C23A7E;--tc-s:#FDEEF5;--tc-l:#F5C9DE}
+.t-EXERCISE{--tc:#2B59C3;--tc-d:#2B59C3;--tc-s:#EAF0FC;--tc-l:#C7D6F4}
+.t-BODY{--tc:#7A5BC7;--tc-d:#6246B0;--tc-s:#F1EDFB;--tc-l:#D9CFF3}
+.ccard[class*="t-"]{border-color:var(--tc-l);overflow:hidden}
+.ccard[class*="t-"]:hover{border-color:var(--tc)}
+.ccard .ty-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-22px -22px 6px;padding:16px 22px;background:var(--tc-s,var(--bg-2));border-bottom:1px solid var(--tc-l,var(--line-2))}
+.ccard .ty-head .src,.ccard .ty-head .src.bl,.ccard .ty-head .src.am{color:var(--tc-d,var(--green-d));background:#fff}
+.ccard .ty-ic{flex:none;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--tc,var(--green));color:#fff}
+.ccard .ty-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ccard[class*="t-"] .btn.dark{background:var(--tc-d);border-color:var(--tc-d);color:#fff}
+.done-list li[class*="t-"] .medal:not(.x){background:var(--tc-s);color:var(--tc-d)}

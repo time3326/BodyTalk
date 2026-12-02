@@ -110,8 +110,8 @@
   <c:when test="${not empty open}">
   <div class="ccards">
   <c:forEach var="c" items="${open}">
-    <div class="ccard">
-      <span class="src ${c.srcCss}">${c.verifyLabel} 기록으로 인증</span>
+    <div class="ccard t-${c.verifyType}">
+      <div class="ty-head"><span class="src ${c.srcCss}">${c.verifyLabel} 기록으로 인증</span><span class="ty-ic" aria-hidden="true"><c:choose><c:when test="${c.verifyType == 'EXERCISE'}"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg></c:when><c:when test="${c.verifyType == 'BODY'}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8.5 10a4.5 4.5 0 0 1 7 0"/><path d="M12 10.5l1.5-2"/></svg></c:when><c:otherwise><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 1-3 4-3 7 0 2 1 3 3 3"/></svg></c:otherwise></c:choose></span></div>
       <h3><a href="${ctx}/challenge/detail?id=${c.id}">${fn:escapeXml(c.title)}</a></h3>
       <p>${fn:escapeXml(c.description)}</p>
       <dl><dt>모집</dt><dd class="num"><bt:date value="${c.recruitStartDate}" pattern="M.d"/> ~ <bt:date value="${c.recruitEndDate}" pattern="M.d"/></dd><dt>진행</dt><dd class="num"><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> (${c.totalDays}일)</dd><dt>달성 기준</dt><dd>${c.ruleText}</dd></dl>
@@ -134,7 +134,7 @@
   <div class="sec-h" style="margin-top:44px"><h2>완료한 챌린지</h2></div>
   <ul class="list done-list">
   <c:forEach var="c" items="${done}">
-    <li>
+    <li class="t-${c.verifyType}">
       <span class="medal ${c.myStatus == 'ACHIEVED' ? '' : 'x'}">${c.myStatus == 'ACHIEVED' ? '✓' : '–'}</span>
       <div class="grow">${fn:escapeXml(c.title)}<span class="sub"><bt:date value="${c.startDate}" pattern="M월 d일"/> ~ <bt:date value="${c.endDate}" pattern="M월 d일"/> · ${c.progressNow} / ${c.progressMax}${c.progressUnit} · ${c.myStatus == 'ACHIEVED' ? '달성' : (c.myStatus == 'CLOSED' ? '운영 종료' : '미달성')}</span></div>
       <c:if test="${c.myStatus == 'ACHIEVED'}"><a class="link" href="${ctx}/challenge/card?id=${c.id}">달성 카드 보기 ›</a></c:if>
