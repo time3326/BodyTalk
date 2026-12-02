@@ -6,6 +6,9 @@ import com.smhrd.dto.ChallengeCardDto;
 import com.smhrd.dto.ChallengeDto;
 import com.smhrd.service.ChallengeService;
 import com.smhrd.service.DailyService;
+import com.smhrd.service.PageDataService;
+import com.smhrd.service.ProfileService;
+import com.smhrd.service.StampService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
@@ -18,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 챌린지: 목록 · 상세 · 참여/그만두기 · 한마디 · 달성 카드 · 데일리 기록 챌린지
+ * 챌린지: 목록 · 상세 · 참여/그만두기 · 한마디 · 달성 카드 · 데일리 도장판(12/2)
  * 화면: views/challenge/*.jsp
  */
 @Controller
@@ -27,10 +30,17 @@ public class ChallengeController {
 
     private final ChallengeService challenge;
     private final DailyService daily;
+    private final StampService stamp;
+    private final ProfileService profile;
+    private final PageDataService data;
 
-    public ChallengeController(ChallengeService challenge, DailyService daily) {
+    public ChallengeController(ChallengeService challenge, DailyService daily, StampService stamp,
+                               ProfileService profile, PageDataService data) {
         this.challenge = challenge;
         this.daily = daily;
+        this.stamp = stamp;
+        this.profile = profile;
+        this.data = data;
     }
 
     /** 챌린지 목록 */
@@ -50,7 +60,7 @@ public class ChallengeController {
             .map(c -> challenge.card(c.id, loginId(session)))
             .orElse(null);
         model.addAttribute("hero", hero);
-        model.addAttribute("daily", daily.view(loginId(session)));
+        model.addAttribute("stamp", stamp.view(loginId(session)));   // 12/2 데일리 도장판 카드
         return "challenge/list";
     }
 
@@ -103,13 +113,35 @@ public class ChallengeController {
         return "challenge/card";
     }
 
-    // ---------- 데일리 기록 챌린지 ----------
+    // ---------- 12/2 데일리 도장판 ----------
 
-    /** 데일리 상세 */
+    /** 도장판 (시작 전이면 시작일 고르기) */
     @GetMapping("/daily")
     public String daily(HttpSession session, Model model) {
-        model.addAttribute("d", daily.view(loginId(session)));
+        model.addAttribute("s", stamp.view(loginId(session)));
         return "challenge/daily";
+    }
+
+    /** 시작일 정하기 (오늘 ~ 14일 뒤). 진행 중·시작 전 판이 있으면 못 바꿈 */
+    @PostMapping("/daily/start")
+    public String dailyStart(@RequestParam(required = false) String date, HttpSession session, RedirectAttributes ra) {
+        LocalDate d;
+        try { d = LocalDate.parse(date); } catch (Exception e) { d = null; }
+        String error = stamp.start(loginId(session), d);
+        if (error != null) ra.addFlashAttribute("error", error);
+        else ra.addAttribute("msg", "도장판을 시작했어요");
+        return "redirect:/challenge/daily";
+    }
+
+    /** 오늘 찍을 만두 바꾸기 = 내 만두 바꾸기 (지난 도장은 그대로) */
+    @PostMapping("/daily/avatar")
+    public String dailyAvatar(@RequestParam(required = false) Integer avatarNo, HttpSession session, RedirectAttributes ra) {
+        String id = loginId(session);
+        if (id != null && profile.setAvatar(id, avatarNo)) {
+            SessionKeys.refreshMember(data, session);
+            ra.addAttribute("msg", "오늘 찍을 만두를 바꿨어요");
+        }
+        return "redirect:/challenge/daily";
     }
 
     /** 오늘 인증하기 (TODO 다음 단계: 인증 카드 화면으로 보내기) */

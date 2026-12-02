@@ -43,6 +43,9 @@ public class DailyCheck {
     @Column(name = "body_measured", nullable = false)
     private Boolean bodyMeasured = false;        // 그날 체성분 기록 여부
 
+    @Column(name = "avatar_no")
+    private Integer avatarNo;                    // 12/2 도장판: 그날 찍힌 내 만두 번호(1~20). NULL이면 지금 내 만두로 보여 줌
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;             // 인증 누른 시각
 

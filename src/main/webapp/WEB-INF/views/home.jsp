@@ -293,27 +293,27 @@ ${todayRec}      </div>
       <section class="block sc" aria-labelledby="ch-h">
         <div class="sec-h"><h2 id="ch-h">오늘의 챌린지</h2><a href="${ctx}/challenge">챌린지 ›</a></div>
         <div class="sc-row">
-          <div class="sc-t"><a class="nm" href="${ctx}/challenge/daily">데일리 기록<c:if test="${dy.streak > 0}"> · 연속 ${dy.streak}일째</c:if></a><a href="${ctx}/record/meal">식단 기록 ›</a></div>
+          <div class="sc-t"><a class="nm" href="${ctx}/challenge/daily">데일리 도장판<c:if test="${stamp.running}"> · 도장 ${stamp.count}개</c:if></a><a href="${ctx}/record/meal">식단 기록 ›</a></div>
           <c:choose>
             <c:when test="${dy.kcalTarget != null and !dy.exerciseOnly}">
               <c:set var="st" value="${dy.todayMeals == 0 ? 'none' : (dy.todayKcal < dy.kcalLow ? 'low' : (dy.todayKcal > dy.kcalHigh ? 'over' : 'ok'))}"/>
               <div class="sc-m num"><c:choose>
                 <c:when test="${st == 'none'}">오늘 식단 기록이 <em>아직 없어요</em></c:when>
                 <c:when test="${st == 'low'}">목표 <fmt:formatNumber value="${dy.kcalTarget}" pattern="#,##0"/>kcal 중 <em><fmt:formatNumber value="${dy.kcalTarget - dy.todayKcal}" pattern="#,##0"/>kcal 부족</em></c:when>
-                <c:when test="${st == 'over'}">초록 범위보다 <em class="r"><fmt:formatNumber value="${dy.todayKcal - dy.kcalHigh}" pattern="#,##0"/>kcal 넘었어요</em></c:when>
+                <c:when test="${st == 'over'}">목표 범위보다 <em class="r"><fmt:formatNumber value="${dy.todayKcal - dy.kcalHigh}" pattern="#,##0"/>kcal 넘었어요</em></c:when>
                 <c:otherwise>목표 칼로리 안이에요 · <em class="g">초록</em></c:otherwise>
               </c:choose></div>
               <div class="sc-bar"><span class="band" style="left:${dy.gaugeLowPct}%;width:${dy.gaugeWidthPct}%"></span><i class="${st == 'ok' ? 'g' : (st == 'over' ? 'r' : '')}" style="width:${dy.gaugePinPct}%"></i></div>
               <div class="sc-s num"><c:choose>
-                <c:when test="${st == 'none'}">한 끼라도 기록하면 오늘 칸이 채워져요 · 목표 <fmt:formatNumber value="${dy.kcalTarget}" pattern="#,##0"/>kcal</c:when>
-                <c:when test="${st == 'low'}">지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · <fmt:formatNumber value="${dy.kcalLow - dy.todayKcal}" pattern="#,##0"/>kcal 더 먹으면 초록이에요</c:when>
-                <c:when test="${st == 'over'}">지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · 오늘은 주황이에요. 내일 다시 초록에 도전해요</c:when>
-                <c:otherwise>지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · <fmt:formatNumber value="${dy.kcalHigh - dy.todayKcal}" pattern="#,##0"/>kcal 더 먹어도 초록이에요</c:otherwise>
+                <c:when test="${st == 'none'}">한 끼라도 기록하면 오늘 출석 도장이 찍혀요 · 목표 <fmt:formatNumber value="${dy.kcalTarget}" pattern="#,##0"/>kcal</c:when>
+                <c:when test="${st == 'low'}">지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · <fmt:formatNumber value="${dy.kcalLow - dy.todayKcal}" pattern="#,##0"/>kcal 더 먹으면 목표 범위예요</c:when>
+                <c:when test="${st == 'over'}">지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · 오늘은 목표 범위를 넘었어요</c:when>
+                <c:otherwise>지금 <fmt:formatNumber value="${dy.todayKcal}" pattern="#,##0"/>kcal · <fmt:formatNumber value="${dy.kcalHigh - dy.todayKcal}" pattern="#,##0"/>kcal 더 먹어도 목표 범위예요</c:otherwise>
               </c:choose></div>
             </c:when>
             <c:otherwise>
               <div class="sc-m">${dy.todayTone == '' ? '오늘 기록이 <em>아직 없어요</em>' : '오늘 기록이 있어요'}</div>
-              <div class="sc-s">${dy.exerciseOnly ? '식단 1끼와 운동 1건을 기록하면 오늘 칸이 채워져요' : '체성분을 기록하면 목표 칼로리를 알려 드려요'}</div>
+              <div class="sc-s">${dy.exerciseOnly ? '식단 1끼를 기록하면 오늘 출석 도장이 찍혀요' : '체성분을 기록하면 목표 칼로리를 알려 드려요'}</div>
             </c:otherwise>
           </c:choose>
         </div>

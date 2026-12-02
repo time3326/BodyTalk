@@ -106,12 +106,13 @@
     <div>
       <section class="box">
         <div class="spread"><h2 style="margin:0">챌린지 기록</h2><a class="my-go" href="${ctx}/challenge">챌린지 보러 가기 ›</a></div>
-        <c:set var="onCnt" value="${fn:length(chOn) + (daily.started ? 1 : 0)}"/>
+        <c:set var="onCnt" value="${fn:length(chOn) + (stamp.running or stamp.waiting ? 1 : 0)}"/>
         <p class="my-cnt">참여한 챌린지 <b>${onCnt + fn:length(chDone)}개</b> · 진행 중 ${onCnt} · 달성 ${fn:length(chAchieved)} · 실패 ${chFailed}</p>
         <div class="my-tabs"><button type="button" class="on" data-tab="chOnList">진행 중<em>${onCnt}</em></button><button type="button" data-tab="chEndList">끝난 챌린지<em>${fn:length(chDone)}</em></button></div>
         <ul class="my-chl" id="chOnList">
-          <c:if test="${daily.started}">
-          <li><a href="${ctx}/challenge/daily"><span class="my-ic daily">데일리</span><span class="my-g"><b>데일리 기록 챌린지</b><small>지금 ${daily.streak}일 연속 · ${daily.roundNo}번째 판 <bt:date value="${daily.roundStart}" pattern="M.d"/> ~ (${daily.roundDay}/30일)</small><span class="pb"><i style="width:${daily.roundDay * 100 / 30}%"></i></span></span><span class="my-st s-on">진행 중</span></a></li>
+          <%-- 12/2 데일리 도장판 (stamp: StampDto) --%>
+          <c:if test="${stamp.running or stamp.waiting}">
+          <li><a href="${ctx}/challenge/daily"><span class="my-ic daily">데일리</span><span class="my-g"><b>데일리 도장판</b><small><c:choose><c:when test="${stamp.waiting}"><bt:date value="${stamp.start}" pattern="M.d"/> ~ <bt:date value="${stamp.end}" pattern="M.d"/> · ${stamp.waitDays}일 뒤 시작</c:when><c:otherwise>도장 ${stamp.count}개 · <bt:date value="${stamp.start}" pattern="M.d"/> ~ <bt:date value="${stamp.end}" pattern="M.d"/> (${stamp.dayNo}/30일)</c:otherwise></c:choose></small><span class="pb"><i style="width:${stamp.pct}%"></i></span></span><span class="my-st s-on">${stamp.waiting ? '시작 전' : '진행 중'}</span></a></li>
           </c:if>
           <c:forEach var="c" items="${chOn}">
           <li><a href="${ctx}/challenge/detail?id=${c.id}"><span class="my-ic ${c.verifyType}">${c.verifyLabel}</span><span class="my-g"><b>${fn:escapeXml(c.title)}</b><small><bt:date value="${c.startDate}" pattern="M.d"/> ~ <bt:date value="${c.endDate}" pattern="M.d"/> · ${c.progressNow}/${c.progressGoal} ${c.progressUnit}</small><span class="pb"><i style="width:${c.progressPct}%"></i></span></span><span class="my-st s-on">진행 중</span></a></li>
@@ -149,17 +150,17 @@
 
       <section class="box">
         <h2>챌린지 뱃지</h2>
-        <c:set var="dailyKinds" value="${(daily.badge7 > 0 ? 1 : 0) + (daily.badge14 > 0 ? 1 : 0) + (daily.special > 0 ? 1 : 0)}"/>
+        <c:set var="dailyKinds" value="${(stamp.total10 > 0 ? 1 : 0) + (stamp.total20 > 0 ? 1 : 0) + (stamp.total30 > 0 ? 1 : 0)}"/>
         <c:choose>
           <c:when test="${dailyKinds == 0 and empty chAchieved}"><p class="note">아직 받은 뱃지가 없어요. 챌린지를 달성하면 여기에 모여요.</p></c:when>
           <c:otherwise>
-          <p class="my-cnt">받은 뱃지 <b>${daily.badge7 + daily.badge14 + daily.special + fn:length(chAchieved)}개</b> · 달성한 뱃지만 보여요.</p>
+          <p class="my-cnt">받은 뱃지 <b>${stamp.totalBadges + fn:length(chAchieved)}개</b> · 달성한 뱃지만 보여요.</p>
           <c:if test="${dailyKinds > 0}">
-          <p class="my-sub">데일리 기록 챌린지</p>
+          <p class="my-sub">데일리 도장판</p>
           <div class="my-bdg">
-            <c:if test="${daily.badge7 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-7.png" alt="7일 배지"><c:if test="${daily.badge7 > 1}"><em class="cnt">×${daily.badge7}</em></c:if></span><small>7일 초록</small></div></c:if>
-            <c:if test="${daily.badge14 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-14.png" alt="14일 배지"><c:if test="${daily.badge14 > 1}"><em class="cnt">×${daily.badge14}</em></c:if></span><small>14일 파랑</small></div></c:if>
-            <c:if test="${daily.special > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-special.png" alt="30일 스페셜 배지"><c:if test="${daily.special > 1}"><em class="cnt">×${daily.special}</em></c:if></span><small>30일 스페셜 만두</small></div></c:if>
+            <c:if test="${stamp.total10 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-10d.png" alt="10D 배지"><c:if test="${stamp.total10 > 1}"><em class="cnt">×${stamp.total10}</em></c:if></span><small>도장 10개 · 10D</small></div></c:if>
+            <c:if test="${stamp.total20 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-20d.png" alt="20D 배지"><c:if test="${stamp.total20 > 1}"><em class="cnt">×${stamp.total20}</em></c:if></span><small>도장 20개 · 20D</small></div></c:if>
+            <c:if test="${stamp.total30 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-30d.png" alt="30D 배지"><c:if test="${stamp.total30 > 1}"><em class="cnt">×${stamp.total30}</em></c:if></span><small>도장 30개 · 30D</small></div></c:if>
           </div>
           </c:if>
           <c:if test="${not empty chAchieved}">

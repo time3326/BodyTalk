@@ -45,28 +45,39 @@
 
   <div class="sec-h"><h2>참여 중</h2></div>
 
-  <%-- 데일리 기록 챌린지: 상시, 참여하기 없음 → 참여 중 맨 위에 항상 --%>
-  <div class="daily">
+  <%-- 12/2 데일리 도장판: 상시, 참여하기 없음 → 참여 중 맨 위에 항상. 카드를 누르면 도장판(시작 전이면 시작일 고르기) --%>
+  <div class="daily dd" onclick="if(!event.target.closest('a'))location.href='${ctx}/challenge/daily'">
     <div>
-      <span class="src">매일 · 30일 한 판</span><span class="new-flag">NEW</span>
-      <h3><a href="${ctx}/challenge/daily">데일리 기록 챌린지</a></h3>
-      <p>내 칼로리 범위 안으로 먹은 날이 초록 인증이에요. 7일·14일 배지, 30일 모두 초록이면 스페셜 만두.</p>
+      <span class="src">내가 고른 날부터 30일</span><span class="new-flag">NEW</span>
+      <h3><a href="${ctx}/challenge/daily">데일리 도장판</a></h3>
+      <p><c:choose><c:when test="${stamp.pick}">시작할 날을 고르면 그날부터 30일 동안, 식단을 기록한 날마다 내 만두 도장이 찍혀요.</c:when><c:otherwise>식단을 1끼라도 기록한 날마다 내 만두 도장이 찍혀요. 끊겨도 괜찮아요. 도장 10·20·30개에 배지.</c:otherwise></c:choose></p>
     </div>
-    <div class="streak-box">
-      <div class="streak-n"><b class="num">${daily.streak}일</b><span>연속 초록</span></div>
-      <div class="wk num">
-        <c:forEach var="w" items="${daily.week}">
-          <div><i class="${w.css}"><c:choose><c:when test="${not empty w.mark}">${w.mark}</c:when><c:when test="${w.today}">${w.date.dayOfMonth}</c:when><c:otherwise>&nbsp;</c:otherwise></c:choose></i><c:choose><c:when test="${w.today}">오늘</c:when><c:otherwise><bt:date value="${w.date}" pattern="E"/></c:otherwise></c:choose></div>
-        </c:forEach>
+    <div>
+      <div class="dd-box">
+        <c:choose>
+          <c:when test="${stamp.pick}"><div class="dd-n"><b class="num">시작 전</b><span><c:choose><c:when test="${stamp.lastStart != null}">지난 판 <bt:date value="${stamp.lastStart}" pattern="M.d"/> ~ <bt:date value="${stamp.lastEnd}" pattern="M.d"/> · 도장 ${stamp.lastCount}개</c:when><c:otherwise>시작할 날은 오늘부터 2주 안</c:otherwise></c:choose></span></div></c:when>
+          <c:when test="${stamp.waiting}"><div class="dd-n"><b class="num">${stamp.waitDays}일 뒤</b><span><bt:date value="${stamp.start}" pattern="M.d"/> 시작 · 30일</span></div></c:when>
+          <c:otherwise>
+            <div class="dd-n"><b class="num">${stamp.count}개</b><span>/ 30칸 · ${stamp.dayNo}일째</span></div>
+            <div class="dd-wk num">
+              <c:forEach var="w" items="${stamp.week}">
+                <div><i class="${w.on ? 'on' : ''}${w.today ? ' now' : ''}"<c:if test="${w.on}"> style="background-image:url('${ctx}/img/mandu/m${w.avatar}.png')"</c:if>></i><c:choose><c:when test="${w.today}">오늘</c:when><c:otherwise><bt:date value="${w.date}" pattern="E"/></c:otherwise></c:choose></div>
+              </c:forEach>
+            </div>
+          </c:otherwise>
+        </c:choose>
       </div>
+      <c:if test="${stamp.running}">
+        <div class="dd-bar"><i style="width:${stamp.pct}%"></i><em class="${stamp.b10 ? 'got' : ''}" style="left:33.3%"></em><em class="${stamp.b20 ? 'got' : ''}" style="left:66.6%"></em><em class="${stamp.b30 ? 'got' : ''}" style="left:100%"></em></div>
+      </c:if>
     </div>
     <div class="act">
       <c:choose>
-        <c:when test="${daily.checkedToday}"><a class="btn" href="${ctx}/challenge/daily">${daily.todayTone == 'g' ? '오늘 초록 ✓ 자동 인증' : '오늘 주황 · 자동 판정'}</a></c:when>
-        <c:when test="${daily.canCheck}"><a class="btn dark" href="${ctx}/challenge/daily">오늘 판정 보고 인증하기</a></c:when>
-        <c:otherwise><a class="btn" href="${ctx}/challenge/daily">오늘 기록하러 가기</a></c:otherwise>
+        <c:when test="${stamp.pick}"><a class="btn dark" href="${ctx}/challenge/daily">시작할 날 고르기</a><small>오늘·내일·다음 주 월요일 중에서 골라요</small></c:when>
+        <c:when test="${stamp.waiting}"><a class="btn" href="${ctx}/challenge/daily">도장판 보기</a><small><bt:date value="${stamp.start}" pattern="M월 d일"/>부터 도장을 모아요</small></c:when>
+        <c:when test="${stamp.todayStamp}"><a class="btn" href="${ctx}/challenge/daily">오늘 도장 ✓ · 도장판 보기</a><small>${stamp.todayMeals} 기록 · ${stamp.nextBadge}</small></c:when>
+        <c:otherwise><a class="btn dark" href="${ctx}/record/meal">식단 기록하고 도장 받기</a><small>${stamp.nextBadge}</small></c:otherwise>
       </c:choose>
-      <small>${daily.todaySummary}</small>
     </div>
   </div>
 
