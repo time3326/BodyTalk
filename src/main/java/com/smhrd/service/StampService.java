@@ -120,8 +120,8 @@ public class StampService {
             d.cells.add(c);
         }
         d.count = order;
-        // 목록 카드: 최근 7일 (판 밖의 날은 빈 칸)
-        for (int i = 6; i >= 0; i--) {
+        // 목록 카드: 최근 7일, 오늘이 맨 앞 (판 밖의 날은 빈 칸)
+        for (int i = 0; i <= 6; i++) {
             LocalDate x = today.minusDays(i);
             Cell c = new Cell(0, x);
             c.today = i == 0;

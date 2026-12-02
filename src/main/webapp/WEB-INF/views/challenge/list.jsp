@@ -50,7 +50,7 @@
     <div>
       <span class="src">내가 고른 날부터 30일</span><span class="new-flag">NEW</span>
       <h3><a href="${ctx}/challenge/daily">데일리 도장판</a></h3>
-      <p><c:choose><c:when test="${stamp.pick}">시작할 날을 고르면 그날부터 30일 동안, 식단을 기록한 날마다 내 만두 도장이 찍혀요.</c:when><c:otherwise>식단을 1끼라도 기록한 날마다 내 만두 도장이 찍혀요. 끊겨도 괜찮아요. 도장 10·20·30개에 배지.</c:otherwise></c:choose></p>
+      <p>시작일로부터 30일 동안 도장을 모아보세요.<br>하루 한 끼만 기록해도 도장을 찍어드려요.<br>10일, 20일, 30일마다 특별 배지를 드려요.</p>
     </div>
     <div>
       <div class="dd-box">
