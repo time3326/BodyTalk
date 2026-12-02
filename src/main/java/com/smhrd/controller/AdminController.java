@@ -114,27 +114,38 @@ public class AdminController {
         return "redirect:/admin/challenges";
     }
 
-    /** 11/26 회원 관리: 회원 목록. open=회원 아이디면 그 줄 아래에 참여 챌린지를 펼친다 */
+    /** 11/26 회원 관리: 회원 목록 (10명씩). 12/1 아이디를 누르면 회원 상세로 (예전 open= 펼치기 주소는 상세로 보냄) */
     @GetMapping("/members")
     public String members(@RequestParam(required = false) String open, @RequestParam(required = false) Integer page,
-                          HttpSession session, Model model) {
+                          HttpSession session, Model model, RedirectAttributes ra) {
         if (!isAdmin(data, session)) return "redirect:/home";
-        // 11/26 10명씩 쪽 나누기. 펼친 회원이 있고 쪽 번호가 없으면 그 회원이 있는 쪽을 보여 줌
+        if (open != null && !open.isBlank()) {
+            ra.addAttribute("id", open);
+            return "redirect:/admin/members/detail";
+        }
         List<AdminMemberDto.Row> all = adminMembers.rows();
         int size = 10, pages = Math.max(1, (all.size() + size - 1) / size);
-        int p = page == null ? 1 : page;
-        if (page == null && open != null)
-            for (int i = 0; i < all.size(); i++) if (all.get(i).memberId.equals(open)) { p = i / size + 1; break; }
-        p = Math.max(1, Math.min(pages, p));
+        int p = Math.max(1, Math.min(pages, page == null ? 1 : page));
         model.addAttribute("members", all.subList((p - 1) * size, Math.min(all.size(), p * size)));
         model.addAttribute("total", all.size());
         model.addAttribute("page", p);
         model.addAttribute("pages", pages);
-        if (open != null && !open.isBlank()) {
-            model.addAttribute("open", open);
-            model.addAttribute("joins", adminMembers.joins(open));
-        }
         return "admin/members";
+    }
+
+    /** 12/1 멘토 피드백 1번: 회원 상세(기본 정보·목표·30일 기록·챌린지·문의·히스토리). 읽기만 한다 */
+    @GetMapping("/members/detail")
+    public String memberDetail(@RequestParam(required = false) String id, @RequestParam(required = false) Integer page,
+                               HttpSession session, Model model, RedirectAttributes ra) {
+        if (!isAdmin(data, session)) return "redirect:/home";
+        Map<String, Object> d = adminMembers.detail(id);
+        if (d == null) {
+            ra.addAttribute("msg", "회원을 찾을 수 없어요");
+            return "redirect:/admin/members";
+        }
+        model.addAttribute("d", d);
+        model.addAttribute("page", page);   // [‹ 회원 관리]로 돌아갈 쪽
+        return "admin/member-detail";
     }
 
     /** 11/17 챌린지 삭제 (참여 기록·한마디 포함) */

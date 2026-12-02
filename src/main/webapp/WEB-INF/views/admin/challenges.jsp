@@ -140,7 +140,7 @@
                 <tbody>
                 <c:forEach var="p" items="${people}">
                   <tr>
-                    <td class="t"><a href="${ctx}/admin/members?open=${fn:escapeXml(p.memberId)}">${fn:escapeXml(p.nickname)}</a></td>
+                    <td class="t"><a href="${ctx}/admin/members/detail?id=${fn:escapeXml(p.memberId)}">${fn:escapeXml(p.nickname)}</a></td>
                     <td>${fn:escapeXml(p.memberId)}</td>
                     <td class="am-pg"><div>${p.progressText}</div><i><b style="width:${p.pct}%"></b></i></td>
                     <td>${p.todayDone ? '<span class="am-ok">인증 ✓</span>' : '<span class="muted">–</span>'}</td>
