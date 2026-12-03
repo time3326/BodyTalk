@@ -93,14 +93,10 @@
 .mu-food{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .mu-qty{border-radius:999px}
 .mu-qty button[aria-pressed=true]{background:#E6F4EF;color:#075C47;box-shadow:inset 0 0 0 1.5px #0B7A5F;font-weight:700}
-/* 끼니: 아침 연두 → 간식 초록, 고른 끼니는 그 색 그라데이션 */
+/* 12/03 끼니 칩: 운동 탭 분류 칩과 같게 (흰 바탕 + 연회색 테두리, 고르면 초록 테두리 + 굵은 검정 글씨) */
 .mu-row .seg{border:0;background:none;gap:8px;padding:0;flex-wrap:wrap}
-.mu-row .seg button{border:1px solid transparent;border-radius:999px;height:40px;padding:0 16px;background:var(--ms);color:var(--ink-2)}
-.mu-row .seg button:nth-child(1){--m1:#C6E57A;--m2:#8CC63F;--mt:#2F4D0E;--ms:#F4FAE6}
-.mu-row .seg button:nth-child(2){--m1:#9BD46A;--m2:#4FAE4A;--mt:#fff;--ms:#EDF7E8}
-.mu-row .seg button:nth-child(3){--m1:#5DBB6A;--m2:#23925A;--mt:#fff;--ms:#E7F4EC}
-.mu-row .seg button:nth-child(4){--m1:#2E9F6E;--m2:#0B7A5F;--mt:#fff;--ms:#E3F2EC}
-.mu-row .seg button.on{background:linear-gradient(135deg,var(--m1),var(--m2));border-color:transparent;color:var(--mt);font-weight:700;box-shadow:0 2px 6px rgba(11,122,95,.18)}
+.mu-row .seg button{border:1px solid var(--line);border-radius:999px;height:36px;padding:0 16px;background:#fff;color:var(--ink-2);font-size:14px}
+.mu-row .seg button.on{background:#E6F4EF;border:1px solid #0B7A5F;color:#075C47;font-weight:700;box-shadow:inset 0 0 0 1px #0B7A5F}   /* 12/03 고르면 AI 코치 장소 칩처럼 연초록 + 굵은 초록 테두리 */
 /* [끼니 저장]: [음식 추가]와 같은 흰 바탕 + 초록 테두리 + 검정 글씨 */
 .mu-save,.mu-save:disabled{border-radius:12px;height:52px;background:#fff;border:1.5px solid #0B7A5F;color:var(--ink);font-weight:700;opacity:1}
 /* 오늘 기록한 식사 */

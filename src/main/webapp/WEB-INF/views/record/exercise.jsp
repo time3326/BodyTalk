@@ -7,7 +7,7 @@
 /* 12/03 운동 탭 새 색 (식단 탭과 같은 초록 톤) — 웹·앱 같이 */
 /* 분류 칩: 원래 흰 칩 그대로, 누른 칩만 흰 바탕 + 초록 테두리 + 검정 글씨 (불러오기·저장 버튼과 같은 모양) */
 #exCat .chip{height:36px;padding:0 16px;font-size:14px}
-#exCat .chip.on{background:#fff;border:1.5px solid #0B7A5F;color:var(--ink);font-weight:700}
+#exCat .chip.on{background:#E6F4EF;border:1px solid #0B7A5F;color:#075C47;font-weight:700;box-shadow:inset 0 0 0 1px #0B7A5F}   /* 12/03 끼니·AI 코치 장소 칩과 같게 */
 /* [저장]: 식단 [끼니 저장]과 같은 흰 바탕 + 초록 테두리 + 검정 글씨 */
 #exSave,#exSave:disabled{background:#fff;border:1.5px solid #0B7A5F;color:var(--ink);font-weight:700;height:52px;border-radius:12px;opacity:1}
 /* 웹(2칸)일 때 오른쪽 '오늘 한 운동' 위 줄을 왼쪽 '기본 운동' 위 줄 높이에 맞춤 (검색칸 46px + 간격 12px + 8px) */
