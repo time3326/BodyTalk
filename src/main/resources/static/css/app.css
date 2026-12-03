@@ -1588,3 +1588,14 @@ body:has(.home){background:#F3F5F4}
 .pf-btn{font-size:14px;gap:8px;padding:4px 12px 4px 4px}
 .pf-btn .nick-av{width:32px;height:32px}
 .pf-btn svg{width:15px;height:15px}
+
+/* 12/03 챌린지 목록 데일리 도장판 (웹·앱): '시작 전'·'n일 뒤' 글씨 30→20px, 버튼 흰 바탕 + 갈색 테두리 + 검정 글씨 */
+.dd-n.pre b{font-size:20px;font-weight:700}
+.daily.dd .act .btn{background:#fff;border:1.5px solid #8A6A35;color:var(--ink)}
+.daily.dd .act .btn:hover{background:#FFF6DF}
+/* 12/03 앱만: 챌린지 목록 맨 위 '챌린지' 제목 숨김, '참여 중'·'챌린지 둘러보기' 13→15px (색·굵기 그대로) */
+@media (max-width:720px){.cl-page>.phead{display:none}.cl-page .sec-h h2{font-size:15px}.cl-page .sec-h h2 .muted{font-size:13px}}
+/* 12/03 도장판 시작 전: '시작 전'을 버튼 위로 (웹·앱), 가운데 빈 칸은 앱에서 숨김 */
+.daily.dd .act.dd-pre{align-items:stretch;min-width:220px}
+.daily.dd .act.dd-pre .dd-n{margin-bottom:6px}
+@media (max-width:900px){.daily.dd .dd-mid.empty{display:none}}

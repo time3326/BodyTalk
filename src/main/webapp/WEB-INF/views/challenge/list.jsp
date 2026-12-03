@@ -6,7 +6,7 @@
 <body>
 <%-- 챌린지 목록 · 값: daily(데일리 기록 챌린지, 맨 앞 카드), joined(참여 중·신청함), open(둘러보기: 모집중 먼저, 진행중 / 모집 전은 안 보임), recruitCount·runningCount, done(완료한 챌린지) --%>
 <bt:gnb active="challenge"/>
-<main class="wrap page">
+<main class="wrap page cl-page">
   <div class="phead"><div><h1>챌린지</h1></div></div>
 
   <%-- 11/24 축하 띠: 끝난 날부터 7일 동안, 가장 최근에 달성한 챌린지 1개. [닫기]는 이 브라우저에서만 숨김 --%>
@@ -52,11 +52,11 @@
       <h3><a href="${ctx}/challenge/daily">데일리 도장판</a></h3>
       <p>시작일로부터 30일 동안 도장을 모아보세요.<br>하루 한 끼만 기록해도 도장을 찍어드려요.<br>10일, 20일, 30일마다 특별 배지를 드려요.</p>
     </div>
-    <div>
+    <div class="dd-mid${stamp.pick ? ' empty' : ''}">
       <div class="dd-box">
         <c:choose>
-          <c:when test="${stamp.pick}"><div class="dd-n"><b class="num">시작 전</b><span><c:choose><c:when test="${stamp.lastStart != null}">지난 판 <bt:date value="${stamp.lastStart}" pattern="M.d"/> ~ <bt:date value="${stamp.lastEnd}" pattern="M.d"/> · 도장 ${stamp.lastCount}개</c:when><c:otherwise>날짜를 누르면 바로 30일 판 시작</c:otherwise></c:choose></span></div></c:when>
-          <c:when test="${stamp.waiting}"><div class="dd-n"><b class="num">${stamp.waitDays}일 뒤</b><span><bt:date value="${stamp.start}" pattern="M.d"/> 시작 · 30일</span></div></c:when>
+          <c:when test="${stamp.pick}"></c:when>
+          <c:when test="${stamp.waiting}"><div class="dd-n pre"><b class="num">${stamp.waitDays}일 뒤</b><span><bt:date value="${stamp.start}" pattern="M.d"/> 시작 · 30일</span></div></c:when>
           <c:otherwise>
             <div class="dd-n"><b class="num">${stamp.count}개</b><span>/ 30칸 · ${stamp.dayNo}일째</span></div>
             <div class="dd-wk num">
@@ -71,9 +71,9 @@
         <div class="dd-bar"><i style="width:${stamp.pct}%"></i><em class="${stamp.b10 ? 'got' : ''}" style="left:33.3%"></em><em class="${stamp.b20 ? 'got' : ''}" style="left:66.6%"></em><em class="${stamp.b30 ? 'got' : ''}" style="left:100%"></em></div>
       </c:if>
     </div>
-    <div class="act">
+    <div class="act${stamp.pick ? ' dd-pre' : ''}">
       <c:choose>
-        <c:when test="${stamp.pick}"><a class="btn dark" href="${ctx}/challenge/daily">시작할 날 고르기</a><small>날짜를 누르면 그날부터 바로 시작해요</small></c:when>
+        <%-- 12/03 시작 전: 웹에서도 버튼 바로 위에, 버튼 아래 안내 글 삭제 --%><c:when test="${stamp.pick}"><div class="dd-n pre"><b class="num">시작 전</b><span><c:choose><c:when test="${stamp.lastStart != null}">지난 판 <bt:date value="${stamp.lastStart}" pattern="M.d"/> ~ <bt:date value="${stamp.lastEnd}" pattern="M.d"/> · 도장 ${stamp.lastCount}개</c:when><c:otherwise>날짜를 누르면 바로 30일 판 시작</c:otherwise></c:choose></span></div><a class="btn dark" href="${ctx}/challenge/daily">시작할 날 고르기</a></c:when>
         <c:when test="${stamp.waiting}"><a class="btn" href="${ctx}/challenge/daily">도장판 보기</a><small><bt:date value="${stamp.start}" pattern="M월 d일"/>부터 도장을 모아요</small></c:when>
         <c:when test="${stamp.todayStamp}"><a class="btn" href="${ctx}/challenge/daily">오늘 도장 ✓ · 도장판 보기</a><small>${stamp.todayMeals} 기록 · ${stamp.nextBadge}</small></c:when>
         <c:otherwise><a class="btn dark" href="${ctx}/record/meal">식단 기록하고 도장 받기</a><small>${stamp.nextBadge}</small></c:otherwise>
