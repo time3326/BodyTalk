@@ -6,10 +6,7 @@
 <style>
 /* 음식 사진 올리기 박스: 체성분 화면과 같은 가로형 + 같은 글씨 크기 (사진을 고른 뒤(.has)에는 기존 미리보기 그대로) */
 .mu-col label.drop.mu-drop:not(.has){display:flex!important;align-items:center;justify-content:center;height:auto!important;min-height:0!important;aspect-ratio:auto!important;padding:16px 18px;text-align:center;cursor:pointer}
-.mu-col label.drop.mu-drop:not(.has) .mu-pick{display:grid!important;grid-template-columns:40px auto;column-gap:14px;row-gap:2px;align-items:center;justify-items:center;text-align:center;width:auto;margin:0 auto}
-.mu-col label.drop.mu-drop:not(.has) .mu-pick .plus{grid-row:1/3;margin:0;width:40px;height:40px;font-size:22px}
-.mu-col label.drop.mu-drop:not(.has) .mu-pick b{font-size:17px;line-height:1.3}
-.mu-col label.drop.mu-drop:not(.has) .mu-pick .small{font-size:14px!important;line-height:1.25}
+.mu-col label.drop.mu-drop:not(.has) .mu-pick{display:grid!important;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;text-align:left}
 /* 11/24 오늘 합계 아래 하루 권장 칼로리 + 남은 칼로리 (상태 클래스는 전역 .ok와 겹치지 않게 s-ok/s-low/s-over) */
 .kc-box{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#fafbfa}
 .kc-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink-3)}
@@ -62,6 +59,67 @@
 .fs-foot .btn:disabled{background:#e6ebe9;border-color:#e6ebe9;color:var(--ink-4);cursor:default}
 .fs-foot small{display:block;margin-top:9px;text-align:center;font-size:12px;color:var(--ink-4)}
 @media (prefers-reduced-motion:reduce){.fs-sheet,.fs-sheet.show,.fs-dim{transition:none}}
+/* 12/03 식단 탭 새 색: 바디톡 초록 + 흰 카드 (칙칙함 줄이기) — 웹·앱 같이 */
+body{background:#F7F8F7}
+.gnb{background:#fff}
+.rec-tabs a.on{color:#075C47;border-bottom-color:#0B7A5F}
+.mu-sec{border-top:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px 20px;box-shadow:0 1px 2px rgba(14,26,22,.04)}
+.mu-sec h2{font-size:17px;letter-spacing:-.01em}
+.rc-guide{background:#fff}
+/* 사진 칸: 연한 초록 바탕 + 카메라 + 흰 [사진 올리기] */
+.mu-col label.drop.mu-drop:not(.has){background:linear-gradient(135deg,#E6F4EF 0%,#F3F8EC 100%);border:1.5px dashed #A9D6C6;border-radius:16px;padding:22px 20px}
+.mu-col label.drop.mu-drop:not(.has):hover{border-color:#0B7A5F}
+.mu-pick .cam{width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(11,122,95,.18)}
+.mu-pick .cam svg{width:26px;height:26px;fill:none;stroke:#0B7A5F;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mu-pick b{display:block;font-size:17px;color:var(--ink);line-height:1.3}
+.mu-pick small{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+.mu-pick .go{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:700;font-size:14px;border-radius:999px;padding:10px 16px;white-space:nowrap}
+/* 검색 + [음식 추가] */
+.mu-sbox{border-radius:12px;border-color:var(--line);background:#F7F8F7;height:48px}
+.mu-sbox:focus-within{border-color:#0B7A5F;background:#fff;box-shadow:0 0 0 3px #E6F4EF}
+.mu-srow .btn.dark{background:#fff;color:var(--ink);border:1.5px solid #0B7A5F;border-radius:12px;height:48px;font-weight:700}
+.mu-empty{color:var(--ink-3);background:#F7F8F7;border-radius:10px;padding:14px 16px;font-size:14px}
+/* 빈 '이번 식사 영양': 연한 도넛·막대 미리보기 */
+.nut-ghost{display:grid;grid-template-columns:112px minmax(0,1fr);gap:20px;align-items:center}
+.nut-ghost .dn{width:112px;height:112px;border-radius:50%;background:conic-gradient(#F6D9A8 0 50%,#BFE0D1 50% 80%,#F3C3B7 80% 100%);position:relative;display:grid;place-items:center}
+.nut-ghost .dn::after{content:"";position:absolute;inset:16px;border-radius:50%;background:#fff}
+.nut-ghost .dn span{position:relative;z-index:1;font-size:12px;color:var(--ink-3);text-align:center;line-height:1.3}
+.nut-ghost .dn b{display:block;font-size:20px;color:var(--ink-4)}
+.nut-ghost ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14px;color:var(--ink-3)}
+.nut-ghost li{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.nut-ghost li i{height:8px;border-radius:4px;background:#F0F2F1}
+.nut-ghost li span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--c)}
+.nut-ghost li em{font-style:normal;text-align:right;color:var(--ink-4)}
+.nut-ghost p{grid-column:1/-1;margin:0;font-size:13px;color:var(--ink-3)}
+/* 먹은 음식 목록 · 인분 */
+.mu-foods{border-top:0;gap:8px}
+.mu-food{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.mu-qty{border-radius:999px}
+.mu-qty button[aria-pressed=true]{background:#E6F4EF;color:#075C47;box-shadow:inset 0 0 0 1.5px #0B7A5F;font-weight:700}
+/* 끼니: 아침 연두 → 간식 초록, 고른 끼니는 그 색 그라데이션 */
+.mu-row .seg{border:0;background:none;gap:8px;padding:0;flex-wrap:wrap}
+.mu-row .seg button{border:1px solid transparent;border-radius:999px;height:40px;padding:0 16px;background:var(--ms);color:var(--ink-2)}
+.mu-row .seg button:nth-child(1){--m1:#C6E57A;--m2:#8CC63F;--mt:#2F4D0E;--ms:#F4FAE6}
+.mu-row .seg button:nth-child(2){--m1:#9BD46A;--m2:#4FAE4A;--mt:#fff;--ms:#EDF7E8}
+.mu-row .seg button:nth-child(3){--m1:#5DBB6A;--m2:#23925A;--mt:#fff;--ms:#E7F4EC}
+.mu-row .seg button:nth-child(4){--m1:#2E9F6E;--m2:#0B7A5F;--mt:#fff;--ms:#E3F2EC}
+.mu-row .seg button.on{background:linear-gradient(135deg,var(--m1),var(--m2));border-color:transparent;color:var(--mt);font-weight:700;box-shadow:0 2px 6px rgba(11,122,95,.18)}
+/* [끼니 저장]: [음식 추가]와 같은 흰 바탕 + 초록 테두리 + 검정 글씨 */
+.mu-save,.mu-save:disabled{border-radius:12px;height:52px;background:#fff;border:1.5px solid #0B7A5F;color:var(--ink);font-weight:700;opacity:1}
+/* 오늘 기록한 식사 */
+.mu-today li{align-items:center}
+.mu-today li b{display:inline-block;font-size:12px;font-weight:700;color:#2F4D0E;background:linear-gradient(135deg,#E3F3BE,#C6E57A);border-radius:999px;padding:2px 9px;margin-right:8px}
+.mu-sum{background:#F7F8F7;border-radius:10px;padding:10px 12px;margin:0}
+.kc-box{background:#fff}
+@media (max-width:720px){
+  .mu-col label.drop.mu-drop:not(.has) .mu-pick{grid-template-columns:48px minmax(0,1fr)}
+  .mu-pick .go{grid-column:1/-1;text-align:center;padding:12px}
+  .mu-pick .cam{width:48px;height:48px}
+  .mu-sec{padding:16px}
+  .mu-row .seg{gap:6px}
+  .mu-row .seg button{padding:0 14px}
+  .nut-ghost{grid-template-columns:96px minmax(0,1fr)}.nut-ghost .dn{width:96px;height:96px}
+}
 </style>
 </head>
 <body>
@@ -79,9 +137,9 @@
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 식단 가이드 보기]를 누르면 펼침 --%>
-  <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>사진을 올리면 AI가 음식을 찾아 1인분으로 넣어 줘요. 사진만으로는 먹은 양을 알 수 없으니 인분은 아래 목록에서 바꿔 주세요. 칼로리·탄단지가 다르면 [수정]으로 바꾸고, 끼니를 고른 뒤 [저장하기]를 눌러 주세요. 파란 칩은 음식 목록에 없어서 직접 골라야 하는 음식이에요. 인식이 틀렸으면 [사진 바꾸기]로 다시 올려 주세요.</p></div></div>
+  <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>사진을 올리면 AI가 음식을 찾아 1인분으로 넣어 줘요. 사진만으로는 먹은 양을 알 수 없으니 인분은 아래 목록에서 바꿔 주세요. 칼로리·탄단지가 다르면 [수정]으로 바꾸고, 끼니를 고른 뒤 [끼니 저장]을 눌러 주세요. 파란 칩은 음식 목록에 없어서 직접 골라야 하는 음식이에요. 인식이 틀렸으면 [사진 바꾸기]로 다시 올려 주세요.</p></div></div>
   <details class="rc-fold"><summary><img src="${ctx}/img/char/rec-meal.png" alt="">비만두 식단 가이드 보기</summary>
-  <div class="rc-guide"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>사진을 올리면 AI가 음식을 찾아 1인분으로 넣어 줘요. 사진만으로는 먹은 양을 알 수 없으니 인분은 아래 목록에서 바꿔 주세요. 칼로리·탄단지가 다르면 [수정]으로 바꾸고, 끼니를 고른 뒤 [저장하기]를 눌러 주세요. 파란 칩은 음식 목록에 없어서 직접 골라야 하는 음식이에요. 인식이 틀렸으면 [사진 바꾸기]로 다시 올려 주세요.</p></div></div>
+  <div class="rc-guide"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>사진을 올리면 AI가 음식을 찾아 1인분으로 넣어 줘요. 사진만으로는 먹은 양을 알 수 없으니 인분은 아래 목록에서 바꿔 주세요. 칼로리·탄단지가 다르면 [수정]으로 바꾸고, 끼니를 고른 뒤 [끼니 저장]을 눌러 주세요. 파란 칩은 음식 목록에 없어서 직접 골라야 하는 음식이에요. 인식이 틀렸으면 [사진 바꾸기]로 다시 올려 주세요.</p></div></div>
   </details>
   <form class="mu-cols" id="muForm" action="${ctx}/record/meal/save" method="post">
     <input type="hidden" name="inputMethod" id="muMethod" value="SEARCH">
@@ -91,9 +149,9 @@
       <label class="drop mu-drop" id="muDrop">
         <input type="file" id="muFile" accept="image/*" hidden>
         <span class="mu-pick">
-          <span class="plus">+</span>
-          <b>음식 사진을 눌러서 고르세요</b>
-          <span class="small muted">위에서 내려다본 사진이 가장 잘 인식돼요</span>
+          <span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+          <span><b>사진으로 빠르게 기록해요</b><small>위에서 내려다본 사진이 가장 잘 인식돼요</small></span>
+          <span class="go">사진 올리기</span>
         </span>
         <img id="muImg" alt="고른 음식 사진" hidden>
         <span class="mu-chg" hidden>사진 바꾸기</span>
@@ -103,7 +161,7 @@
 
       <section class="mu-sec" aria-labelledby="mu-nut-h">
         <h2 id="mu-nut-h">이번 식사 영양</h2>
-        <div id="muNut"><p class="mu-empty">음식을 고르면 칼로리와 탄단지가 여기 그래프로 나와요.</p></div>
+        <div id="muNut"><div class="nut-ghost"><div class="dn"><span><b>0</b>kcal</span></div><ul><li style="--c:#E9A23B"><span>탄수화물</span><i></i><em>0g</em></li><li style="--c:#2F8F6B"><span>단백질</span><i></i><em>0g</em></li><li style="--c:#D9674E"><span>지방</span><i></i><em>0g</em></li></ul><p>음식을 고르면 칼로리와 탄단지가 채워져요</p></div></div>
       </section>
 
       <section class="mu-sec" aria-labelledby="mu-today-h">
@@ -169,7 +227,7 @@
         <div class="mu-row"><span class="muted">끼니</span>
           <div class="seg" id="muSeg"><button type="button">아침</button><button type="button">점심</button><button type="button">저녁</button><button type="button">간식</button></div>
         </div>
-        <button class="btn dark full mu-save" type="submit" id="muSave" disabled>저장하기</button>
+        <button class="btn dark full mu-save" type="submit" id="muSave" disabled>끼니 저장</button>
       </section>
     </div>
   </form>
@@ -220,7 +278,7 @@
     return {K, C, P, F};
   }
   function drawNut() {
-    if (!foods.length) { $('muNut').innerHTML = '<p class="mu-empty">음식을 고르면 칼로리와 탄단지가 여기 그래프로 나와요.</p>'; return; }
+    if (!foods.length) { $('muNut').innerHTML = '<div class="nut-ghost"><div class="dn"><span><b>0</b>kcal</span></div><ul><li style="--c:#E9A23B"><span>탄수화물</span><i></i><em>0g</em></li><li style="--c:#2F8F6B"><span>단백질</span><i></i><em>0g</em></li><li style="--c:#D9674E"><span>지방</span><i></i><em>0g</em></li></ul><p>음식을 고르면 칼로리와 탄단지가 채워져요</p></div>'; return; }
     const {K, C, P, F} = totals(), kc = C * 4 + P * 4 + F * 9 || 1, pc = C * 4 / kc * 100, pp = P * 4 / kc * 100;
     const rows = [['탄수화물', C, C * 4, 'carb'], ['단백질', P, P * 4, 'prot'], ['지방', F, F * 9, 'fat']]
       .map(([n, g, k, c]) => '<div class="r ' + c + '"><span>' + n + '</span><span class="t"><i style="width:' + (k / kc * 100) + '%"></i></span><span class="g">' + r1(g) + 'g</span></div>').join('');
@@ -229,6 +287,7 @@
   }
   function drawList() {
     $('muSave').disabled = !foods.length;
+    $('muSave').textContent = foods.length ? '끼니 저장 (음식 ' + foods.length + '개 · ' + Math.round(totals().K).toLocaleString() + ' kcal)' : '끼니 저장';
     drawHidden();
     if (!foods.length) { $('muList').innerHTML = '<p class="mu-empty">음식 이름을 검색해서 추가하세요.</p>'; return; }
     $('muList').innerHTML = '<div class="mu-foods">' + foods.map((x, i) =>
