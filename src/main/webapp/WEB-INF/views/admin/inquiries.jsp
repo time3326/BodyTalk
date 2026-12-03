@@ -42,7 +42,7 @@
     <c:when test="${sel != null}">
     <form class="box stack" style="gap:8px" action="${ctx}/admin/inquiries/answer" method="post">
       <input type="hidden" name="id" value="${sel.id}">
-      <div class="spread" style="margin:0"><span class="small muted num">${fn:escapeXml(sel.category)} · ${fn:escapeXml(sel.memberId)} · <bt:date value="${sel.createdAt}" pattern="M/d"/></span><span class="st ${sel.done() ? 'done' : ''}">${sel.done() ? '답변 완료' : '답변 대기중'}</span></div>
+      <div class="spread" style="margin:0"><span class="small muted num"><bt:categoryLabel value="${sel.category}"/> · ${fn:escapeXml(sel.memberId)} · <bt:date value="${sel.createdAt}" pattern="M/d"/></span><span class="st ${sel.done() ? 'done' : ''}">${sel.done() ? '답변 완료' : '답변 대기중'}</span></div>
       <b style="font-size:17px">${fn:escapeXml(sel.title)}</b>
       <span class="muted small" style="white-space:pre-line">${fn:escapeXml(sel.content)}</span>
       <label class="label mt8" for="ans">답변</label>

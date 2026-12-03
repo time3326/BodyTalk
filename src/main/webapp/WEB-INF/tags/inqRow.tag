@@ -8,4 +8,4 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="bt" tagdir="/WEB-INF/tags" %>
-<tr class="click${selected ? ' sel' : ''}" data-href="${href}"><td class="num">${q.id}</td><td>${fn:escapeXml(q.category)}</td><td>${fn:escapeXml(q.title)}</td><c:if test="${showMember}"><td>${fn:escapeXml(q.memberId)}</td></c:if><td class="num"><bt:date value="${q.createdAt}" pattern="M/d"/></td><td><span class="st${q.done() ? ' done' : ''}">${q.done() ? '답변 완료' : '답변 대기중'}</span></td></tr>
+<tr class="click${selected ? ' sel' : ''}" data-href="${href}"><td class="num">${q.id}</td><td><bt:categoryLabel value="${q.category}"/></td><td>${fn:escapeXml(q.title)}</td><c:if test="${showMember}"><td>${fn:escapeXml(q.memberId)}</td></c:if><td class="num"><bt:date value="${q.createdAt}" pattern="M/d"/></td><td><span class="st${q.done() ? ' done' : ''}">${q.done() ? '답변 완료' : '답변 대기중'}</span></td></tr>
