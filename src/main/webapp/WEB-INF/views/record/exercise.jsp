@@ -23,7 +23,7 @@
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 운동 가이드 보기]를 누르면 펼침 --%>
   <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-exercise.png" alt="" width="180" height="140"><div class="rc-say"><b>왼쪽에서 체크하면 오른쪽에 바로 담겨요</b><p>세트·횟수나 시간을 적고 [저장]을 눌러 주세요. 자세가 궁금하면 [영상]을 눌러 보세요.</p></div></div>
-  <details class="rc-fold"><summary><img src="${ctx}/img/char/rec-exercise.png" alt="">비만두 운동 가이드 보기</summary>
+  <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-exercise-face.png" alt=""></span><span class="rf-tx"><b>비만두 운동 가이드</b><small>체크하면 바로 아래에 담겨요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <div class="rc-guide"><img src="${ctx}/img/char/rec-exercise.png" alt="" width="180" height="140"><div class="rc-say"><b>왼쪽에서 체크하면 오른쪽에 바로 담겨요</b><p>세트·횟수나 시간을 적고 [저장]을 눌러 주세요. 자세가 궁금하면 [영상]을 눌러 보세요.</p></div></div>
   </details>
   <div class="grid-main">
