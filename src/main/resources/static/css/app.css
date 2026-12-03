@@ -1166,9 +1166,11 @@ body:has(.home){background:#F3F5F4}
 .my-sub{font-size:13px;font-weight:700;color:var(--ink-3);margin:14px 0 8px}
 .box h2 + .my-sub{margin-top:0}
 .my-tabs{display:flex;gap:6px;margin-bottom:6px}
-.my-tabs button{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
-.my-tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
-.my-tabs em{font-style:normal;opacity:.7;margin-left:3px}
+.my-tabs button{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
+/* 12/03 A안: 고른 탭 = 식단·운동 칩과 같은 연초록, 개수는 동그라미 */
+.my-tabs button.on{background:#E6F4EF;border-color:#0B7A5F;box-shadow:inset 0 0 0 1px #0B7A5F;color:#075C47;font-weight:700}
+.my-tabs em{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:5px;border-radius:99px;background:#F1F3F2;color:var(--ink-3);font-size:12px;font-weight:700}
+.my-tabs button.on em{background:#0B7A5F;color:#fff}
 .my-chl{list-style:none;margin:0;padding:0}
 .my-chl li{border-bottom:1px solid var(--line-2)}
 .my-chl li:last-child{border-bottom:0}
