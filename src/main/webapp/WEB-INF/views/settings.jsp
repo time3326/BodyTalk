@@ -38,8 +38,11 @@
       document.getElementById('avClose').onclick = function () { dim.hidden = true; };
       dim.addEventListener('click', function (e) { if (e.target === dim) dim.hidden = true; });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dim.hidden = true; });
+      if (/[?&]avatar=1/.test(location.search)) dim.hidden = false;   // 12/03 앱 내 메뉴 [만두 바꾸기]로 들어오면 바로 열기
     })();
     </script>
+    <%-- 12/03 앱만: [개인정보 수정]·[만두 바꾸기]는 위 내 메뉴(프로필 창)에 있으니 여기서는 숨김 --%>
+    <style>@media (max-width: 720px) { .my-top { display: none; } }</style>
   </div></div>
 
   <div class="grid2">

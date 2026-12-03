@@ -66,6 +66,8 @@
   <div class="pf-head"><i class="nick-av"><img src="${ctx}/img/mandu/m${me.avatar}.png" alt=""></i><span><b>${fn:escapeXml(me.nickname)}님</b><small>아이디 ${fn:escapeXml(me.memberId)}</small></span></div>
   <a class="big" href="${ctx}/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>내 정보</a>
   <a href="${ctx}/settings/profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/></svg>개인정보 수정</a>
+  <%-- 12/03 앱만: 만두 바꾸기 → 내 정보에서 만두 고르기 창을 바로 열어 줌 --%>
+  <a href="${ctx}/settings?avatar=1"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="14" rx="8" ry="6"/><path d="M8 9c1-3 3-5 4-5s3 2 4 5"/></svg>만두 바꾸기</a>
   <a href="${ctx}/support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h6"/></svg>고객센터</a>
   <a href="${ctx}/logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>로그아웃</a>
 </div>
