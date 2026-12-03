@@ -29,7 +29,7 @@
 <header style="position: relative; z-index: 1; background: rgba(19,32,27,0.55)">
 <nav aria-label="주 메뉴" style="max-width: 1200px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 40px">
 <a href="${ctx}/" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 20px">
-<span style="width: 34px; height: 34px; border-radius: 10px; background: #0B7A5F; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg></span>바디톡</a>
+<img src="${ctx}/img/logo.png?v=1203" alt="" width="34" height="34" style="display: block; width: 34px; height: 34px">바디톡</a>
 <div class="lp-menu" style="display: flex; flex-wrap: wrap; gap: 4px 28px; flex: 1 1 auto; font-size: 15px">
 <a href="#features" style="color: #FFFFFF; text-decoration: none">서비스 소개</a>
 <a href="#how" style="color: #FFFFFF; text-decoration: none">이용 방법</a>
