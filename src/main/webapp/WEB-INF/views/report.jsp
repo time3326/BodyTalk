@@ -8,9 +8,14 @@
 <bt:gnb active="report"/>
 <main class="wrap page">
   <div class="phead"><div><h1>목표 리포트</h1>
+  <%-- 12/03 휴대폰만: 기록 탭처럼 [비만두 목표 가이드] 접기 줄 (웹은 아래 코치 비만두 상자 그대로). 제목과 날짜 줄 사이에 둬서 휴대폰에선 가이드 → 날짜 순 --%>
+  <details class="rc-fold rp-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/coach-blue-face.png" alt=""></span><span class="rf-tx"><b>비만두 목표 가이드</b><small>체성분을 저장하면 그래프가 바뀌어요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+    <ul class="rf-list">
+      <li><b>기록되는 것</b><span>[기록 › 체성분]에 저장할 때마다 그래프에 점이 하나 생겨요.<br>진행률 · 예상 도달일 · 체성분 변화도 다시 계산돼요.</span></li>
+      <li><b>목표 바꾸기</b><span>[내 정보]에서 목표 체중 · 기간을 바꾸면 그래프도 같이 바뀌어요.</span></li>
+    </ul>
+  </details>
     <c:if test="${goal != null}"><p class="sub num">${fn:escapeXml(goal.goalType)} · <bt:date value="${goal.startDate}" pattern="M/d"/> ~ <c:choose><c:when test="${goal.targetDate != null}"><bt:date value="${goal.targetDate}" pattern="M/d"/> · ${goal.totalWeeks()}주 중 ${goal.currentWeek()}주차</c:when><c:otherwise>목표 체지방률 ${goal.targetText()}</c:otherwise></c:choose></p></c:if></div>
-    <%-- 11/30 휴대폰만: [비만두 목표 가이드] → 아래에서 올라오는 안내 창 (PC는 아래 코치 비만두 상자 그대로) --%>
-    <button class="btn sm rp-guide" type="button" id="guideOpen" aria-controls="guideSheet"><img src="${ctx}/img/char/coach-blue.png" alt="">비만두 목표 가이드</button>
     </div>
 
   <c:choose>
@@ -104,19 +109,14 @@
     .pg-lab b.o { color: #C2410C; }
     .pg-plain { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-3); }
     .pg-plain b { font-size: 16px; color: var(--ink); }
-    /* 11/30 휴대폰만: 코치 비만두 상자 대신 [비만두 목표 가이드] 버튼 + 아래 창 */
-    .rp-guide { display: none; }
+    /* 12/03 휴대폰만: 제목 '목표 리포트' 숨김, 코치 비만두 상자 대신 위 접기 줄(.rc-fold, app.css) */
     @media (max-width: 720px) {
-      .phead { position: relative; }
-      .rp-guide { display: inline-flex; align-items: center; gap: 6px; position: absolute; right: 0; top: 20px; height: 40px; padding: 0 14px 0 6px; border-radius: 20px; font-size: 13px; font-weight: 600; }
-      .rp-guide img { width: 30px; height: 30px; object-fit: contain; mix-blend-mode: multiply; }
+      .phead h1 { display: none; }
+      .phead { padding-bottom: 12px; }
+      .phead > div { width: 100%; }
+      .rp-fold { margin-bottom: 12px; }
+      .phead .sub { margin-top: 0; }
       .co-intro { display: none; }
-      .rp-sheet { top: 50%; bottom: auto; left: 16px; right: 16px; transform: translateY(-50%); border-radius: 16px; padding: 22px 20px 20px; max-height: 84dvh; }   /* 가운데 팝업 */
-      .rp-sheet .grab { display: none; }
-      .rp-sheet .co-head { display: flex; gap: 12px; align-items: center; }
-      .rp-sheet .co-head img { width: 64px; height: 64px; object-fit: contain; mix-blend-mode: multiply; flex: none; }
-      .rp-sheet .co-head h3 { margin: 0; }
-      .rp-sheet .co-role { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); }
     }
   </style>
   <div class="grid2 mt32">
@@ -212,27 +212,6 @@
     });
   </script>
   </c:if>
-  <%-- 11/30 휴대폰 [비만두 목표 가이드] 창 (AI 코치 가이드 창과 같은 모양) --%>
-  <div class="sheet-bg" id="guideBg" hidden></div>
-  <div class="sheet rp-sheet" id="guideSheet" role="dialog" aria-modal="true" aria-labelledby="guideH" hidden>
-    <div class="grab"></div>
-    <div class="co-head"><img src="${ctx}/img/char/coach-blue.png" alt=""><div><h3 id="guideH">코치 비만두</h3><p class="co-role">목표 리포트 안내</p></div></div>
-    <ul>
-      <li><b>기록되는 것</b>[기록 › 체성분]에 저장할 때마다 그래프에 점이 하나 생기고, 진행률 · 예상 도달일 · 체성분 변화가 다시 계산돼요.</li>
-      <li><b>목표 바꾸기</b>[내 정보]에서 목표 체중 · 기간을 바꾸면 그래프도 같이 바뀌어요.</li>
-    </ul>
-    <button class="btn dark" type="button" id="guideClose">닫기</button>
-  </div>
-  <script>
-  (function () {
-    var bg = document.getElementById('guideBg'), sh = document.getElementById('guideSheet'), op = document.getElementById('guideOpen');
-    function show(v) { bg.hidden = sh.hidden = !v; if (v) document.getElementById('guideClose').focus(); else op.focus(); }
-    op.addEventListener('click', function () { show(true); });
-    bg.addEventListener('click', function () { show(false); });
-    document.getElementById('guideClose').addEventListener('click', function () { show(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sh.hidden) show(false); });
-  })();
-  </script>
 </main>
 </body>
 </html>
