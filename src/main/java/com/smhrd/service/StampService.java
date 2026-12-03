@@ -96,9 +96,27 @@ public class StampService {
         // 오늘 도장: 오늘 줄의 만두를 도장 만두로 맞춤
         if (mealDays.containsKey(today)) syncToday(m, today, mealDays.get(today).size(), d.avatar);
         Map<LocalDate, Integer> avatars = new HashMap<>();
-        for (DailyCheck c : checks.findByMember_MemberIdOrderByCheckDateAsc(memberId))
+        Map<LocalDate, DailyCheck> rows = new HashMap<>();
+        for (DailyCheck c : checks.findByMember_MemberIdOrderByCheckDateAsc(memberId)) {
+            rows.put(c.getCheckDate(), c);
             if (c.getAvatarNo() != null) avatars.put(c.getCheckDate(), c.getAvatarNo());
+        }
         if (cur == null) { d.state = "DONE"; return d; }
+        // 12/3 지난 도장인데 만두가 비어 있으면(그날 도장판을 안 열었음) 지금 찍을 만두로 고정 저장
+        //      → 나중에 [찍을 만두 바꾸기]를 해도 지난 도장은 안 바뀜
+        for (LocalDate x = cur.getStartDate(); x.isBefore(today); x = x.plusDays(1)) {
+            if (!mealDays.containsKey(x) || avatars.containsKey(x)) continue;
+            DailyCheck c = rows.get(x);
+            if (c == null) {
+                c = new DailyCheck();
+                c.setMember(m);
+                c.setCheckDate(x);
+                c.setMealCount(mealDays.get(x).size());
+            }
+            c.setAvatarNo(d.avatar);
+            checks.save(c);
+            avatars.put(x, d.avatar);
+        }
         d.sp10 = nz(cur.getSp10());
         d.sp20 = nz(cur.getSp20());
         d.sp30 = nz(cur.getSp30());
