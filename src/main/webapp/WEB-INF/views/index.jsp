@@ -8,7 +8,7 @@
 <title>바디톡 - AI 건강 코칭</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="${ctx}/img/favicon.svg">
-<link rel="stylesheet" href="${ctx}/css/app.css?v=1203l">
+<link rel="stylesheet" href="${ctx}/css/app.css?v=1203m">
 <link rel="stylesheet" href="${ctx}/css/landing.css?v=1126b">
 </head>
 <body>
