@@ -27,6 +27,18 @@
 .rl-g .rule dd{word-break:keep-all}
 @media (max-width:720px){.rl-br{display:none}}   /* 12/03 규칙 줄바꿈은 웹만, 앱 [규칙 보기] 창은 그대로 */
 .rl-g .rl-lock{margin:0 0 14px;font-size:13px;line-height:1.5;word-break:keep-all}   /* 12/03 시작일 잠금 안내를 규칙 칸 안으로 */
+/* 12/03 웹만: 위쪽 초록 태그·날짜 줄 숨김, 도장 수 칸을 '현재 진행 중인 도장판 / 날짜 / n개 / 30칸'으로 */
+.dx-web{display:none}
+@media (min-width:721px){
+  .ds-head .st{display:none}
+  .ds-head.on-board .sub{display:none}
+  .ds-head h1{margin-top:0!important}
+  .dx-app{display:none}
+  .dx-h p.dx-web{display:block}
+  .dx-web .now-k{display:block;font-size:15px;font-weight:700;color:var(--ink)}
+  .dx-web .now-d{display:block;font-size:14px;color:var(--ink-3);margin:1px 0 6px}
+  .dx-web b.big em{font-style:normal;color:#E8A33D}
+}
 .ds-lock-m{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:var(--bg-2);color:var(--ink-3);font-size:13px;line-height:1.5}
 @media (max-width:720px){
   .ds-head.on-board,.ds-lock,.dz-rule-aside,.back.ds-back{display:none}
@@ -141,7 +153,9 @@ ${rules}
         <c:when test="${s.waiting}"><p class="ds-wait"><bt:date value="${s.start}" pattern="M월 d일 (E)"/>부터 시작해요. 그날 식단을 기록하면 첫 도장이 찍혀요.</p></c:when>
       </c:choose>
       <div class="dx-h">
-        <p>이번 판 출석 도장<b class="big num">${s.count}개<span>/ 30칸<c:if test="${s.running}"> · 남은 ${s.left}일 동안 최대 ${s.maxCount}개</c:if></span></b></p>
+        <p class="dx-app">이번 판 출석 도장<b class="big num">${s.count}개<span>/ 30칸<c:if test="${s.running}"> · 남은 ${s.left}일 동안 최대 ${s.maxCount}개</c:if></span></b></p>
+        <%-- 12/03 웹만: 현재 진행 중인 도장판 / 날짜 / n개 / 30칸 (숫자 주황). 앱은 위 dx-app 그대로 --%>
+        <p class="dx-web"><span class="now-k">${s.waiting ? '시작 전인 도장판' : '현재 진행 중인 도장판'}</span><span class="now-d"><bt:date value="${s.start}" pattern="M월 d일 (E)"/> ~ <bt:date value="${s.end}" pattern="M월 d일 (E)"/></span><b class="big num"><em>${s.count}</em>개<span>/ 30칸</span></b></p>
         <div class="ms-row">
           <div class="b ${s.b10 ? 'on' : 'off'}"><img src="${ctx}/img/badge-10d.png" alt="10D 배지"><c:if test="${s.sp10 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp10}.png" alt=""></c:if><span><b>도장 10개</b>${s.b10Text}</span></div>
           <div class="b ${s.b20 ? 'on' : 'off'}"><img src="${ctx}/img/badge-20d.png" alt="20D 배지"><c:if test="${s.sp20 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp20}.png" alt=""></c:if><span><b>도장 20개</b>${s.b20Text}</span></div>
