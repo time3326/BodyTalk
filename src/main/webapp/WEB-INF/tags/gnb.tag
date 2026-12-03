@@ -10,7 +10,7 @@
   <c:if test="${isAdmin}">
   <div class="gnb-in gnb-admin">
     <a class="logo" href="${ctx}/admin/inquiries">
-      <span class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>바디톡<span class="adm-tag" style="margin-left:8px;font-size:12px;font-weight:600;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px">관리자</span>
+      <span class="logo-mark" aria-hidden="true"></span>바디톡<span class="adm-tag" style="margin-left:8px;font-size:12px;font-weight:600;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px">관리자</span>
     </a>
     <nav class="menu" aria-label="관리자 메뉴">
       <a href="${ctx}/admin/inquiries" class="${active == 'admin' ? 'on' : ''}">문의 관리</a>
@@ -27,7 +27,7 @@
   <c:if test="${!isAdmin}">
   <div class="gnb-in">
     <a class="logo" href="${ctx}/home">
-      <span class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>바디톡
+      <span class="logo-mark" aria-hidden="true"></span>바디톡
     </a>
     <nav class="menu" aria-label="주 메뉴">
       <a href="${ctx}/home" class="${active == 'home' ? 'on' : ''}">홈</a>

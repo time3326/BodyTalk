@@ -1599,3 +1599,7 @@ body:has(.home){background:#F3F5F4}
 .daily.dd .act.dd-pre{align-items:stretch;min-width:220px}
 .daily.dd .act.dd-pre .dd-n{margin-bottom:6px}
 @media (max-width:900px){.daily.dd .dd-mid.empty{display:none}}
+/* 12/03 새 로고(초록 말풍선 + 덤벨) 28px, 웹·앱 위 메뉴 (그림 static/img/logo.png) */
+.logo-mark{background:url(../img/logo.png?v=1203) center/cover no-repeat;border-radius:0}
+/* 12/03 도장판 시작 전: '시작 전'과 밑 글씨 가운데 정렬 */
+.daily.dd .act.dd-pre .dd-n{text-align:center}
