@@ -1584,7 +1584,7 @@ body:has(.home){background:#F3F5F4}
 @media (max-width:1100px){.rw-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:720px){.rc-web{display:none}}
 
-/* 12/03 웹 위 메뉴 프로필 버튼 조금 크게 (만두 28→36px, 글씨 13→15px, ⌄ 14→16px) */
-.pf-btn{font-size:15px;gap:8px;padding:4px 12px 4px 4px}
-.pf-btn .nick-av{width:36px;height:36px}
-.pf-btn svg{width:16px;height:16px}
+/* 12/03 웹 위 메뉴 프로필 버튼 조금 크게 (만두 28→32px, 글씨 13→14px, ⌄ 14→15px) */
+.pf-btn{font-size:14px;gap:8px;padding:4px 12px 4px 4px}
+.pf-btn .nick-av{width:32px;height:32px}
+.pf-btn svg{width:15px;height:15px}
