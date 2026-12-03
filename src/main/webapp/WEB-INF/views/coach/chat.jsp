@@ -39,6 +39,25 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
 .regen-bar { flex: none; padding: 10px 12px 0; background: #fff; border-top: 1px solid var(--line); }
 .regen-bar .btn { width: 100%; }
 .regen-bar + .composer { border-top: 0; }
+/* 12/03 추천에 반영할 내용: 칸 제목 아이콘 · 초록 테두리 버튼 · 고른 장소 연한 초록 (웹·앱) */
+.cp-sec { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line-2); }
+.cp-sec.first { margin-top: 14px; padding-top: 0; border-top: 0; }
+.cp-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.cp-h i { width: 26px; height: 26px; border-radius: 8px; background: #E6F4EF; display: flex; align-items: center; justify-content: center; flex: none; }
+.cp-h i svg { width: 15px; height: 15px; stroke: #0B7A5F; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cp-h .opt { font-weight: 400; font-size: 12px; color: var(--ink-3); }
+.btn.add-btn { height: 44px; padding: 0 16px; background: #fff; border: 1.5px solid #0B7A5F; color: var(--ink); border-radius: 8px; }
+.btn.add-btn:hover, .btn.go-btn:hover { background: #F2FAF6; }
+.btn.add-btn:active, .btn.go-btn:active { background: #0B7A5F; color: #fff; }
+body.coach-chat .place .chip { height: 36px; padding: 0 16px; font-size: 14px; }
+body.coach-chat .place .chip.on { background: #E6F4EF; border-color: #0B7A5F; color: #075C47; font-weight: 700; outline: none; box-shadow: inset 0 0 0 1px #0B7A5F; }
+.btn.go-btn { background: #fff; border: 1.5px solid #0B7A5F; color: var(--ink); height: 48px; font-size: 15px; border-radius: 10px; }
+.go-note { text-align: center; }
+/* 12/03 대화창 + · 보내기 ↑ 동그랗게, 보내기는 흰 바탕 + 초록 → 올리거나 누르면 초록 채움 */
+body.coach-chat .composer .sq { border-radius: 50%; }
+body.coach-chat .composer .sq:not(.dark):hover { border-color: #0B7A5F; color: #0B7A5F; }
+body.coach-chat .composer .sq.dark { background: #fff; border: 1.5px solid #0B7A5F; color: #0B7A5F; font-size: 18px; transition: background .15s, color .15s; }
+body.coach-chat .composer .sq.dark:hover, body.coach-chat .composer .sq.dark:active, body.coach-chat .composer .sq.dark:focus-visible { background: #0B7A5F; color: #fff; }
 </style></head>
 <body class="coach-chat">
 <%-- S-12 AI 코치 채팅 (coach_chat_01) · 값: chatToday (chatbot_log), todayPlan, coachMemory. 답변은 FastAPI(LLM+RAG) --%>
@@ -83,13 +102,14 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
         </div>
         <ul class="co-can">
           <li><b>물어보기</b><span>먹은 음식, 운동 방법, 몸 상태를 편하게 물어보세요.<br>예) "오늘 저녁 뭐 먹을까?"</span></li>
-          <li><b>추천 바꾸기</b><span>아래에 못 먹는 음식 · 못 하는 운동 · 운동 장소를 넣고 [이대로 추천 받기]를 누르면 홈 추천이 바뀌어요.</span></li>
+          <li><b>추천 바꾸기</b><span>아래에 못 먹는 음식 · 못 하는 운동 · 운동 장소를 넣고<br>[이대로 추천 받기]를 누르면 홈 추천이 바뀌어요.</span></li>
           <li><b>사진으로 기록</b><span>대화창 왼쪽 + 를 누르면 식단 기록 화면으로 가요.</span></li>
         </ul>
       </div>
       <div class="box">
         <h2>추천에 반영할 내용</h2>
-        <p class="label" style="margin-top:0">못 먹는 음식</p>
+        <div class="cp-sec first">
+        <p class="cp-h"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 1-3 4-3 7 0 2 1 3 3 3"/></svg></i>못 먹는 음식</p>
         <div class="chips">
           <c:forEach var="f" items="${avoidFoods}">
           <form action="${ctx}/coach/preference/remove" method="post" style="display:inline">
@@ -102,9 +122,11 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
         <form class="row mt8" action="${ctx}/coach/preference/add" method="post">
           <input type="hidden" name="type" value="AVOID_FOOD">
           <div class="field" style="flex:1"><input name="item" placeholder="예: 우유, 새우" maxlength="100" required></div>
-          <button class="btn sm" type="submit">추가</button>
+          <button class="btn sm add-btn" type="submit">추가</button>
         </form>
-        <p class="label">못 하는 운동</p>
+        </div>
+        <div class="cp-sec">
+        <p class="cp-h"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg></i>못 하는 운동</p>
         <div class="chips">
           <c:forEach var="x" items="${avoidExercises}">
           <form action="${ctx}/coach/preference/remove" method="post" style="display:inline">
@@ -117,15 +139,19 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
         <form class="row mt8" id="exAddForm" action="${ctx}/coach/preference/add" method="post">
           <input type="hidden" name="type" value="AVOID_EXERCISE">
           <div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div>
-          <button class="btn sm" type="submit">추가</button>
+          <button class="btn sm add-btn" type="submit">추가</button>
         </form>
+        </div>
         <%-- 11/27 오늘만 제외한 음식·운동 (모델 todayAvoids: 문자열 목록, 없으면 칸 숨김. 자정이 지나면 서버가 빼서 보여 줌) --%>
         <c:if test="${not empty todayAvoids}">
-        <p class="label">오늘만 제외 <span class="opt">(자정에 사라져요)</span></p>
+        <div class="cp-sec">
+        <p class="cp-h"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i>오늘만 제외 <span class="opt">(자정에 사라져요)</span></p>
         <div class="chips"><c:forEach var="ta" items="${todayAvoids}"><span class="chip">${fn:escapeXml(ta)}</span></c:forEach></div>
+        </div>
         </c:if>
-        <p class="label">운동 장소</p>
-        <div class="chips">
+        <div class="cp-sec">
+        <p class="cp-h"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></i>운동 장소</p>
+        <div class="chips place">
           <c:forEach var="pl" items="집,야외,헬스장,모두">
           <form action="${ctx}/coach/preference/exercise-place" method="post" style="display:inline">
             <input type="hidden" name="place" value="${pl}">
@@ -133,12 +159,12 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
           </form>
           </c:forEach>
         </div>
-        <p class="note mt8">고른 장소에서 할 수 있는 운동만 추천해요. 모두를 고르면 장소 상관없이 추천해요.</p>
+        </div>
         <form action="${ctx}/coach/regenerate" method="post"
               onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='추천을 만들고 있어요… (10~30초)';">
-          <button class="btn dark full mt16" type="submit">이대로 추천 받기</button>
+          <button class="btn go-btn full mt16" type="submit">이대로 추천 받기</button>
         </form>
-        <p class="note mt8">누르면 바뀐 추천이 홈 화면에 나와요.</p>
+        <p class="note mt8 go-note">누르면 바뀐 추천이 홈 화면에 나와요.</p>
       </div>
     </aside>
   </div>
