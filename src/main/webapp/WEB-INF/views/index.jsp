@@ -112,7 +112,6 @@
 <div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 10px">
 <h2 id="cta-h" style="margin: 0; font-size: 30px; line-height: 1.4; font-weight: 700; letter-spacing: -0.02em">오늘부터 기록을 시작해 보세요</h2>
-<span style="color: #4A5752">기본 기록과 하루 5번 AI 코칭은 무료예요.</span>
 </div>
 <a href="${ctx}/signup" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: #0E1A16; color: #FFFFFF; text-decoration: none; font-weight: 600">무료로 시작하기</a>
 </div>

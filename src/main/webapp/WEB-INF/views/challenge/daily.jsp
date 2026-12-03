@@ -7,7 +7,8 @@
 /* 12/2 앱(720px 이하): 태그·제목·기간·잠금 안내를 숨기고, 챌린지 목록 줄 오른쪽 흰 [규칙 보기] 버튼 → 아래에서 올라오는 창(.sheet, app.css). 오른쪽 규칙 칸도 숨김 */
 .ds-mbar{display:none}
 /* 12/03 웹 오른쪽 규칙: 왼쪽 '오늘' 카드(.dz-today.on)와 같은 크림 카드 + 골드 만두가 설명, 펼치면 흰 말풍선 (앱은 이 칸 숨김) */
-.rl-sp{margin-bottom:10px;visibility:hidden}
+/* 12/03 웹만: '오늘' 제목·날짜, 아래 스페셜 안내 글 숨김 (앱은 그대로) */
+@media (min-width:721px){.dz-pc-hide{display:none}}
 .rl-g{border:1px solid #EFE0B8;border-radius:14px;background:#FFFBF0;transition:border-color .15s}
 .rl-g:hover,.rl-g[open]{border-color:#E2C784}
 .rl-g summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;padding:16px 18px}
@@ -174,7 +175,7 @@ ${rules}
 
     <div class="grid-main">
       <div>
-        <div class="spread" style="margin-bottom:10px"><h2 style="margin:0">오늘</h2><span class="small muted"><bt:date value="${s.today}" pattern="M월 d일 (E)"/></span></div>
+        <div class="spread dz-pc-hide" style="margin-bottom:10px"><h2 style="margin:0">오늘</h2><span class="small muted"><bt:date value="${s.today}" pattern="M월 d일 (E)"/></span></div>
         <c:choose>
           <c:when test="${s.spWait > 0}">
         <div class="dz-today sp-turn">
@@ -203,12 +204,11 @@ ${rules}
         </div>
           </c:otherwise>
         </c:choose>
-        <p class="note mt8"><c:choose><c:when test="${s.count >= 30}">30칸을 모두 채웠어요!</c:when><c:otherwise>다음 스페셜 만두까지 도장 ${10 - s.count % 10}개 · ${s.count - s.count % 10 + 10}번째 도장에 직접 골라 붙여요</c:otherwise></c:choose></p>
+        <p class="note mt8 dz-pc-hide"><c:choose><c:when test="${s.count >= 30}">30칸을 모두 채웠어요!</c:when><c:otherwise>다음 스페셜 만두까지 도장 ${10 - s.count % 10}개 · ${s.count - s.count % 10 + 10}번째 도장에 직접 골라 붙여요</c:otherwise></c:choose></p>
       </div>
       <aside>
         <section class="dz-rule-aside">
-          <div class="spread rl-sp" aria-hidden="true"><h2 style="margin:0">&nbsp;</h2></div>
-          <details class="rl-g"><summary><span class="me"><img src="${ctx}/img/char/gold-mandu.png" alt="골드 만두"></span><span class="t"><b>골드 만두의 도장 규칙</b><span>1끼 = 도장 1개 · 10·20·30번째는 스페셜</span></span><span class="ch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+          <details class="rl-g"><summary><span class="me"><img src="${ctx}/img/char/gold-mandu.png" alt="골드 만두"></span><span class="t"><b>데일리 도장 규칙</b><span>1끼 = 도장 1개 · 10·20·30번째는 스페셜</span></span><span class="ch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
             <div class="say">
 ${rules}
             </div>
