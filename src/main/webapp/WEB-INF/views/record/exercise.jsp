@@ -24,7 +24,7 @@
   <%-- 11/25 안내 카드는 접어 두고 [비만두 운동 가이드 보기]를 누르면 펼침 --%>
   <%-- 12/03 웹: 비만두 그림 + 이 화면에서 할 수 있는 것 5칸 (휴대폰은 아래 접기 줄) --%>
   <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-exercise.png" alt="" width="180" height="140"><div class="rw-body">
-    <p class="rw-h"><b>비만두 운동 가이드</b><span>이 화면에서 할 수 있는 것</span></p>
+    <p class="rw-h"><b>비만두 운동 가이드</b></p>
     <ul class="rw-list">
       <li><b>찾기</b><span>이름으로 검색하거나 전체·근력·유산소·맨몸으로 골라 봐요.</span></li>
       <li><b>체크</b><span>운동을 체크하면 오른쪽 '추가한 운동 · 아직 저장 전' 칸에 담겨요.</span></li>

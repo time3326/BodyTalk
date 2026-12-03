@@ -132,7 +132,7 @@
   <%-- 11/25 안내 카드는 접어 두고 [비만두 식단 가이드 보기]를 누르면 펼침 --%>
   <%-- 12/03 웹: 비만두 그림 + 이 화면에서 할 수 있는 것 5칸 (휴대폰은 아래 접기 줄) --%>
   <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rw-body">
-    <p class="rw-h"><b>비만두 식단 가이드</b><span>이 화면에서 할 수 있는 것</span></p>
+    <p class="rw-h"><b>비만두 식단 가이드</b></p>
     <ul class="rw-list">
       <li><b>사진 올리기</b><span>사진 속 음식을 찾아 1인분씩 목록에 담아요.<br>못 찾은 음식은 칩을 눌러 후보에서 골라요.</span></li>
       <li><b>이름 검색</b><span>검색칸에 음식 이름을 쓰고 [음식 추가]를 눌러요.</span></li>
