@@ -131,7 +131,7 @@
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 식단 가이드 보기]를 누르면 펼침 --%>
   <%-- 12/03 웹: 비만두 그림 + 이 화면에서 할 수 있는 것 5칸 (휴대폰은 아래 접기 줄) --%>
-  <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rw-body">
+  <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-meal.png?v=1203" alt="" width="180" height="140"><div class="rw-body">
     <p class="rw-h"><b>비만두 식단 가이드</b></p>
     <ul class="rw-list">
       <li><b>사진 올리기</b><span>사진 속 음식을 찾아 1인분씩 목록에 담아요.<br>못 찾은 음식은 칩을 눌러 후보에서 골라요.</span></li>
@@ -141,7 +141,7 @@
       <li><b>오늘 칼로리</b><span>오늘 먹은 합계와 하루 권장 칼로리, 남은 칼로리를 아래에서 봐요.</span></li>
     </ul>
   </div></div>
-  <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-meal-face.png" alt=""></span><span class="rf-tx"><b>비만두 식단 가이드</b><small>사진 한 장이면 음식이 담겨요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+  <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-meal-face.png?v=1203" alt=""></span><span class="rf-tx"><b>비만두 식단 가이드</b><small>사진 한 장이면 음식이 담겨요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <%-- 12/03 앱에서 펼치면 그림 없이 이 화면에서 쓰는 기능만 --%>
   <ul class="rf-list">
     <li><b>사진 올리기</b><span>사진 속 음식을 찾아 1인분씩 목록에 담아요. 못 찾은 음식은 칩을 눌러 후보에서 골라요.</span></li>

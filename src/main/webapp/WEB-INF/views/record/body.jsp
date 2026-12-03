@@ -96,7 +96,7 @@
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 체성분 가이드 보기]를 누르면 펼침 --%>
   <%-- 12/03 웹: 비만두 그림 + 이 화면에서 할 수 있는 것 5칸 (휴대폰은 아래 접기 줄) --%>
-  <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rw-body">
+  <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-body.png?v=1203" alt="" width="180" height="140"><div class="rw-body">
     <p class="rw-h"><b>비만두 체성분 가이드</b></p>
     <ul class="rw-list">
       <li><b>캡처 올리기</b><span>측정 결과 화면을 올리면 숫자를 읽어 칸을 채워요.<br>맞는지 꼭 확인해 주세요.</span></li>
@@ -106,7 +106,7 @@
       <li><b>7일마다</b><span>직접 잰 지 7일이 지나면 위에 알림이 떠요.</span></li>
     </ul>
   </div></div>
-  <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-body-face.png" alt=""></span><span class="rf-tx"><b>비만두 체성분 가이드</b><small>캡처를 올리면 숫자가 채워져요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+  <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-body-face.png?v=1203" alt=""></span><span class="rf-tx"><b>비만두 체성분 가이드</b><small>캡처를 올리면 숫자가 채워져요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <%-- 12/03 앱에서 펼치면 그림 없이 이 화면에서 쓰는 기능만 --%>
   <ul class="rf-list">
     <li><b>캡처 올리기</b><span>측정 결과 화면을 올리면 숫자를 읽어 칸을 채워요. 맞는지 꼭 확인해 주세요.</span></li>
