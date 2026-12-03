@@ -16,7 +16,6 @@
 <main class="wrap page">
   <div class="phead"><div>
     <h1>내 정보</h1>
-    <div class="my-top"><a class="btn sm" href="${ctx}/settings/profile">개인정보 수정</a><button class="btn sm" type="button" id="avOpen">만두 바꾸기</button></div>
     <%-- 12/2 내 만두 고르기 창 (광택 만두 20색). 고르면 상단 닉네임 앞·휴대폰 내 정보 아이콘이 바뀜 --%>
     <div class="av-dim" id="avDim" hidden>
       <form class="av-sheet" action="${ctx}/settings/avatar" method="post" role="dialog" aria-modal="true" aria-labelledby="avTitle">
@@ -34,7 +33,8 @@
     <script>
     (function () {
       var dim = document.getElementById('avDim');
-      document.getElementById('avOpen').onclick = function () { dim.hidden = false; };
+      var avOpen = document.getElementById('avOpen');   // 12/03 위 버튼 삭제 → 프로필 메뉴 [만두 바꾸기](?avatar=1)로 열림
+      if (avOpen) avOpen.onclick = function () { dim.hidden = false; };
       document.getElementById('avClose').onclick = function () { dim.hidden = true; };
       dim.addEventListener('click', function (e) { if (e.target === dim) dim.hidden = true; });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dim.hidden = true; });
@@ -42,7 +42,6 @@
     })();
     </script>
     <%-- 12/03 앱만: [개인정보 수정]·[만두 바꾸기]는 위 내 메뉴(프로필 창)에 있으니 여기서는 숨김 --%>
-    <style>@media (max-width: 720px) { .my-top { display: none; } }</style>
   </div></div>
 
   <div class="grid2">
