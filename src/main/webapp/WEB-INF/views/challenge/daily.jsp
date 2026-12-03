@@ -25,6 +25,8 @@
 .rl-g .rule{grid-template-columns:84px 1fr;gap:10px 12px;font-size:14px}
 .rl-g .rule dt{color:#8A6A35;font-weight:600}
 .rl-g .rule dd{word-break:keep-all}
+@media (max-width:720px){.rl-br{display:none}}   /* 12/03 규칙 줄바꿈은 웹만, 앱 [규칙 보기] 창은 그대로 */
+.rl-g .rl-lock{margin:0 0 14px;font-size:13px;line-height:1.5;word-break:keep-all}   /* 12/03 시작일 잠금 안내를 규칙 칸 안으로 */
 .ds-lock-m{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:var(--bg-2);color:var(--ink-3);font-size:13px;line-height:1.5}
 @media (max-width:720px){
   .ds-head.on-board,.ds-lock,.dz-rule-aside,.back.ds-back{display:none}
@@ -101,12 +103,12 @@
   <c:otherwise>
     <c:set var="rules">
             <dl class="rule">
-              <dt>시작</dt><dd>시작할 날을 누르면 그날부터 바로 30일이 한 판이에요. 진행 중에는 바꿀 수 없어요</dd>
-              <dt>출석 도장</dt><dd>그날 식단을 <b>1끼라도</b> 기록하면 도장 1개. 칼로리는 따지지 않아요. 날이 지난 뒤 넣은 기록은 안 세요</dd>
-              <dt>만두</dt><dd>[찍을 만두 바꾸기]는 도장 만두만 바꿔요. 위 메뉴의 내 만두(프로필)와 지난 도장은 그대로예요</dd>
-              <dt>스페셜 만두</dt><dd><b>10·20·30번째 도장</b>은 반짝이 스페셜 만두 10종 중 하나를 골라 붙여요. 한 판에 같은 만두는 한 번만, 판이 끝나기 전까지 나중에 골라도 돼요</dd>
+              <dt>시작</dt><dd>시작할 날을 누르면 그날부터 바로 30일이 한 판이에요.</dd>
+              <dt>출석 도장</dt><dd>그날 식단을 <b>1끼라도</b> 기록하면 도장 1개. <br class="rl-br">칼로리는 따지지 않아요. <br class="rl-br">날이 지난 뒤 넣은 기록은 안 세요</dd>
+              <dt>만두</dt><dd>[찍을 만두 바꾸기]는 도장 만두만 바꿔요. <br class="rl-br">위 메뉴의 내 만두(프로필)와 지난 도장은 그대로예요</dd>
+              <dt>스페셜 만두</dt><dd><b>10·20·30번째 도장</b>은 반짝이 스페셜 만두 <br class="rl-br">10종 중 하나를 골라 붙여요. <br class="rl-br">한 판에 같은 만두는 한 번만, 판이 끝나기 전까지 <br class="rl-br">나중에 골라도 돼요</dd>
               <dt>빈 칸</dt><dd>기록 안 한 날은 빈 칸. 연속이 끊기는 건 없어요</dd>
-              <dt>배지</dt><dd>한 판에 도장 10개 → 10D, 20개 → 20D, 30칸 모두 → 30D 배지</dd>
+              <dt>배지</dt><dd>한 판에 도장 10개 → 10D, 20개 → 20D, <br class="rl-br">30칸 모두 → 30D 배지</dd>
               <dt>다음 판</dt><dd>30일이 끝나면 다시 시작할 날을 골라요</dd>
             </dl>
     </c:set>
@@ -137,7 +139,6 @@ ${rules}
       </c:if>
       <c:choose>
         <c:when test="${s.waiting}"><p class="ds-wait"><bt:date value="${s.start}" pattern="M월 d일 (E)"/>부터 시작해요. 그날 식단을 기록하면 첫 도장이 찍혀요.</p></c:when>
-        <c:otherwise><p class="ds-lock">진행 중에는 시작일을 바꿀 수 없어요 · <bt:date value="${s.end}" pattern="M월 d일 (E)"/>에 이번 판이 끝나면 새로 고를 수 있어요</p></c:otherwise>
       </c:choose>
       <div class="dx-h">
         <p>이번 판 출석 도장<b class="big num">${s.count}개<span>/ 30칸<c:if test="${s.running}"> · 남은 ${s.left}일 동안 최대 ${s.maxCount}개</c:if></span></b></p>
@@ -210,6 +211,7 @@ ${rules}
         <section class="dz-rule-aside">
           <details class="rl-g"><summary><span class="me"><img src="${ctx}/img/char/gold-mandu.png" alt="골드 만두"></span><span class="t"><b>데일리 도장 규칙</b><span>1끼 = 도장 1개 · 10·20·30번째는 스페셜</span></span><span class="ch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
             <div class="say">
+              <c:if test="${s.running}"><p class="ds-lock rl-lock">진행 중에는 시작일을 바꿀 수 없어요.<br><bt:date value="${s.end}" pattern="M월 d일 (E)"/>에 이번 판이 끝나면 새로 고를 수 있어요</p></c:if>
 ${rules}
             </div>
           </details>
