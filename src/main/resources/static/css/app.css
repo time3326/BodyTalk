@@ -1569,3 +1569,17 @@ body:has(.home){background:#F3F5F4}
   .rf-list b{font-size:13px;font-weight:700;color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){.rc-fold .rf-ch svg{transition:none}}
+
+/* 12/03 기록 3탭 웹 비만두 가이드: 왼쪽 그림 + '이 화면에서 할 수 있는 것' 5칸 (휴대폰 720px 이하는 접기 줄 .rc-fold) */
+.rc-web{display:flex;align-items:center;gap:20px;border:1px solid #CFE6DA;border-radius:16px;background:#fff;padding:12px 20px 12px 12px;margin:0 0 24px}
+.rc-web > img{height:132px;width:auto;flex:none;border-radius:10px;mix-blend-mode:multiply}
+.rw-body{flex:1;min-width:0}
+.rw-h{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.rw-h b{font-size:16px;color:var(--ink)}
+.rw-h span{font-size:13px;color:var(--ink-3)}
+.rw-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rw-list li{background:#F6FAF8;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink-3);word-break:keep-all}
+.rw-list li span{display:block}
+.rw-list b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+@media (max-width:1100px){.rw-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){.rc-web{display:none}}

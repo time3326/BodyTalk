@@ -60,7 +60,6 @@
 .fs-foot small{display:block;margin-top:9px;text-align:center;font-size:12px;color:var(--ink-4)}
 @media (prefers-reduced-motion:reduce){.fs-sheet,.fs-sheet.show,.fs-dim{transition:none}}
 /* 12/03 식단 탭 새 색: 바디톡 초록 + 흰 카드 (칙칙함 줄이기) — 웹·앱 같이 */
-.rec-tabs a.on{color:#075C47;border-bottom-color:#0B7A5F}
 .mu-sec{border-top:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px 20px;box-shadow:0 1px 2px rgba(14,26,22,.04)}
 .mu-sec h2{font-size:17px;letter-spacing:-.01em}
 .rc-guide{background:#fff}
@@ -135,7 +134,17 @@
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 식단 가이드 보기]를 누르면 펼침 --%>
-  <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rc-say"><b>먹은 음식을 사진이나 이름으로 추가해요</b><p>사진을 올리면 AI가 음식을 찾아 1인분으로 넣어 줘요. 사진만으로는 먹은 양을 알 수 없으니 인분은 아래 목록에서 바꿔 주세요. 칼로리·탄단지가 다르면 [수정]으로 바꾸고, 끼니를 고른 뒤 [끼니 저장]을 눌러 주세요. 파란 칩은 음식 목록에 없어서 직접 골라야 하는 음식이에요. 인식이 틀렸으면 [사진 바꾸기]로 다시 올려 주세요.</p></div></div>
+  <%-- 12/03 웹: 비만두 그림 + 이 화면에서 할 수 있는 것 5칸 (휴대폰은 아래 접기 줄) --%>
+  <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-meal.png" alt="" width="180" height="140"><div class="rw-body">
+    <p class="rw-h"><b>비만두 식단 가이드</b><span>이 화면에서 할 수 있는 것</span></p>
+    <ul class="rw-list">
+      <li><b>사진 올리기</b><span>사진 속 음식을 찾아 1인분씩 목록에 담아요.<br>못 찾은 음식은 칩을 눌러 후보에서 골라요.</span></li>
+      <li><b>이름 검색</b><span>검색칸에 음식 이름을 쓰고 [음식 추가]를 눌러요.</span></li>
+      <li><b>양 고치기</b><span>0.5~2인분을 고르고, 칼로리·탄단지가 다르면 [수정]으로 고쳐요.<br>[바꾸기]·[빼기]도 있어요.</span></li>
+      <li><b>끼니 저장</b><span>아침·점심·저녁·간식을 고르고 [끼니 저장]을 눌러요.</span></li>
+      <li><b>오늘 칼로리</b><span>오늘 먹은 합계와 하루 권장 칼로리, 남은 칼로리를 아래에서 봐요.</span></li>
+    </ul>
+  </div></div>
   <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-meal-face.png" alt=""></span><span class="rf-tx"><b>비만두 식단 가이드</b><small>사진 한 장이면 음식이 담겨요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <%-- 12/03 앱에서 펼치면 그림 없이 이 화면에서 쓰는 기능만 --%>
   <ul class="rf-list">

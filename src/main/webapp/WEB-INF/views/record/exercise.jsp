@@ -22,7 +22,17 @@
   <%@ include file="/WEB-INF/views/common/record-tabs.jspf" %>
   <%-- 11/20 비만두 안내 카드 --%>
   <%-- 11/25 안내 카드는 접어 두고 [비만두 운동 가이드 보기]를 누르면 펼침 --%>
-  <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-exercise.png" alt="" width="180" height="140"><div class="rc-say"><b>왼쪽에서 체크하면 오른쪽에 바로 담겨요</b><p>세트·횟수나 시간을 적고 [저장]을 눌러 주세요. 자세가 궁금하면 [영상]을 눌러 보세요.</p></div></div>
+  <%-- 12/03 웹: 비만두 그림 + 이 화면에서 할 수 있는 것 5칸 (휴대폰은 아래 접기 줄) --%>
+  <div class="rc-web rc-pc"><img src="${ctx}/img/char/rec-exercise.png" alt="" width="180" height="140"><div class="rw-body">
+    <p class="rw-h"><b>비만두 운동 가이드</b><span>이 화면에서 할 수 있는 것</span></p>
+    <ul class="rw-list">
+      <li><b>찾기</b><span>이름으로 검색하거나 전체·근력·유산소·맨몸으로 골라 봐요.</span></li>
+      <li><b>체크</b><span>운동을 체크하면 오른쪽 '추가한 운동 · 아직 저장 전' 칸에 담겨요.</span></li>
+      <li><b>양 고치기</b><span>세트×횟수나 시간(분)을 바꾸면 소모 칼로리가 바로 바뀌어요.<br>[빼기]로 뺄 수 있어요.</span></li>
+      <li><b>영상</b><span>[영상]을 누르면 자세를 볼 수 있어요.</span></li>
+      <li><b>저장</b><span>[저장]을 누르면 오늘 한 운동에 들어가요.<br>잘못 넣었으면 [삭제]해요.</span></li>
+    </ul>
+  </div></div>
   <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-exercise-face.png" alt=""></span><span class="rf-tx"><b>비만두 운동 가이드</b><small>체크하면 바로 아래에 담겨요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <%-- 12/03 앱에서 펼치면 그림 없이 이 화면에서 쓰는 기능만 --%>
   <ul class="rf-list">
