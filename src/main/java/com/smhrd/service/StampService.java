@@ -210,7 +210,10 @@ public class StampService {
         StampDto d = view(memberId);
         if (!d.isRunning()) return "진행 중인 도장판이 없어요";
         if (d.count < order) return order + "번째 도장을 찍은 뒤에 고를 수 있어요";
-        if (d.spOf(order) > 0) return "이미 스페셜 만두를 붙였어요";
+        // 12/3 붙인 그날(오늘이 그 번째 도장인 날) 안에는 다시 고를 수 있음. 다음 날부터는 고정
+        boolean todayTurn = d.todayStamp && d.count == order;
+        if (d.spOf(order) > 0 && !todayTurn) return "이미 스페셜 만두를 붙였어요 · 붙인 날에만 바꿀 수 있어요";
+        if (d.spOf(order) == no) return null;
         if (d.spUsed(no)) return "이번 판에 이미 붙인 만두예요";
         DailyRound r = current(memberId);
         r.setSp(order, no);

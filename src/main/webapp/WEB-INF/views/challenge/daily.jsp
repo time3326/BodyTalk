@@ -213,6 +213,7 @@ ${rules}
             </c:choose>
           </div>
           <div class="a">
+            <c:if test="${s.todaySp > 0}"><button class="btn gold" type="button" data-pick="${s.count}">스페셜 만두 바꾸기</button></c:if>   <%-- 12/3 붙인 그날만 --%>
             <button class="btn" type="button" id="pkOpen">찍을 만두 바꾸기</button>
             <c:if test="${!s.waiting}"><a class="btn${s.todayStamp ? '' : ' dark'}" href="${ctx}/record/meal">식단 기록하기</a></c:if>
           </div>
@@ -251,7 +252,7 @@ ${rules}
       <form class="pk spk" role="dialog" aria-modal="true" aria-labelledby="spH" method="post" action="${ctx}/challenge/daily/special" id="spForm">
         <input type="hidden" name="order" id="spOrder" value="${s.spWait}">
         <h3 id="spH"><span class="tag" id="spTag">${s.spWait}번째 도장</span>스페셜 만두 고르기</h3>
-        <p>반짝이 만두 중 하나를 골라 이번 칸에 붙여요. 붙인 뒤에는 바꿀 수 없어요.</p>
+        <p>반짝이 만두 중 하나를 골라 이번 칸에 붙여요. 붙인 날 안에는 다시 바꿀 수 있고, 다음 날부터는 그대로예요.</p>
         <div class="pk-g" id="spG">
           <c:forEach var="k" begin="1" end="10">
             <c:set var="used" value="${k == s.sp10 || k == s.sp20 || k == s.sp30}"/>
