@@ -53,6 +53,24 @@
   .notice-rm .nt-d{display:none;margin:14px 0 0}
   .notice-rm.open .nt-d{display:block}
 }
+/* 12/03 식단·운동과 같은 초록 톤 (웹·앱): 캡처 칸 = 식단 사진 칸 모양, 불러오기·저장 = 흰 바탕 + 초록 테두리 + 검정 글씨. 저장 아래 안내 문구 삭제 */
+.grid-main .stack label.drop{background:linear-gradient(135deg,#E6F4EF 0%,#F3F8EC 100%);border:1.5px dashed #A9D6C6;border-radius:16px;padding:20px;justify-content:flex-start;text-align:left;gap:16px}
+.grid-main .stack label.drop:hover{border-color:#0B7A5F}
+.drop .cam{display:grid;flex:none;width:56px;height:56px;border-radius:50%;background:#fff;place-items:center;box-shadow:0 2px 8px rgba(11,122,95,.18)}
+.drop .cam svg{width:26px;height:26px;fill:none;stroke:#0B7A5F;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.drop .ntxt{display:block;flex:1;min-width:0}
+.drop .ntxt b{display:block;font-size:17px;color:var(--ink);line-height:1.3}
+.drop .ntxt small{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+.drop .go{display:block;flex:none;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:700;font-size:14px;border-radius:999px;padding:10px 16px;white-space:nowrap}
+.grid-main .stack .btn.loadbtn{background:#fff;border:1.5px solid #0B7A5F;color:var(--ink);border-radius:16px;font-weight:700}
+.grid-main .stack .btn.loadbtn small{color:var(--ink-3);opacity:1;font-weight:500}
+#saveBtn{background:#fff;border:1.5px solid #0B7A5F;color:var(--ink);font-weight:700;height:52px!important;border-radius:12px}
+@media (max-width:720px){
+  .grid-main .stack label.drop{flex-wrap:wrap;padding:16px;gap:12px}
+  .drop .cam{width:48px;height:48px}
+  .drop .go{flex-basis:100%;text-align:center;padding:12px}
+  .grid-main .stack .btn.loadbtn{border-radius:12px;height:48px}
+}
 </style>
 </head>
 <body>
@@ -86,8 +104,9 @@
     <div class="stack">
       <label class="drop">
         <input type="file" id="shot" accept="image/jpeg,image/png,image/webp" hidden>
-        <span class="plus">+</span>
-        <span class="dtxt"><b>측정 결과 화면 캡처 올리기</b></span>
+        <span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+        <span class="ntxt"><b>측정 결과 화면 캡처 올리기</b><small>숫자가 다 보이게 찍으면 자동으로 채워져요</small></span>
+        <span class="go">사진 올리기</span>
       </label>
       <c:choose>
         <c:when test="${last != null}">
@@ -132,7 +151,6 @@
         <div class="f"><label class="lbl" for="bmr">기초대사량</label><div class="field"><input id="bmr" class="num" name="bmr" inputmode="numeric" value="${fn:escapeXml(form.bmr)}" required><span class="unit">kcal</span></div></div>
       </div>
       <button class="btn dark mt16" id="saveBtn" style="width:100%;height:48px" type="submit">저장하고 오늘의 추천 받기</button>
-      <p class="note mt16 body-note">직접 새로 측정해 저장했을 때만 7일을 다시 세요. 저장한 값으로 오늘의 식단·운동 추천을 만들어 홈으로 넘어가요. (10~30초 걸려요)</p>
     </form>
   </div>
 </main>
