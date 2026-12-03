@@ -17,9 +17,10 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
 .co-head h2 { margin: 0; }
 .co-role { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
 .co-can { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
-.co-can li { display: grid; grid-template-columns: 84px 1fr; gap: 8px; font-size: 13px; line-height: 1.55; }
+.co-can li { display: grid; grid-template-columns: 84px 1fr; gap: 8px; font-size: 13px; line-height: 1.55; word-break: keep-all; }  /* 12/03 낱말 중간에서 줄 안 바뀌게 */
 .co-can b { font-weight: 700; color: var(--ink); }
 .co-can span { color: var(--ink-2); }
+#guideSheet li { word-break: keep-all; }
 /* AI 답변 기다리는 동안 보이는 말풍선 + 사용자가 방금 보낸 말풍선 (답변이 오면 서버 화면으로 통째로 교체됨) */
 .bt-me { display: block; width: fit-content; max-width: 78%; margin: 14px 0 14px auto; padding: 12px 18px; border-radius: 18px; background: var(--ink, #111a17); color: #fff; font-size: 14.5px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
 .bt-typing { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; }
@@ -81,7 +82,7 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
           <div><h2>코치 비만두</h2><p class="co-role">식단 · 운동 담당 코치</p></div>
         </div>
         <ul class="co-can">
-          <li><b>물어보기</b><span>먹은 음식, 운동 방법, 몸 상태를 편하게 물어보세요. 예) "오늘 저녁 뭐 먹을까?"</span></li>
+          <li><b>물어보기</b><span>먹은 음식, 운동 방법, 몸 상태를 편하게 물어보세요.<br>예) "오늘 저녁 뭐 먹을까?"</span></li>
           <li><b>추천 바꾸기</b><span>아래에 못 먹는 음식 · 못 하는 운동 · 운동 장소를 넣고 [이대로 추천 받기]를 누르면 홈 추천이 바뀌어요.</span></li>
           <li><b>사진으로 기록</b><span>대화창 왼쪽 + 를 누르면 식단 기록 화면으로 가요.</span></li>
         </ul>
@@ -147,7 +148,7 @@ body.coach-chat .chip.on { font-weight: 700; outline: 2px solid currentColor; }
     <div class="grab"></div>
     <h3 id="guideH">코치 비만두에게 이렇게 물어보세요</h3>
     <ul>
-      <li><b>물어보기</b>먹은 음식, 운동 방법, 몸 상태를 편하게 물어보세요. 예) "오늘 저녁 뭐 먹을까?"</li>
+      <li><b>물어보기</b>먹은 음식, 운동 방법, 몸 상태를 편하게 물어보세요.<br>예) "오늘 저녁 뭐 먹을까?"</li>
       <li><b>사진으로 기록</b>대화창 왼쪽 + 를 누르면 식단 기록 화면으로 가요.</li>
       <li><b>추천 바꾸기</b>못 먹는 음식 · 못 하는 운동은 내 정보에서 바꿀 수 있어요.</li>
     </ul>
