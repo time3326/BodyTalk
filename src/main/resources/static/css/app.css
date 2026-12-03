@@ -1593,8 +1593,10 @@ body:has(.home){background:#F3F5F4}
 .dd-n.pre b{font-size:20px;font-weight:700}
 .daily.dd .act .btn{background:#fff;border:1.5px solid #8A6A35;color:var(--ink)}
 .daily.dd .act .btn:hover{background:#FFF6DF}
-/* 12/03 앱만: 챌린지 목록 맨 위 '챌린지' 제목 숨김, '참여 중'·'챌린지 둘러보기' 13→15px (색·굵기 그대로) */
-@media (max-width:720px){.cl-page>.phead{display:none}.cl-page .sec-h h2{font-size:15px}.cl-page .sec-h h2 .muted{font-size:13px}}
+/* 12/03 챌린지 목록 '참여 중'·'챌린지 둘러보기' 13→15px (웹·앱, 색·굵기 그대로) + 앱만 맨 위 '챌린지' 제목 숨김 */
+.cl-page .sec-h h2{font-size:15px}
+.cl-page .sec-h h2 .muted{font-size:13px}
+@media (max-width:720px){.cl-page>.phead{display:none}}
 /* 12/03 도장판 시작 전: '시작 전'을 버튼 위로 (웹·앱), 가운데 빈 칸은 앱에서 숨김 */
 .daily.dd .act.dd-pre{align-items:stretch;min-width:220px}
 .daily.dd .act.dd-pre .dd-n{margin-bottom:6px}
@@ -1603,3 +1605,12 @@ body:has(.home){background:#F3F5F4}
 .logo-mark{background:url(../img/logo.png?v=1203) center/cover no-repeat;border-radius:0}
 /* 12/03 도장판 시작 전: '시작 전'과 밑 글씨 가운데 정렬 */
 .daily.dd .act.dd-pre .dd-n{text-align:center}
+/* 12/03 챌린지 둘러보기 옆 개수: 동그란 칩 (모집중 연한 초록 · 진행중 연한 회색), 웹·앱 */
+.cl-cnt{display:inline-flex;gap:6px;margin-left:10px;vertical-align:2px}
+.cl-cnt span{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600}
+.cl-cnt b{font-weight:800}
+.cl-cnt i{width:6px;height:6px;border-radius:50%;display:block}
+.cl-cnt .rc{background:#E6F4EF;color:#075C47}
+.cl-cnt .rc i{background:#0B7A5F}
+.cl-cnt .rn{background:#F1F3F2;color:#4A5551}
+.cl-cnt .rn i{background:#9AA5A0}

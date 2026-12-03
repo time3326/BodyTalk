@@ -104,7 +104,7 @@
   </div>
   </c:if>
 
-  <div class="sec-h" style="margin-top:44px"><h2>챌린지 둘러보기 <span class="muted" style="font-weight:400">· 모집중 ${recruitCount}개 · 진행중 ${runningCount}개</span></h2></div>
+  <div class="sec-h" style="margin-top:44px"><h2>챌린지 둘러보기<span class="cl-cnt"><span class="rc"><i></i>모집중 <b>${recruitCount}</b></span><span class="rn"><i></i>진행중 <b>${runningCount}</b></span></span></h2></div>
 
   <c:choose>
   <c:when test="${not empty open}">
