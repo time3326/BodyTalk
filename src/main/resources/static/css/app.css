@@ -1518,3 +1518,33 @@ body:has(.home){background:#F3F5F4}
 .my-bdg.b3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .my-bdg small .dt{display:block;color:var(--ink-2);font-weight:600;margin-top:2px}
 .my-bdg + .my-more{margin-top:12px}
+
+/* 12/3 A안 위 메뉴: 내 정보는 주 메뉴, 오른쪽 프로필 누르면 작은 창(웹) / 아래 창(앱). 목업 LdeMyPDHaNVCscdiRJ7vy6 */
+.gnb-user.pf{position:relative}
+.pf-btn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:none;border:1px solid transparent;border-radius:999px;padding:4px 10px 4px 4px;cursor:pointer}
+.pf-btn:hover,.pf-btn[aria-expanded="true"]{background:var(--bg-2);border-color:var(--line)}
+.pf-btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.pf-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
+.pf-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.pf-menu{position:absolute;right:0;top:calc(100% + 10px);width:240px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(14,26,22,.12);padding:8px;z-index:40}
+.pf-head{display:flex;align-items:center;gap:10px;padding:8px 8px 12px;border-bottom:1px solid var(--line-2);margin-bottom:6px}
+.pf-head .nick-av{width:40px;height:40px}
+.pf-head b{display:block;font-size:14px;color:var(--ink)}
+.pf-head small{font-size:12px;color:var(--ink-3)}
+.pf-menu a,.me-sheet a{display:flex;align-items:center;gap:10px;color:var(--ink-2)}
+.pf-menu a{padding:10px;border-radius:9px;font-size:14px}
+.pf-menu a:hover,.pf-menu a.on{background:var(--bg-2);color:var(--ink)}
+.pf-menu a svg,.me-sheet a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pf-menu a.out{color:var(--ink-3);border-top:1px solid var(--line-2);border-radius:0 0 9px 9px;margin-top:4px}
+.gnb-me{cursor:pointer}
+.me-dim,.me-sheet{display:none}
+@media (max-width:720px){
+  .me-dim{display:block;position:fixed;inset:0;background:rgba(14,26,22,.42);z-index:60}
+  .me-sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:61;background:#fff;border-radius:18px 18px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .me-dim[hidden],.me-sheet[hidden]{display:none}
+  .me-sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+  .me-sheet .pf-head{border-bottom:0;margin:0}
+  .me-sheet a{min-height:52px;padding:0 6px;font-size:16px;border-top:1px solid var(--line-2)}
+  .me-sheet a svg{width:20px;height:20px}
+  .me-sheet a.big{font-weight:700;color:var(--ink);border-top:0}
+}
