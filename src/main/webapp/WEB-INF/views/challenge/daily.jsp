@@ -39,6 +39,10 @@
   .dx-web .now-d{display:block;font-size:14px;color:var(--ink-3);margin:1px 0 6px}
   .dx-web b.big em{font-style:normal;color:#E8A33D}
 }
+/* 12/03 스페셜 붙인 날: 설명 옆 작은 [바꾸기 ›] (붙인 그날만) */
+.sp-sw{display:inline-flex;align-items:center;margin-left:6px;padding:1px 8px;border:1px solid #E7B740;border-radius:99px;background:#fff;color:#8A6A35;font:inherit;font-size:12px;font-weight:700;line-height:1.5;cursor:pointer;vertical-align:1px}
+.sp-sw:hover{background:#FFF2CC}
+@media (min-width:721px){.dz-today .t b{white-space:nowrap}}
 .ds-lock-m{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:var(--bg-2);color:var(--ink-3);font-size:13px;line-height:1.5}
 @media (max-width:720px){
   .ds-head.on-board,.ds-lock,.dz-rule-aside,.back.ds-back{display:none}
@@ -208,12 +212,11 @@ ${rules}
           <div class="t">
             <c:choose>
               <c:when test="${s.waiting}"><b><bt:date value="${s.start}" pattern="M월 d일"/>부터 30일 판이에요</b><span>${s.waitDays}일 뒤 그날 식단을 기록하면 첫 도장이 찍혀요</span></c:when>
-              <c:when test="${s.todayStamp}"><b>오늘 출석 도장 찍혔어요 · ${s.count}번째</b><span><c:choose><c:when test="${s.todaySp > 0}">${s.todaySpName} 스페셜 만두를 붙였어요</c:when><c:otherwise>${s.todayMeals} 기록 · 하루 한 번만 찍혀요</c:otherwise></c:choose></span></c:when>
+              <c:when test="${s.todayStamp}"><b>오늘 출석 도장 찍혔어요 · ${s.count}번째</b><span><c:choose><c:when test="${s.todaySp > 0}">${s.todaySpName} 스페셜 만두를 붙였어요<button class="sp-sw" type="button" data-pick="${s.count}">바꾸기 ›</button></c:when><c:otherwise>${s.todayMeals} 기록 · 하루 한 번만 찍혀요</c:otherwise></c:choose></span></c:when>
               <c:otherwise><b>아직 오늘 도장이 없어요</b><span>오늘 기록하면 ${s.count + 1}번째 도장<c:if test="${(s.count + 1) % 10 == 0}"> · 스페셜 만두를 고를 수 있어요!</c:if></span></c:otherwise>
             </c:choose>
           </div>
           <div class="a">
-            <c:if test="${s.todaySp > 0}"><button class="btn gold" type="button" data-pick="${s.count}">스페셜 만두 바꾸기</button></c:if>   <%-- 12/3 붙인 그날만 --%>
             <button class="btn" type="button" id="pkOpen">찍을 만두 바꾸기</button>
             <c:if test="${!s.waiting}"><a class="btn${s.todayStamp ? '' : ' dark'}" href="${ctx}/record/meal">식단 기록하기</a></c:if>
           </div>
