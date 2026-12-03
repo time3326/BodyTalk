@@ -6,6 +6,22 @@
 <style>
 /* 12/2 앱(720px 이하): 태그·제목·기간·잠금 안내를 숨기고, 챌린지 목록 줄 오른쪽 흰 [규칙 보기] 버튼 → 아래에서 올라오는 창(.sheet, app.css). 오른쪽 규칙 칸도 숨김 */
 .ds-mbar{display:none}
+/* 12/03 웹 오른쪽 규칙 A안: 흰 바탕 연초록 테두리 + 도장 만두 + 핵심 한 줄 + 초록 동그라미 ⌄ (앱은 이 칸 숨김) */
+.rl-a summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #CFE6DA;border-radius:14px;background:#fff;transition:border-color .15s}
+.rl-a summary::-webkit-details-marker{display:none}
+.rl-a summary:hover,.rl-a[open] summary{border-color:var(--green)}
+.rl-a[open] summary{border-radius:14px 14px 0 0}
+.rl-a .ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--green-soft);display:grid;place-items:center;overflow:hidden}
+.rl-a .ic img{width:34px;height:34px;object-fit:contain}
+.rl-a .tx{flex:1;min-width:0}
+.rl-a .tx b{display:block;font-size:15px}
+.rl-a .tx small{display:block;font-size:13px;color:var(--ink-3);line-height:1.4;word-break:keep-all}
+.rl-a .ch{flex:none;width:28px;height:28px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;transition:transform .2s}
+.rl-a .ch svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rl-a[open] .ch{transform:rotate(180deg)}
+.rl-a .rl-body{border:1px solid var(--green);border-top:0;border-radius:0 0 14px 14px;padding:14px}
+.rl-a .rule{grid-template-columns:84px 1fr;gap:10px 12px;font-size:14px}
+.rl-a .rule dd{word-break:keep-all}
 .ds-lock-m{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:var(--bg-2);color:var(--ink-3);font-size:13px;line-height:1.5}
 @media (max-width:720px){
   .ds-head.on-board,.ds-lock,.dz-rule-aside,.back.ds-back{display:none}
@@ -189,8 +205,10 @@ ${rules}
       </div>
       <aside>
         <section class="box">
-          <details class="dz-rule dz-rule-aside"><summary>규칙 보기</summary>
+          <details class="rl-a dz-rule-aside"><summary><span class="ic"><img src="${ctx}/img/mandu/m${s.avatar}.png" alt=""></span><span class="tx"><b>데일리 도장 규칙</b><small>1끼 = 도장 1개 · 10·20·30번째 스페셜</small></span><span class="ch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+            <div class="rl-body">
 ${rules}
+            </div>
           </details>
         </section>
       </aside>

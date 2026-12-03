@@ -881,15 +881,15 @@ body:has(.home){background:#F3F5F4}
 .sc-t .nm{color:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc-t a:last-child{color:var(--green-d);font-weight:600;white-space:nowrap}
 .sc-m{font-size:17px;font-weight:700;margin:3px 0 4px}
-.sc-m em{font-style:normal;color:var(--amber)}
-.sc-m em.g{color:var(--green-d)}
-.sc-m em.r{color:#C2412D}
+.sc-m em{font-style:normal;color:#c77700}
+.sc-m em.g{color:#1f7a4d}
+.sc-m em.r{color:#c2410c}   /* 12/03 식단 탭 하루 권장 칼로리 색과 맞춤 */
 .sc-s{font-size:13px;color:var(--ink-3)}
-.sc-bar{position:relative;height:7px;border-radius:99px;background:var(--bg-2);margin:7px 0 5px;overflow:hidden}
-.sc-bar .band{position:absolute;top:0;bottom:0;background:rgba(14,140,90,.16);border-left:1px dashed var(--green);border-right:1px dashed var(--green)}
-.sc-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--amber)}
-.sc-bar i.g{background:var(--green)}
-.sc-bar i.r{background:#D9573F}
+.sc-bar{position:relative;height:7px;border-radius:99px;background:#eceeec;margin:7px 0 5px;overflow:hidden}
+.sc-bar .band{position:absolute;top:0;bottom:0;background:#cdebd9;border-radius:2px}
+.sc-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#e8a33d}
+.sc-bar i.g{background:#1f7a4d}
+.sc-bar i.r{background:#d9622b}
 .sc-dots{display:flex;gap:4px;margin:7px 0 5px}
 .sc-dots b{flex:1;height:6px;border-radius:3px;background:var(--bg-2)}
 .sc-dots b.on{background:var(--blue)}
