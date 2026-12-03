@@ -1513,3 +1513,8 @@ body:has(.home){background:#F3F5F4}
 .stp.sp-wait:focus-visible{outline:2px solid #C9921C;outline-offset:3px}
 .spk .nm b{color:#8A6A35}
 .dd-wk i.sp{border:2px solid #E7B740;background-color:#FFF2CC;background-size:92%}
+
+/* 12/3 내 정보 챌린지 뱃지: 한 줄 3칸(최근 3개 = 첫 줄) + 데일리 뱃지 모은 날짜 + 더보기. 웹·앱 같이 */
+.my-bdg.b3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.my-bdg small .dt{display:block;color:var(--ink-2);font-weight:600;margin-top:2px}
+.my-bdg + .my-more{margin-top:12px}

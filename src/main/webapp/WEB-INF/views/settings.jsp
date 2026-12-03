@@ -6,7 +6,7 @@
 <body>
 <%-- S-14 내 정보 (11/23 새 배치, 목업 DeqWkDnbsLTUXj8G7EixAx v8)
      왼쪽: 개인정보 수정 · 비만두 + 맞춤 코칭 정보(목표·생활 패턴·건강 정보·코칭 제약) · 지난 기록 캘린더(기록한 모든 날짜)
-     오른쪽: 챌린지 기록(진행 중 / 끝난 챌린지) · 데일리 챌린지 카드 모음집 · 챌린지 뱃지(받은 것만)
+     오른쪽: 챌린지 기록(진행 중 / 끝난 챌린지) · 챌린지 뱃지(받은 것만: 데일리 도장판 뱃지 · 목표 챌린지 달성 뱃지, 각각 최근 3개 + 더보기) (12/3 카드 모음집 삭제)
      값: me, goal, profile, calJson, daily(DailyDto), chOn, chDone, chAchieved, chFailed --%>
 <bt:gnb active="settings"/>
 <c:set var="onMed" value="${me != null and me.onMedication()}"/>
@@ -128,49 +128,31 @@
         </ul>
       </section>
 
-      <section class="box">
-        <h2>챌린지 카드 모음집</h2>
-        <p class="my-sub">데일리 챌린지 카드</p>
-        <c:choose>
-          <c:when test="${empty daily.cardsGot}"><p class="note">데일리 기록 챌린지에서 7일 · 14일 · 30일을 채우면 카드가 한 장씩 모여요.</p></c:when>
-          <c:otherwise>
-          <p class="my-cnt">모은 카드 <b>${fn:length(daily.cardsGot)}장</b> · 최근에 모은 순서예요.</p>
-          <div class="my-cards" id="myCards">
-            <c:forEach var="k" items="${daily.cardsGot}" varStatus="st">
-            <figure ${st.index > 1 ? 'hidden' : ''}>
-              <div class="pcard"><img class="pc-img" src="${ctx}/img/card-${k.css}.png?v=1124" alt="${k.days}일 연속 기록 카드"><span class="pc-n">${k.days}</span><div class="pc-bar"><i style="width:100%"></i></div></div>
-              <figcaption><span>${k.days}일 카드</span><span><bt:date value="${k.from}" pattern="M.d"/> ~ <bt:date value="${k.to}" pattern="M.d"/></span></figcaption>
-            </figure>
-            </c:forEach>
-          </div>
-          <c:if test="${fn:length(daily.cardsGot) > 2}"><button type="button" class="btn sm my-more" id="moreCards" data-more="더보기 (${fn:length(daily.cardsGot) - 2}장 더)">더보기 (${fn:length(daily.cardsGot) - 2}장 더)</button></c:if>
-          </c:otherwise>
-        </c:choose>
-      </section>
-
+      <%-- 12/3 카드 모음집 삭제. 뱃지: 데일리 도장판 뱃지(한 장씩 + 모은 날짜) · 목표 챌린지 달성 뱃지, 각각 최근 3개 + 더보기 --%>
       <section class="box">
         <h2>챌린지 뱃지</h2>
-        <c:set var="dailyKinds" value="${(stamp.total10 > 0 ? 1 : 0) + (stamp.total20 > 0 ? 1 : 0) + (stamp.total30 > 0 ? 1 : 0)}"/>
         <c:choose>
-          <c:when test="${dailyKinds == 0 and empty chAchieved}"><p class="note">아직 받은 뱃지가 없어요. 챌린지를 달성하면 여기에 모여요.</p></c:when>
+          <c:when test="${empty stamp.badges and empty chAchieved}"><p class="note">아직 받은 뱃지가 없어요. 챌린지를 달성하면 여기에 모여요.</p></c:when>
           <c:otherwise>
-          <p class="my-cnt">받은 뱃지 <b>${stamp.totalBadges + fn:length(chAchieved)}개</b> · 달성한 뱃지만 보여요.</p>
-          <c:if test="${dailyKinds > 0}">
-          <p class="my-sub">데일리 도장판</p>
-          <div class="my-bdg">
-            <c:if test="${stamp.total10 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-10d.png" alt="10D 배지"><c:if test="${stamp.total10 > 1}"><em class="cnt">×${stamp.total10}</em></c:if></span><small>도장 10개 · 10D</small></div></c:if>
-            <c:if test="${stamp.total20 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-20d.png" alt="20D 배지"><c:if test="${stamp.total20 > 1}"><em class="cnt">×${stamp.total20}</em></c:if></span><small>도장 20개 · 20D</small></div></c:if>
-            <c:if test="${stamp.total30 > 0}"><div class="bd"><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-30d.png" alt="30D 배지"><c:if test="${stamp.total30 > 1}"><em class="cnt">×${stamp.total30}</em></c:if></span><small>도장 30개 · 30D</small></div></c:if>
+          <p class="my-cnt">받은 뱃지 <b>${fn:length(stamp.badges) + fn:length(chAchieved)}개</b> · 달성한 뱃지만 보여요.</p>
+          <c:if test="${not empty stamp.badges}">
+          <p class="my-sub">데일리 도장판 뱃지</p>
+          <div class="my-bdg b3" id="dBadges">
+            <c:forEach var="b" items="${stamp.badges}" varStatus="st">
+            <div class="bd" ${st.index > 2 ? 'hidden' : ''}><span class="bd-i"><img class="bd-img" src="${ctx}/img/badge-${b.need}d.png" alt="${b.need}D 배지"></span><small>도장 ${b.need}개 · ${b.need}D<span class="dt"><bt:date value="${b.from}" pattern="yy.M.d"/> ~ <bt:date value="${b.to}" pattern="M.d"/></span></small></div>
+            </c:forEach>
           </div>
+          <c:if test="${fn:length(stamp.badges) > 3}"><button type="button" class="btn sm my-more" data-grid="dBadges" data-more="더보기 (${fn:length(stamp.badges) - 3}개 더)">더보기 (${fn:length(stamp.badges) - 3}개 더)</button></c:if>
           </c:if>
           <c:if test="${not empty chAchieved}">
           <p class="my-sub">목표 챌린지 달성 뱃지</p>
-          <div class="my-bdg">
-            <c:forEach var="c" items="${chAchieved}">
+          <div class="my-bdg b3" id="gBadges">
+            <c:forEach var="c" items="${chAchieved}" varStatus="st">
             <c:set var="gb" value="${c.verifyType == 'BODY' ? 'body' : (c.verifyType == 'EXERCISE' ? 'exercise' : 'diet')}"/>
-            <div class="bd"><span class="bd-i"><img class="bd-img gb" src="${ctx}/img/gb-${gb}.png" alt="${c.verifyLabel} 챌린지 완료 뱃지"></span><small>${fn:escapeXml(c.title)}<br><bt:date value="${c.endDate}" pattern="M.d"/> 달성</small></div>
+            <div class="bd" ${st.index > 2 ? 'hidden' : ''}><span class="bd-i"><img class="bd-img gb" src="${ctx}/img/gb-${gb}.png" alt="${c.verifyLabel} 챌린지 완료 뱃지"></span><small>${fn:escapeXml(c.title)}<br><bt:date value="${c.endDate}" pattern="M.d"/> 달성</small></div>
             </c:forEach>
           </div>
+          <c:if test="${fn:length(chAchieved) > 3}"><button type="button" class="btn sm my-more" data-grid="gBadges" data-more="더보기 (${fn:length(chAchieved) - 3}개 더)">더보기 (${fn:length(chAchieved) - 3}개 더)</button></c:if>
           </c:if>
           </c:otherwise>
         </c:choose>
@@ -229,16 +211,17 @@
     });
   });
 
-  // 카드 더보기
-  var more = document.getElementById('moreCards');
-  if (more) {
+  // 12/3 뱃지 더보기: 최근 3개만 보이다가 누르면 전부 / 접기
+  document.querySelectorAll('.my-more[data-grid]').forEach(function (more) {
     var opened = false;
+    more.setAttribute('aria-expanded', 'false');
     more.addEventListener('click', function () {
       opened = !opened;
-      document.querySelectorAll('#myCards figure').forEach(function (f, i) { if (i > 1) f.hidden = !opened; });
+      document.querySelectorAll('#' + more.dataset.grid + ' .bd').forEach(function (f, i) { if (i > 2) f.hidden = !opened; });
       more.textContent = opened ? '접기' : more.dataset.more;
+      more.setAttribute('aria-expanded', String(opened));
     });
-  }
+  });
 
   // 지난 기록 캘린더: 기록한 모든 날짜 (가입일 ~ 오늘)
   var DATA = {};

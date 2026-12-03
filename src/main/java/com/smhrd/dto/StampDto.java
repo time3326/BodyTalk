@@ -47,6 +47,7 @@ public class StampDto {
 
     // ---- 배지 (모든 판 합계) ----
     public int total10, total20, total30;
+    public List<Badge> badges = new ArrayList<>(); // 12/3 내 정보: 받은 데일리 뱃지 한 장씩, 최근에 받은 순
 
     // ---- 시작일 고르기 (12/2 끝 제한 없음: 오늘 이후 아무 날) ----
     public LocalDate minStart;
@@ -101,6 +102,14 @@ public class StampDto {
     public String getB10Text() { return badgeText(10); }
     public String getB20Text() { return badgeText(20); }
     public String getB30Text() { return badgeText(30); }
+
+    /** 12/3 데일리 뱃지 한 장: need(10·20·30)번째 도장을 채운 판의 시작일 ~ 그 도장을 찍은 날 */
+    @Getter
+    public static class Badge {
+        public int need;
+        public LocalDate from, to;
+        public Badge(int need, LocalDate from, LocalDate to) { this.need = need; this.from = from; this.to = to; }
+    }
 
     @Getter
     public static class Cell {

@@ -77,9 +77,16 @@ public class StampService {
             if (n >= 10) d.total10++;
             if (n >= 20) d.total20++;
             if (n >= 30) d.total30++;
+            // 12/3 뱃지 한 장씩: 판 시작일 ~ 10·20·30번째 도장 찍은 날
+            List<LocalDate> got = new ArrayList<>();
+            for (LocalDate x = s; !x.isAfter(e.isAfter(today) ? today : e); x = x.plusDays(1))
+                if (mealDays.containsKey(x)) got.add(x);
+            for (int k = 10; k <= 30; k += 10)
+                if (got.size() >= k) d.badges.add(new StampDto.Badge(k, s, got.get(k - 1)));
             if (e.isBefore(today)) { last = r; d.lastCount = n; }
             else cur = r;
         }
+        d.badges.sort(Comparator.comparing((StampDto.Badge b) -> b.to).thenComparingInt(b -> b.need).reversed());
         if (last != null) {
             d.lastStart = last.getStartDate();
             d.lastEnd = d.lastStart.plusDays(StampDto.DAYS - 1);
