@@ -2,7 +2,22 @@
 <%@ include file="/WEB-INF/views/common/init.jspf" %>
 <!DOCTYPE html>
 <html lang="ko">
-<head><bt:head title="운동 기록"/></head>
+<head><bt:head title="운동 기록"/>
+<style>
+/* 12/03 운동 탭 새 색 (식단 탭과 같은 초록 톤) — 웹·앱 같이 */
+/* 분류 칩: 전체 연두 → 맨몸 초록, 고른 칩은 그 색 그라데이션 (식단 끼니 칩과 같은 방식) */
+#exCat .chip{height:36px;padding:0 16px;font-size:14px;border-color:transparent;background:var(--ms);color:var(--ink-2)}
+#exCat .chip:nth-child(1){--m1:#C6E57A;--m2:#8CC63F;--mt:#2F4D0E;--ms:#F4FAE6}
+#exCat .chip:nth-child(2){--m1:#9BD46A;--m2:#4FAE4A;--mt:#fff;--ms:#EDF7E8}
+#exCat .chip:nth-child(3){--m1:#5DBB6A;--m2:#23925A;--mt:#fff;--ms:#E7F4EC}
+#exCat .chip:nth-child(4){--m1:#2E9F6E;--m2:#0B7A5F;--mt:#fff;--ms:#E3F2EC}
+#exCat .chip.on{background:linear-gradient(135deg,var(--m1),var(--m2));border-color:transparent;color:var(--mt);font-weight:700;box-shadow:0 2px 6px rgba(11,122,95,.18)}
+/* [저장]: 식단 [끼니 저장]과 같은 흰 바탕 + 초록 테두리 + 검정 글씨 */
+#exSave,#exSave:disabled{background:#fff;border:1.5px solid #0B7A5F;color:var(--ink);font-weight:700;height:52px;border-radius:12px;opacity:1}
+/* 웹(2칸)일 때 오른쪽 '오늘 한 운동' 위 줄을 왼쪽 '기본 운동' 위 줄 높이에 맞춤 (검색칸 46px + 간격 12px + 8px) */
+@media (min-width:901px){#exForm{margin-top:66px}}
+</style>
+</head>
 <body>
 <%-- S-11 운동 기록 (record_exercise_01) · 값: catalog (exercise_db), todayEx (오늘 exercise_log), exWeight(최근 체중). 11/20: 왼쪽 체크 → 바로 오른쪽 "추가한 운동 · 아직 저장 전" 칸 → 양 입력(세트×횟수 sets_/reps_, 세트×초 sets_/sec_, 분 min_) → [저장 (n개)] --%>
 <bt:gnb active="record"/>
