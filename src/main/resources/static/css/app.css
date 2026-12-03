@@ -1562,5 +1562,10 @@ body:has(.home){background:#F3F5F4}
   .rc-fold .rf-ch svg{width:16px;height:16px;fill:none;stroke:#0B7A5F;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
   .rc-fold[open] .rf-ch svg{transform:rotate(180deg)}
   .rc-fold[open] summary{border-color:#0B7A5F}
+  /* 펼친 내용: 그림 없이 기능 정리 (왼쪽 기능 이름 + 설명) */
+  .rf-list{list-style:none;margin:10px 0 0;padding:6px 14px;background:#fff;border:1px solid #CFE6DA;border-radius:14px;display:flex;flex-direction:column}
+  .rf-list li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid #EEF2F0;font-size:13px;line-height:1.5;color:var(--ink-3)}
+  .rf-list li:last-child{border-bottom:0}
+  .rf-list b{font-size:13px;font-weight:700;color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){.rc-fold .rf-ch svg{transition:none}}

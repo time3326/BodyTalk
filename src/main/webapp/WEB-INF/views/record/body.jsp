@@ -97,7 +97,14 @@
   <%-- 11/25 안내 카드는 접어 두고 [비만두 체성분 가이드 보기]를 누르면 펼침 --%>
   <div class="rc-guide rc-pc"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 매일 입력할 수 있어요</b><p>오늘 기록을 저장하면 오늘의 추천이 바로 만들어져요. 사진을 올리거나 직접 입력해 주세요.</p></div></div>
   <details class="rc-fold"><summary><span class="rf-av"><img src="${ctx}/img/char/rec-body-face.png" alt=""></span><span class="rf-tx"><b>비만두 체성분 가이드</b><small>캡처를 올리면 숫자가 채워져요</small></span><span class="rf-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
-  <div class="rc-guide"><img src="${ctx}/img/char/rec-body.png" alt="" width="180" height="140"><div class="rc-say"><b>체성분은 매일 입력할 수 있어요</b><p>오늘 기록을 저장하면 오늘의 추천이 바로 만들어져요. 사진을 올리거나 직접 입력해 주세요.</p></div></div>
+  <%-- 12/03 앱에서 펼치면 그림 없이 이 화면에서 쓰는 기능만 --%>
+  <ul class="rf-list">
+    <li><b>캡처 올리기</b><span>측정 결과 화면을 올리면 숫자를 읽어 칸을 채워요. 맞는지 꼭 확인해 주세요.</span></li>
+    <li><b>불러오기</b><span>최근 기록 값을 그대로 채워요. 새로 잰 게 아니라 7일 알림은 그대로예요.</span></li>
+    <li><b>직접 입력</b><span>체중·골격근량·체지방량·기초대사량을 쓰면 체지방률·BMI는 자동으로 나와요.</span></li>
+    <li><b>저장</b><span>[저장하고 오늘의 추천 받기]를 누르면 오늘 식단·운동 추천을 만들어 홈으로 가요. (10~30초)</span></li>
+    <li><b>7일마다</b><span>직접 잰 지 7일이 지나면 위에 알림이 떠요.</span></li>
+  </ul>
   </details>
 
   <div class="grid-main mt24">
