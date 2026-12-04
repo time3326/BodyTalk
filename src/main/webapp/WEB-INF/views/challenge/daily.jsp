@@ -161,9 +161,9 @@ ${rules}
         <%-- 12/03 웹만: 현재 진행 중인 도장판 / 날짜 / n개 / 30칸 (숫자 주황). 앱은 위 dx-app 그대로 --%>
         <p class="dx-web"><span class="now-k">${s.waiting ? '시작 전인 도장판' : '현재 진행 중인 도장판'}</span><span class="now-d"><bt:date value="${s.start}" pattern="M월 d일 (E)"/> ~ <bt:date value="${s.end}" pattern="M월 d일 (E)"/></span><b class="big num"><em>${s.count}</em>개<span>/ 30칸</span></b></p>
         <div class="ms-row">
-          <div class="b ${s.b10 ? 'on' : 'off'}"><img src="${ctx}/img/badge-10d.png" alt="10D 배지"><c:if test="${s.sp10 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp10}.png" alt=""></c:if><span><b>도장 10개</b>${s.b10Text}</span></div>
-          <div class="b ${s.b20 ? 'on' : 'off'}"><img src="${ctx}/img/badge-20d.png" alt="20D 배지"><c:if test="${s.sp20 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp20}.png" alt=""></c:if><span><b>도장 20개</b>${s.b20Text}</span></div>
-          <div class="b ${s.b30 ? 'on' : 'off'}"><img src="${ctx}/img/badge-30d.png" alt="30D 배지"><c:if test="${s.sp30 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp30}.png" alt=""></c:if><span><b>도장 30개</b>${s.b30Text}</span></div>
+          <div class="b ${s.b10 ? 'on' : 'off'}"><span class="pic"><img src="${ctx}/img/badge-10d.png" alt="10D 배지"><c:if test="${s.sp10 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp10}.png" alt=""></c:if></span><span><b>도장 10개</b>${s.b10Text}</span></div>
+          <div class="b ${s.b20 ? 'on' : 'off'}"><span class="pic"><img src="${ctx}/img/badge-20d.png" alt="20D 배지"><c:if test="${s.sp20 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp20}.png" alt=""></c:if></span><span><b>도장 20개</b>${s.b20Text}</span></div>
+          <div class="b ${s.b30 ? 'on' : 'off'}"><span class="pic"><img src="${ctx}/img/badge-30d.png" alt="30D 배지"><c:if test="${s.sp30 > 0}"><img class="spm" src="${ctx}/img/sp/s${s.sp30}.png" alt=""></c:if></span><span><b>도장 30개</b>${s.b30Text}</span></div>
         </div>
       </div>
       <div class="st-board">

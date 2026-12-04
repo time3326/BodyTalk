@@ -1480,7 +1480,9 @@ body:has(.home){background:#F3F5F4}
 .btn.gold{background:#C9921C;border-color:#C9921C;color:#fff}
 .btn.gold:hover{background:#B07F12}
 /* 배지 줄: 붙인 스페셜 만두 미리 보기 */
-.ms-row .b .spm{width:26px;height:26px;margin-left:-14px;align-self:flex-end;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.15))}
+/* 12/04 A안: 스페셜 만두를 배지 오른쪽 아래에 스티커처럼 겹쳐 붙임 (웹·앱) */
+.ms-row .b .pic{position:relative;display:inline-block;flex:none;line-height:0}
+.ms-row .b .pic .spm{position:absolute;right:-10px;bottom:-4px;width:24px;height:24px;margin:0;object-fit:contain;border-radius:50%;background:#fff;padding:1px;box-shadow:0 0 0 1.5px #E7B740,0 1px 3px rgba(0,0,0,.15);filter:none;opacity:1}
 /* 스페셜 만두 고르기 창 */
 .spk h3{display:flex;align-items:center;gap:8px}
 .spk .tag{font-size:11px;font-weight:700;color:#fff;background:#C9921C;border-radius:999px;padding:2px 8px}

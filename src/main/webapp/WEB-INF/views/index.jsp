@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap">
 <link rel="icon" type="image/png" sizes="32x32" href="${ctx}/img/favicon-32.png?v=1203">
 <link rel="apple-touch-icon" href="${ctx}/img/apple-touch-icon.png?v=1203">
-<link rel="stylesheet" href="${ctx}/css/app.css?v=1203o">
+<link rel="stylesheet" href="${ctx}/css/app.css?v=1204a">
 <link rel="stylesheet" href="${ctx}/css/landing.css?v=1126b">
 </head>
 <body>

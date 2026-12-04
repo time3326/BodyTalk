@@ -9,5 +9,5 @@
 <%-- 12/03 탭 아이콘 = 새 로고 --%>
 <link rel="icon" type="image/png" sizes="32x32" href="${pageContext.request.contextPath}/img/favicon-32.png?v=1203">
 <link rel="apple-touch-icon" href="${pageContext.request.contextPath}/img/apple-touch-icon.png?v=1203">
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=1203o">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=1204a">
 <script defer src="${pageContext.request.contextPath}/js/app.js"></script>
