@@ -86,7 +86,7 @@
                   <p class="my-lb">운동 장소</p>
                   <div class="chips">
                     <c:set var="curPlace" value="${empty profile.exercisePlace ? '모두' : profile.exercisePlace}" />
-                    <c:forEach var="pl" items="${['집','야외','헬스장','모두']}">
+                    <c:forEach var="pl" items="집,야외,헬스장,모두">
                     <form action="${ctx}/coach/preference/exercise-place" method="post" style="display:inline"><input type="hidden" name="place" value="${pl}"><input type="hidden" name="from" value="settings"><button class="chip ${curPlace == pl ? 'on' : ''}" type="submit">${pl}</button></form>
                     </c:forEach>
                   </div>
