@@ -37,7 +37,7 @@ public class AiServerClient {
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
-        factory.setReadTimeout(Duration.ofSeconds(90));   // GPT 호출 + 재시도를 기다리는 시간
+        factory.setReadTimeout(Duration.ofSeconds(150));   // GPT 호출 + 재시도를 기다리는 시간 (큰 추론 모델은 느려서 90초→150초)
 
         RestClient.Builder builder = RestClient.builder().baseUrl(baseUrl).requestFactory(factory);
         if (key != null && !key.isBlank()) builder.defaultHeader("X-Internal-Key", key);
