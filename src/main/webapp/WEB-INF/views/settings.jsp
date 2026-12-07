@@ -65,7 +65,7 @@
                 <a class="btn sm" href="${ctx}/onboarding/health?mode=edit">변경</a></li>
               <%-- 코칭 제약: AI 코치 화면과 같은 저장(member_preference). [변경]을 누르면 이 자리에서 바로 추가·삭제 --%>
               <li class="my-cx"><span class="grow"><span class="sub">코칭 제약 <em class="my-hint">AI 추천에서 빼 줄 것</em></span>
-                <span class="my-cx-view" ${param.edit == 'cx' ? 'hidden' : ''}>못 먹는 음식: <c:choose><c:when test="${empty profile.avoidFoods}">없음</c:when><c:otherwise>${fn:escapeXml(fn:join(profile.avoidFoods.toArray(), ', '))}</c:otherwise></c:choose><br>못 하는 운동: <c:choose><c:when test="${empty profile.avoidExercises}">없음</c:when><c:otherwise>${fn:escapeXml(fn:join(profile.avoidExercises.toArray(), ', '))}</c:otherwise></c:choose></span>
+                <span class="my-cx-view" ${param.edit == 'cx' ? 'hidden' : ''}>못 먹는 음식: <c:choose><c:when test="${empty profile.avoidFoods}">없음</c:when><c:otherwise>${fn:escapeXml(fn:join(profile.avoidFoods.toArray(), ', '))}</c:otherwise></c:choose><br>못 하는 운동: <c:choose><c:when test="${empty profile.avoidExercises}">없음</c:when><c:otherwise>${fn:escapeXml(fn:join(profile.avoidExercises.toArray(), ', '))}</c:otherwise></c:choose><br>운동 장소: ${empty profile.exercisePlace ? '모두' : profile.exercisePlace}</span>
                 <div class="my-cx-edit" ${param.edit == 'cx' ? '' : 'hidden'}>
                   <p class="my-lb">못 먹는 음식</p>
                   <div class="chips">
@@ -83,6 +83,14 @@
                     <c:if test="${empty profile.avoidExercises}"><span class="small muted">아직 없어요</span></c:if>
                   </div>
                   <form class="row mt8" action="${ctx}/settings/preference/add" method="post"><input type="hidden" name="type" value="AVOID_EXERCISE"><div class="field" style="flex:1"><input name="item" placeholder="예: 점프, 런지" maxlength="100" required></div><button class="btn sm" type="submit">추가</button></form>
+                  <p class="my-lb">운동 장소</p>
+                  <div class="chips">
+                    <c:set var="curPlace" value="${empty profile.exercisePlace ? '모두' : profile.exercisePlace}" />
+                    <c:forEach var="pl" items="${['집','야외','헬스장','모두']}">
+                    <form action="${ctx}/coach/preference/exercise-place" method="post" style="display:inline"><input type="hidden" name="place" value="${pl}"><input type="hidden" name="from" value="settings"><button class="chip ${curPlace == pl ? 'on' : ''}" type="submit">${pl}</button></form>
+                    </c:forEach>
+                  </div>
+                  <p class="small muted">장소를 누르면 바로 저장되고, 오늘의 운동 추천이 새로 만들어져요 (10~30초)</p>
                   <p class="small muted mt8">쉼표(,)로 여러 개를 한 번에 넣을 수 있어요. 다음 추천부터 반영돼요.</p>
                 </div></span>
                 <button class="btn sm my-cx-btn ${param.edit == 'cx' ? 'on' : ''}" type="button" id="cxBtn">${param.edit == 'cx' ? '완료' : '변경'}</button></li>

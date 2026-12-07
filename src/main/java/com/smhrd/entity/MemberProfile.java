@@ -43,4 +43,5 @@ public class MemberProfile {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;             // 수정일
+  
 }

@@ -226,6 +226,7 @@ public class PageDataService {
         d.weeklyWorkout = p.getWeeklyWorkoutCount() == null ? 0 : p.getWeeklyWorkoutCount().intValue();   // null = 운동 안 함
         d.avoidFoods = avoidFoods(memberId);
         d.avoidExercises = avoidExercises(memberId);
+        d.exercisePlace = exercisePlace(memberId);   // 운동 장소 (설정 화면 코칭 제약에 표시)
         return d;
     }
 

@@ -9,6 +9,8 @@ public class ProfileDto {
     public java.util.List<String> avoidFoods = new java.util.ArrayList<>(); // 못 먹는 음식 (member_preference AVOID_FOOD)
     public java.util.List<String> avoidExercises = new java.util.ArrayList<>(); // 못 하는 운동 (member_preference AVOID_EXERCISE)
 
+    public String exercisePlace = "모두";   // 운동 장소 (member_preference EXERCISE_PLACE): 집/야외/헬스장/모두
+
     // ---- JSP 화면(EL)이 값을 읽을 수 있게 만든 getter. 필드를 추가하면 여기도 추가 ----
     public String getActivityLevel() { return activityLevel; }
     public Integer getWeeklyWorkout() { return weeklyWorkout; }
@@ -16,4 +18,5 @@ public class ProfileDto {
     public String getCoachingScope() { return coachingScope; }
     public java.util.List<String> getAvoidFoods() { return avoidFoods; }
     public java.util.List<String> getAvoidExercises() { return avoidExercises; }
+    public String getExercisePlace() { return exercisePlace; }
 }

@@ -161,13 +161,31 @@ public class CoachController {
         return "redirect:/coach";
     }
 
-    /** 운동 장소 바꾸기 (place=집/야외/헬스장/모두). 다음 추천부터 반영되고, 바로 보려면 '이대로 추천 받기' */
+    /**
+     * 운동 장소 바꾸기 (place=집/야외/헬스장/모두). 저장 직후 운동 추천만 다시 만들어 홈으로 (10~30초 걸림).
+     * from=settings 이면 (설정 화면 코칭 제약에서 눌렀으면) 실패해도 설정 화면으로 돌아간다.
+     */
     @PostMapping("/preference/exercise-place")
-    public String exercisePlace(@RequestParam String place, HttpSession session, RedirectAttributes ra) {
-        String error = record.setExercisePlace(loginId(session), place);
-        ra.addAttribute("msg", error != null ? error
-                : "운동 장소를 '" + place.trim() + "'(으)로 바꿨어요. '이대로 추천 받기'를 누르면 바로 반영돼요");
-        return "redirect:/coach";
+    public String exercisePlace(@RequestParam String place,
+                                @RequestParam(required = false) String from,
+                                HttpSession session, RedirectAttributes ra) {
+        String id = loginId(session);
+        String back = "settings".equals(from) ? "redirect:/settings?edit=cx" : "redirect:/coach";
+        String error = record.setExercisePlace(id, place);
+        if (error != null) {
+            ra.addAttribute("msg", error);
+            return back;
+        }
+        String shown = place.trim();
+        try {
+            coaching.recommendAndSave(id, CoachingService.PART_EX);   // 운동만 새로 (오늘 추천이 없으면 전체를 새로 만듦)
+            ra.addAttribute("msg", "운동 장소를 '" + shown + "'(으)로 바꾸고 운동을 다시 추천했어요");
+            ra.addAttribute("tab", CoachingService.PART_EX);          // 홈에서 운동 탭이 열리게
+            return "redirect:/home";
+        } catch (IllegalStateException | AiServerException e) {      // 예: 오늘 체성분 미입력
+            ra.addAttribute("msg", "운동 장소는 '" + shown + "'(으)로 바꿨어요. 다만 추천은 만들지 못했어요: " + e.getMessage());
+            return back;
+        }
     }
 
     /** '이대로 추천 받기': 저장된 제약을 반영해 추천을 다시 만들어 저장하고 홈으로 (10~30초 걸림) */
