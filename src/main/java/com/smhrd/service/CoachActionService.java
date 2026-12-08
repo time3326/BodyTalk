@@ -95,15 +95,15 @@ public class CoachActionService {
         String saved;
         switch (type) {
             case "ADD_AVOID_FOOD":
-                err = record.addPreference(memberId, "AVOID_FOOD", v);
+                err = record.addPreference(memberId, "AVOID_FOOD", v, false);
                 saved = "‘" + shown + "’을(를) 못 먹는 음식으로 저장했어요. ";
                 break;
             case "ADD_AVOID_EXERCISE":
-                err = record.addPreference(memberId, "AVOID_EXERCISE", v);
+                err = record.addPreference(memberId, "AVOID_EXERCISE", v, false);
                 saved = "‘" + shown + "’을(를) 못 하는 운동으로 저장했어요. ";
                 break;
             case "SET_PLACE":
-                err = record.setExercisePlace(memberId, v);
+                err = record.setExercisePlace(memberId, v, false);
                 saved = "운동 장소를 ‘" + shown + "’(으)로 저장했어요. ";
                 break;
             case "TODAY_AVOID_FOOD":

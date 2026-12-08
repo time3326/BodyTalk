@@ -37,9 +37,10 @@ public class DailyService {
         "BREAKFAST", "아침", "LUNCH", "점심", "DINNER", "저녁", "SNACK", "간식");
     private static final List<String> MEAL_ORDER = List.of("아침", "점심", "저녁", "간식");
 
-    /** 체중 감량: 일주일에 몸무게의 2%를 빼는 속도. 체중 1kg ≈ 7,700kcal */
-    private static final double LOSS_RATE_PER_WEEK = 0.02;
-    private static final double KCAL_PER_KG = 7700;
+    /** 체중 감량: 하루 500kcal 적자 (일주일에 약 0.5kg) */
+    private static final int LOSS_DEFICIT_KCAL = 500;
+    /** 탄탄한 몸: 근육은 지키며 체지방만 천천히 */
+    private static final int FIRM_DEFICIT_KCAL = 200;
 
     private final DailyCheckRepository checks;
     private final MemberRepository members;
@@ -251,9 +252,9 @@ public class DailyService {
 
     /**
      * 내 칼로리 범위. 목표 칼로리 = 최근 기초대사량 × 활동 계수(주 운동 횟수)
-     *  - 체중 감량: 주 2% 감량 속도 (하루 적자 = 체중 × 0.02 × 7700 ÷ 7 = 체중 × 22kcal). 기초대사량 아래로는 안 내림
-     *               (그래서 대부분은 목표가 기초대사량에 붙고, 실제 속도는 주 2%보다 느림). 범위: 기초대사량 ~ 목표 (목표가 기초대사량이면 +10%까지)
-     *  - 탄탄한 몸 (11/19): -200 (근육은 지키며 체지방만 천천히, 기초대사량 아래로는 안 내림), 범위 70% ~ 110%
+     *  - 활동 계수: 주 0회 1.4 / 1~3회 1.55 / 4회 이상 1.7
+     *  - 체중 감량: -500. 기초대사량 아래로는 안 내림. 범위: 기초대사량 ~ 목표 (목표가 기초대사량에 가까우면 기초대사량 +10%까지)
+     *  - 탄탄한 몸 (11/19): -200 (기초대사량 아래로는 안 내림), 범위: 기초대사량 ~ 110%
      *  - 그 밖(목표 없음): 그대로, 범위 70% ~ 110%
      * 체성분이 없으면 범위 없음 → 칼로리는 안 보고 식단 1끼면 초록
      */
@@ -262,20 +263,13 @@ public class DailyService {
         Integer bmr = body == null ? null : body.getBasalMetabolicRate();
         if (bmr == null || bmr <= 0) return;
         int w = p != null && p.getWeeklyWorkoutCount() != null ? p.getWeeklyWorkoutCount() : 0;
-        double factor = w >= 5 ? 1.725 : w >= 3 ? 1.55 : w >= 1 ? 1.375 : 1.2;
+        double factor = w >= 4 ? 1.7 : w >= 1 ? 1.55 : 1.4;
         double tdee = bmr * factor;
         String goal = goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS").stream()
             .map(MemberGoal::getGoalType).findFirst().orElse("");
         double target, high;
-        if (goal.equals("체중 감량")) {
-            // 주 2% 감량: 체중 70kg이면 하루 약 1,540kcal 적자. 기초대사량 아래로는 안 내림
-            double deficit = body.getWeight() != null
-                ? body.getWeight().doubleValue() * LOSS_RATE_PER_WEEK * KCAL_PER_KG / 7
-                : 500;   // 체중을 모르면 예전 값
-            target = Math.max(bmr, tdee - deficit);
-            high = 1.0;
-        }
-        else if (goal.equals("탄탄한 몸")) { target = Math.max(bmr, tdee - 200); high = 1.1; }
+        if (goal.equals("체중 감량")) { target = Math.max(bmr, tdee - LOSS_DEFICIT_KCAL); high = 1.0; }
+        else if (goal.equals("탄탄한 몸")) { target = Math.max(bmr, tdee - FIRM_DEFICIT_KCAL); high = 1.1; }
         else { target = tdee; high = 1.1; }
         d.kcalTarget = Math.max(bmr, round10(target));          // round10 때문에 기초대사량 밑으로 내려가지 않게
         boolean floorBmr = goal.equals("체중 감량") || goal.equals("탄탄한 몸");

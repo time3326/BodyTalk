@@ -44,7 +44,8 @@ import java.util.concurrent.ThreadLocalRandom;
  *   (12/01) 같은 음식이 여러 끼니에 나와도 됨 (예: 점심·저녁 모두 현미밥). rec_goal 후보가 52개라 '하루 한 번' 제한이 있으면 저녁 조합이 안 만들어짐
  *   (12/01) 아침·점심·저녁은 반찬 1개 이상. 한 조합 안에 닭가슴살 종류·잎채소는 하나씩만
  *   칼로리가 끼니 목표에 안 맞으면 간식을 빼고 3끼(30/40/30%)로 다시 만듦
- *   (12/01) 하루 1끼=점심만, 2끼=점심·저녁(45/55%). 한 끼는 MAX_MEAL_KCAL(900kcal) 이하라 하루 목표보다 적게 추천될 수 있고, 1끼는 기초대사량 하한을 풀음
+ *   (12/01) 하루 1끼=점심만, 2끼=점심·저녁(45/55%). 한 끼는 MAX_MEAL_KCAL(900kcal) 안팎이라 하루 목표보다 적게 추천될 수 있음
+ *           1끼는 기초대사량보다 낮아도 추천(화면에 안내 문구). 2끼는 합계가 기초대사량보다 낮으면 간식을 더함
  * AI 서버가 하는 일: 끼니마다 조합 5개 중 1개를 고르고, 운동을 구성하고, 이유 설명 (음식을 직접 섞지 않음)
  * 개인정보 최소화: 아이디·닉네임·복용 약 정보는 AI 서버로 보내지 않는다.
  */
@@ -65,6 +66,9 @@ public class RecommendService {
     private static final int[] IDX_ONE = {1};                   // 1끼 = 점심
     private static final double[] RATIO_ONE = {1.0};
     private static final int MAX_MEAL_KCAL = 900;               // 1끼·2끼일 때 한 끼 목표 칼로리 상한. 하루 목표를 다 채우지 못해도 이보다 큰 한 끼는 추천하지 않음 (태그 음식만으로 안정적으로 조합이 나오는 한계가 약 900kcal. 1000kcal는 약 복용자에서 조합이 안 나옴)
+    private static final int MIN_SNACK_KCAL = 150;              // 2끼에 간식을 더할 때 간식 목표의 최소·최대
+    private static final int MAX_SNACK_KCAL = 400;
+    private static final int[] IDX_TWO_SNACK = {1, 2, 3};       // 2끼 + 간식
     private static final int MIN_SIDE_DISHES = 1;            // 아침·점심·저녁 한 끼 조합의 반찬 최소 개수 (12/01: 2 → 1) (반찬 = 고기·생선·계란·두부 반찬 + 채소·나물·김치·해조류. 국·과일·유제품은 제외)
     private static final Set<String> NOT_SIDE_CATEGORIES = Set.of("유제품", "단백질보충식품");   // 단백질 역할이어도 반찬으로는 세지 않는 분류
     private static final String[] MEAL_PREFIX = {"B", "L", "D", "S"};   // 조합 id 앞글자 (B1 = 아침 1번 조합, L2 = 점심 2번 조합 ...)
@@ -204,7 +208,10 @@ public class RecommendService {
                 foodFocus, reqProtein);
         applyRelaxedLimits(req, pick);
         AiRecommendDto res = ai.recommend(req);
+        // 2끼인데 간식을 더해도 기초대사량을 못 채운 경우: 코치 한마디로 알려 줌 (1끼 안내는 card-body.jspf)
         verifyAndFill(res, foodList, pick.idsByMeal(), exerciseList, excludeDietDrug);
+        // 12/08 2끼 합계가 기초대사량보다 낮으면 코치 한마디로 알려 줌 (1끼 안내는 card-body.jspf)
+        if (mealCountOf(p) == 2 && pick.relaxBmr() && bmr != null && res.totalKcal < bmr) res.summary = "기초대사량보다 적어요. 간식을 더 챙겨요";
         if (!isDietOnly(p)) {   // 코칭 범위가 '식단만'이면 운동은 건드리지 않음
             Set<String> weightParts = fitExercises(res, exerciseList, cardioMinutes(goal, MIN_TOTAL_MINUTES), latestLogs(memberId));
             addStretching(res, stretchList, weightParts);   // 스트레칭은 맨 위에, 운동 시간에는 포함하지 않음
@@ -252,7 +259,7 @@ public class RecommendService {
             req.put("total_kcal_tolerance", pick.maxTol() + 0.05);   // 하루 합계는 끼니별 오차가 쌓일 수 있어 조금 더 여유
         }
         if (pick.proteinRelaxed()) req.remove("protein_target_g");   // 단백질 하한을 푼 끼니가 있으면 AI 서버의 단백질 합계 검사도 뺌
-        if (pick.relaxBmr() && req.get("body") instanceof Map) ((Map<String, Object>) req.get("body")).remove("bmr");   // 1끼: 기초대사량 하한 해제
+        if (pick.relaxBmr() && req.get("body") instanceof Map) ((Map<String, Object>) req.get("body")).remove("bmr");   // 기초대사량 하한 해제
     }
 
     /** AI 서버로 보낼 JSON (키 이름은 FastAPI 쪽 RecommendRequest와 같게) */
@@ -430,7 +437,7 @@ public class RecommendService {
                             Map<String, Set<Long>> idsByMeal, Map<String, Integer> targets,
                             int totalTarget,          // 끼니별 목표 칼로리의 합 (1끼·2끼면 하루 목표보다 작을 수 있음)
                             boolean reduced,          // 1끼·2끼 식단이라 한 끼 상한(MAX_MEAL_KCAL)을 적용했는지
-                            boolean relaxBmr,         // 하루 합계가 기초대사량 아래가 될 수 있어 기초대사량 하한을 풀었는지 (1끼)
+                            boolean relaxBmr,         // 하루 합계가 기초대사량 아래가 될 수 있어 기초대사량 하한을 풀었는지 (1끼, 간식으로도 못 채운 2끼)
                             double maxTol,            // 조합을 만들 때 실제로 쓴 칼로리 허용 폭 중 가장 큰 값 (AI 서버 검사용)
                             boolean proteinRelaxed) {}   // 단백질 하한을 푼 끼니가 있는지 (AI 서버 검사용)
 
@@ -460,7 +467,9 @@ public class RecommendService {
         List<FoodDb> all = new ArrayList<>(excludeDietDrug ? foods.findByAvoidForDietDrugFalse() : foods.findAll());
         // 12/01 하루 1끼·2끼: 하루 목표를 억지로 채우지 않고, 한 끼를 MAX_MEAL_KCAL 이하로 만든다 (하루 합계가 목표보다 낮아질 수 있음)
         if (mealCount == 1) return buildMealPick(all, IDX_ONE, RATIO_ONE, true, avoid, target, foodFocus, proteinTarget, bmr);
-        if (mealCount == 2) return buildMealPick(all, IDX_TWO, RATIO_TWO, true, avoid, target, foodFocus, proteinTarget, bmr);
+        if (mealCount == 2) return twoMealPick(all, avoid, target, foodFocus, proteinTarget, bmr);
+        // 12/08 하루 끼니 3 = 아침·점심·저녁만 (간식 없음). 4 = 3끼+간식. 값이 없으면(0) 예전처럼 간식 포함 먼저 시도
+        if (mealCount == 3) return buildMealPick(all, IDX_NO_SNACK, MEAL_RATIO_NO_SNACK, false, avoid, target, foodFocus, proteinTarget, bmr);
         try {
             return buildMealPick(all, IDX_ALL, MEAL_RATIO, false, avoid, target, foodFocus, proteinTarget, bmr);   // 먼저 4끼(간식 포함)로
         } catch (IllegalStateException e) {
@@ -470,7 +479,23 @@ public class RecommendService {
         }
     }
 
-    /** profile.daily_meal_count → 끼니 수 (1·2이면 1끼·2끼 로직, 그 밖이거나 값이 없으면 0 = 기본 로직) */
+    /** 2끼: 점심·저녁 합계가 기초대사량보다 낮으면 간식을 더한다. 간식 조합이 안 나오면 2끼만 추천 */
+    private MealPick twoMealPick(List<FoodDb> all, List<String> avoid, int target, String foodFocus, Integer proteinTarget, Integer bmr) {
+        int lunch = Math.min((int) Math.round(target * RATIO_TWO[0]), MAX_MEAL_KCAL);
+        int dinner = Math.min((int) Math.round(target * RATIO_TWO[1]), MAX_MEAL_KCAL);
+        if (bmr != null && lunch + dinner < bmr) {
+            int snack = Math.max(MIN_SNACK_KCAL, Math.min(MAX_SNACK_KCAL, bmr - lunch - dinner));
+            double[] ratios = {lunch / (double) target, dinner / (double) target, snack / (double) target};
+            try {
+                return buildMealPick(all, IDX_TWO_SNACK, ratios, true, avoid, target, foodFocus, proteinTarget, bmr);
+            } catch (IllegalStateException e) {
+                log.info("[추천] 2끼 + 간식 조합 실패 → 2끼만: {}", e.getMessage());
+            }
+        }
+        return buildMealPick(all, IDX_TWO, RATIO_TWO, true, avoid, target, foodFocus, proteinTarget, bmr);
+    }
+
+    /** profile.daily_meal_count → 끼니 수 (1·2·3이면 그 끼니 수 로직, 4면 3끼+간식, 값이 없으면 0 = 기본 로직) */
     private static int mealCountOf(ProfileDto p) {
         Integer n = p == null ? null : p.dailyMealCount;
         return n == null ? 0 : n;
@@ -495,23 +520,41 @@ public class RecommendService {
         boolean relaxBmr = capped && bmr != null && totalTarget < bmr;
         double maxTol = 0;
         boolean proteinRelaxed = false;
+        boolean lowered = false;   // 12/08 조합이 모자라 한 끼 목표를 낮춘 끼니가 있는지 (1끼·2끼)
 
         for (int k = 0; k < idxs.length; k++) {
             int i = idxs[k];
             String ko = MEAL_KO[i];
             int mealTarget = mealTargets[k];
-            targets.put(ko, mealTarget);
             double share = capped ? mealTarget / (double) target : ratios[k];   // 하루 목표 중 이 끼니가 차지하는 비율
             double minProtein = proteinTarget == null ? 0 : proteinTarget * share * COMBO_PROTEIN_MIN_RATIO;
 
             // 기초대사량 하한: 모든 끼니 조합이 '기초대사량 × 끼니 비율' 이상이면 어떤 조합을 골라도 하루 합계가 기초대사량 이상 (비율 합 100%)
-            int minKcal = bmr == null || relaxBmr ? 0 : (int) Math.ceil(bmr * ratios[k]);
+            // 1끼·2끼는 한 끼 상한 때문에 비율 합이 100%가 아닐 수 있어, 실제 끼니 목표의 비중으로 나눈다
+            double bmrShare = capped ? mealTarget / (double) totalTarget : ratios[k];
+            int minKcal = bmr == null || relaxBmr ? 0 : (int) Math.ceil(bmr * bmrShare);
             ComboResult cr = buildCombos(all, i, mealTarget, avoid, foodFocus, minProtein, minKcal);
             maxTol = Math.max(maxTol, cr.tol());
             proteinRelaxed |= cr.proteinRelaxed();
             List<Combo> combos = pickDiverse(cr.combos(), mealTarget, foodFocus);
+            // 12/08 1끼·2끼: 목표 칼로리에 맞는 조합이 모자라면(저칼로리 음식만으로는 한 끼를 크게 못 채움 등) 오류를 내지 않고
+            //  한 끼 목표를 15%씩 낮춰 다시 만든다 (기초대사량 하한은 풀고, 하루 합계가 기초대사량보다 낮으면 안내 문구가 나온다)
+            int baseTarget = mealTarget;
+            for (double f = 0.85; capped && combos.size() < MIN_COMBOS_PER_MEAL && f >= 0.35; f -= 0.15) {
+                mealTarget = (int) Math.round(baseTarget * f);
+                double lowShare = mealTarget / (double) target;
+                double lowProtein = proteinTarget == null ? 0 : proteinTarget * lowShare * COMBO_PROTEIN_MIN_RATIO;
+                cr = buildCombos(all, i, mealTarget, avoid, foodFocus, lowProtein, 0);
+                maxTol = Math.max(maxTol, cr.tol());
+                proteinRelaxed |= cr.proteinRelaxed();
+                combos = pickDiverse(cr.combos(), mealTarget, foodFocus);
+                lowered = true;
+                log.info("[추천] {} 조합 부족 → 한 끼 목표를 {}kcal로 낮춰 다시 만듦 (조합 {}개)", ko, mealTarget, combos.size());
+            }
             if (combos.size() < MIN_COMBOS_PER_MEAL)
                 throw new IllegalStateException("추천에 쓸 " + ko + " 음식 데이터가 부족해요");
+            targets.put(ko, mealTarget);
+            mealTargets[k] = mealTarget;
 
             List<Map<String, Object>> comboMaps = new ArrayList<>();
             Set<Long> ids = new LinkedHashSet<>();
@@ -525,6 +568,11 @@ public class RecommendService {
             }
             mealCombos.put(ko, comboMaps);
             idsByMeal.put(ko, ids);
+        }
+        if (lowered) {   // 낮춘 목표로 하루 합계·기초대사량 하한 해제 여부를 다시 계산
+            totalTarget = 0;
+            for (int t : mealTargets) totalTarget += t;
+            relaxBmr = true;
         }
         return new MealPick(mealCombos, new ArrayList<>(union.values()), idsByMeal, targets,
                 totalTarget, capped, relaxBmr, maxTol, proteinRelaxed);

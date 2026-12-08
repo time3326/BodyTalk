@@ -39,7 +39,7 @@ public class DailyDto {
 
     // ---- 내 칼로리 범위 ----
     public Integer kcalTarget;       // 목표 칼로리. 체성분(기초대사량)이 없으면 null → 칼로리는 안 봄
-    public Integer kcalLow;          // 목표의 70%
+    public Integer kcalLow;          // 이보다 적으면 주황: 감량·탄탄한 몸은 기초대사량 이상, 그 밖은 목표의 70%
     public Integer kcalHigh;         // 감량 100%, 유지·근육 110%
     public boolean exerciseOnly;     // 코칭 범위 '운동만' → 식단 1끼 + 운동 1건, 칼로리 안 봄
     public int mealPlan;             // 가입 때 고른 하루 끼니 수 (0 = 안 고름, 4 = 3끼+야식)
@@ -121,7 +121,7 @@ public class DailyDto {
             case "OVER":
                 return "기록은 남아요. 연속은 이어지지만 초록 일수(카드 색)에는 들어가지 않아요." + orangeTail;
             case "LOW":
-                return "목표의 70%보다 적어요. 굶는 건 건강한 감량이 아니라서 초록으로 인증하지 않아요." + orangeTail;
+                return "내 최소 칼로리보다 적어요. 굶는 건 건강한 감량이 아니라서 초록으로 인증하지 않아요." + orangeTail;
             case "NO_MEAL":
                 return "운동·체성분만 있는 날은 주황이에요. 식단을 기록하면 칼로리로 판정해요." + orangeTail;
             case "NO_EXERCISE":
@@ -135,7 +135,7 @@ public class DailyDto {
         if (checkedToday) return "따로 누를 버튼은 없어요. 기록할 때마다 다시 판정하고, 밤 12시에 오늘 칸이 확정돼요.";
         switch (todayReason) {
             case "OK": case "NO_RANGE":
-                return isShortMeals() ? "끼니 수는 인증 조건이 아니에요. 대충 1끼만 적으면 칼로리가 70% 아래라 주황이 돼요."
+                return isShortMeals() ? "끼니 수는 인증 조건이 아니에요. 대충 1끼만 적으면 최소 칼로리에 못 미쳐 주황이 돼요."
                                       : "초록 칸이 되고, 초록 일수가 1일 늘어요.";
             case "OVER": return "치킨·피자·맥주를 먹은 날도 기록하면 연속이 끊기지 않아요. (한 구간에 주황 2번까지)";
             case "LOW": return "약을 쓰는 중이라 입맛이 없다면 AI 코치에게 단백질 위주 식단을 물어보세요.";

@@ -180,12 +180,21 @@
   //         직접 고치면(bmiManual) 그 값을 그대로 쓰고, 체중을 다시 고치면 자동 계산으로 돌아간다.
   //  - 체지방률 % = 체지방량 ÷ 체중 × 100. DB에는 체지방량만 저장하므로(체지방률은 읽을 때 계산),
   //         체지방률을 직접 고치면 체지방량(= 체중 × 체지방률 ÷ 100)을 그 값에 맞춰 바꾼다.
-  //  - 기초대사량(kcal): 사진에 있으면 그 값, 없으면 인바디와 같은 방식으로 계산 = 370 + 21.6 × 제지방량(체중 − 체지방량). 직접 고칠 수도 있다.
+  //  - 기초대사량(kcal): 사진에 있으면 그 값, 없으면 Mifflin 공식 = 10×체중 + 6.25×키 − 5×나이 + (남 5 / 여 −161). 직접 고칠 수도 있다.
+  var gender = '${me != null ? me.gender : ""}', birth = '${me != null ? me.birthDate : ""}';
+  function age() {
+    var b = birth.split('-').map(Number), t = new Date();
+    if (b.length !== 3) return null;
+    var a = t.getFullYear() - b[0];
+    if (t.getMonth() + 1 < b[1] || (t.getMonth() + 1 === b[1] && t.getDate() < b[2])) a--;
+    return a;
+  }
   var ocrBmi = null, bmiManual = false, bmrManual = false;
   function calcBmr() {
     if (bmrManual) return;
-    var w = parseFloat($('w').value), f = parseFloat($('fm').value);
-    $('bmr').value = (w > 0 && f >= 0 && f < w) ? Math.round(370 + 21.6 * (w - f)) : '';
+    var w = parseFloat($('w').value), a = age();
+    $('bmr').value = (w > 0 && heightCm > 0 && a != null && gender)
+      ? Math.round(10 * w + 6.25 * heightCm - 5 * a + (gender === 'M' ? 5 : -161)) : '';
   }
   function calcBmi() {
     if (bmiManual) return;
@@ -270,7 +279,7 @@
             if (has) filled++;
           });
         var noBmr = !(j.bmr != null && j.bmr !== '');
-        bmrManual = !noBmr;                    // 사진에 기초대사량이 있으면 그 값, 없으면 체중·체지방량으로 계산
+        bmrManual = !noBmr;                    // 사진에 기초대사량이 있으면 그 값, 없으면 키·체중·나이로 계산
         var noDate = !(j.inputDate != null && j.inputDate !== '');
         if (noDate) $('d').value = today();   // 사진에 측정일이 없으면 오늘 날짜
         ocrBmi = (j.bmi != null && j.bmi !== '') ? j.bmi : null;   // 사진에 BMI가 없으면 키로 계산
@@ -288,7 +297,7 @@
         msg.className = 'hint green';
         msg.textContent = filled + '개 항목을 채웠어요. 숫자가 맞는지 확인하고 틀린 건 고쳐 주세요.'
           + (noDate ? ' 사진에 측정일이 없어 오늘 날짜로 두었어요.' : '')
-          + (noBmr && $('bmr').value ? ' 기초대사량은 사진에 없어 체중·체지방량으로 계산했어요.' : '')
+          + (noBmr && $('bmr').value ? ' 기초대사량은 사진에 없어 키·체중·나이로 계산했어요.' : '')
           + (notes.length ? ' ' + notes.join(' ') : '');
         var wb = $('ocrWarn');
         wb.textContent = warns.join('\n');

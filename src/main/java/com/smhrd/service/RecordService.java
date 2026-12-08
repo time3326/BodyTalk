@@ -13,6 +13,7 @@ import com.smhrd.entity.MealLog;
 import com.smhrd.entity.MemberPreference;
 import com.smhrd.entity.MemberProfile;
 import com.smhrd.repository.BodyCompositionRepository;
+import com.smhrd.repository.CoachingRepository;
 import com.smhrd.repository.ConsentHistoryRepository;
 import com.smhrd.repository.CustomerInquiryRepository;
 import com.smhrd.repository.ExerciseDbRepository;
@@ -70,6 +71,11 @@ public class RecordService {
     /** 11/20 AI 코치 챗봇 (FastAPI /chat). 생성자는 그대로 두려고 필드로 받음 */
     @Autowired @Lazy
     private CoachChatService coachChat;
+    /** 설정이 바뀌면 오늘의 추천을 새로 만들게 하려고 */
+    @Autowired
+    private CoachingRepository coachings;
+    /** 설정이 바뀌어 더는 쓰지 않는 추천의 coaching_type (20자 이내) */
+    private static final String TYPE_OUTDATED = "OLD_RECOMMEND";
     /** 비밀번호 암호화 도구. 같은 비밀번호도 매번 다른 값으로 저장되고, matches()로만 비교할 수 있다 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -210,6 +216,23 @@ public class RecordService {
     }
 
     /**
+     * 목표·생활 패턴·건강 정보·코칭 제약이 바뀌면 부른다.
+     * 오늘 저장된 추천을 '예전 추천'으로 표시 → 홈에 들어가면 오늘 추천이 없으므로 버튼 없이 식단·운동을 새로 만든다.
+     * 여러 설정을 이어서 바꿔도 AI 호출은 홈에 들어갈 때 한 번뿐이다.
+     */
+    private void outdateToday(String memberId) {
+        LocalDate today = LocalDate.now();
+        var row = coachings.findFirstByMember_MemberIdAndCoachingTypeAndCoachingDateOrderByCoachingIdDesc(
+                memberId, CoachingService.TYPE, today);
+        while (row.isPresent()) {
+            row.get().setCoachingType(TYPE_OUTDATED);
+            coachings.saveAndFlush(row.get());
+            row = coachings.findFirstByMember_MemberIdAndCoachingTypeAndCoachingDateOrderByCoachingIdDesc(
+                    memberId, CoachingService.TYPE, today);
+        }
+    }
+
+    /**
      * 복용 약 (member.medication_type·medication_status, consent_history SENSITIVE).
      * form: medicationType(NONE/DIET_DRUG/OTHER), medicationStatus(USING/STOPPED, 다이어트약일 때), sensitiveConsent(체크하면 값 있음)
      * 문제가 있으면 화면에 보여 줄 문장, 성공하면 null.
@@ -233,9 +256,13 @@ public class RecordService {
 
         Member m = members.findById(memberId).orElse(null);
         if (m == null) return "회원 정보를 찾을 수 없어요";
+        String newStatus = "DIET_DRUG".equals(type) ? status : null;
+        boolean changed = !type.equals(m.getMedicationType())
+                || !java.util.Objects.equals(newStatus, m.getMedicationStatus());
         m.setMedicationType(type);
-        m.setMedicationStatus("DIET_DRUG".equals(type) ? status : null);
+        m.setMedicationStatus(newStatus);
         members.save(m);
+        if (changed) outdateToday(memberId);
 
         // 민감정보 동의: 이미 유효한 동의가 있으면 새로 남기지 않는다
         if (agreed && !"NONE".equals(type)
@@ -312,6 +339,7 @@ public class RecordService {
             }
         }
         goals.save(g);
+        outdateToday(memberId);
     }
 
     /**
@@ -329,6 +357,8 @@ public class RecordService {
             p.setMember(members.getReferenceById(memberId));   // @MapsId라 member_id는 member에서 채워진다
         }
 
+        String before = p.getCoachingScope() + "/" + p.getDailyMealCount() + "/" + p.getWeeklyWorkoutCount();
+
         // 코칭 범위: 정해진 세 값만 저장
         String scope = trim(form.get("coachingScope"));
         if ("BOTH".equals(scope) || "DIET".equals(scope) || "EXERCISE".equals(scope)) {
@@ -344,6 +374,8 @@ public class RecordService {
         if (workout != null) p.setWeeklyWorkoutCount(workout == 0 ? null : workout.byteValue());
 
         profiles.save(p);
+        String after = p.getCoachingScope() + "/" + p.getDailyMealCount() + "/" + p.getWeeklyWorkoutCount();
+        if (!before.equals(after)) outdateToday(memberId);
     }
 
     /** 숫자로 바꿔서 min~max 안이면 그 값, 아니면 null */
@@ -380,11 +412,11 @@ public class RecordService {
         if (weight == null || muscle == null || fat == null) {
             return "체중, 골격근량, 체지방량을 숫자로 입력해 주세요";
         }
-        // 기초대사량이 비어 있으면(결과지에 없는 기종) 인바디와 같은 공식으로 계산: 370 + 21.6 × 제지방량(체중 − 체지방량)
-        if (bmr == null && fat.compareTo(weight) < 0) {
-            bmr = weight.subtract(fat).multiply(new BigDecimal("21.6")).add(new BigDecimal("370"));
-        }
-        if (bmr == null) return "체지방량은 체중보다 작아야 해요";
+        Member member = members.findById(memberId).orElse(null);
+        if (member == null) return "회원 정보를 찾을 수 없어요";
+        // 기초대사량이 비어 있으면(결과지에 없는 기종) Mifflin 공식으로 계산
+        if (bmr == null) bmr = mifflinBmr(member, weight);
+        if (bmr == null) return "기초대사량을 입력해 주세요";
         if (bmr.compareTo(new BigDecimal("500")) < 0 || bmr.compareTo(new BigDecimal("4000")) > 0) {
             return "기초대사량을 확인해 주세요 (kcal)";
         }
@@ -392,9 +424,6 @@ public class RecordService {
             return "체중은 30~250kg 사이로 입력해 주세요";
         }
         if (muscle.compareTo(weight) >= 0 || fat.compareTo(weight) >= 0) return "골격근량과 체지방량은 체중보다 작아야 해요";
-
-        Member member = members.findById(memberId).orElse(null);
-        if (member == null) return "회원 정보를 찾을 수 없어요";
 
         // BMI: 화면 값이 없으면 체중(kg) ÷ 키(m)² 로 계산
         BigDecimal bmi = decimal(form.get("bmi"));
@@ -427,6 +456,15 @@ public class RecordService {
             }
         }
         return null;
+    }
+
+    /** Mifflin 공식: 10 × 체중(kg) + 6.25 × 키(cm) − 5 × 나이 + (남 5 / 여 −161). 키·생년월일·성별이 없으면 null */
+    private static BigDecimal mifflinBmr(Member m, BigDecimal weight) {
+        if (m.getHeight() == null || m.getBirthDate() == null || m.getGender() == null) return null;
+        int age = java.time.Period.between(m.getBirthDate(), LocalDate.now()).getYears();
+        double v = 10 * weight.doubleValue() + 6.25 * m.getHeight().doubleValue() - 5 * age
+                + ("M".equals(m.getGender()) ? 5 : -161);
+        return BigDecimal.valueOf(Math.round(v));
     }
 
     /** 식단 (meal_log, 음식 1개 = 1줄). form: mealType(아침·점심·저녁·간식), foodName_1, foodKcal_1, foodName_2 … 저장한 게 있으면 true */
@@ -656,9 +694,16 @@ public class RecordService {
      */
     @Transactional
     public String addPreference(String memberId, String type, String item) {
+        return addPreference(memberId, type, item, true);
+    }
+
+    /** refresh=false: 챗봇처럼 부른 쪽이 직접 추천을 바꾸는 경우 (오늘 추천을 남겨 둬야 그 부분만 바꿀 수 있음) */
+    @Transactional
+    public String addPreference(String memberId, String type, String item, boolean refresh) {
         if (memberId == null) return "로그인이 필요해요";
         if (!"AVOID_FOOD".equals(type) && !"AVOID_EXERCISE".equals(type)) return "구분을 확인해 주세요";
         if (isBlank(item)) return "내용을 입력해 주세요";
+        boolean added = false;
         for (String raw : item.split("[,，]")) {
             String name = trim(raw);
             if (name == null) continue;
@@ -669,7 +714,9 @@ public class RecordService {
             pref.setPrefType(type);
             pref.setItemName(name);
             prefs.save(pref);
+            added = true;
         }
+        if (added && refresh) outdateToday(memberId);
         return null;
     }
 
@@ -678,7 +725,9 @@ public class RecordService {
     public void removePreference(String memberId, String type, String item) {
         String name = trim(item);
         if (memberId == null || name == null) return;
+        boolean existed = prefs.existsByMember_MemberIdAndPrefTypeAndItemName(memberId, type, name);
         prefs.deleteByMember_MemberIdAndPrefTypeAndItemName(memberId, type, name);
+        if (existed) outdateToday(memberId);
     }
 
     /**
@@ -740,10 +789,17 @@ public class RecordService {
      */
     @Transactional
     public String setExercisePlace(String memberId, String place) {
+        return setExercisePlace(memberId, place, true);
+    }
+
+    /** refresh=false: 챗봇처럼 부른 쪽이 직접 추천을 바꾸는 경우 */
+    @Transactional
+    public String setExercisePlace(String memberId, String place, boolean refresh) {
         if (memberId == null) return "로그인이 필요해요";
         String p = trim(place);
         boolean all = RecommendService.PLACE_ALL.equals(p);
         if (!all && (p == null || !PLACES.contains(p))) return "운동 장소를 확인해 주세요";
+        boolean changed = !p.equals(data.exercisePlace(memberId));
         prefs.deleteAll(prefs.findByMember_MemberIdAndPrefTypeOrderByPrefIdAsc(memberId, "EXERCISE_PLACE"));
         if (!all) {
             MemberPreference pref = new MemberPreference();
@@ -752,6 +808,7 @@ public class RecordService {
             pref.setItemName(p);
             prefs.save(pref);
         }
+        if (changed && refresh) outdateToday(memberId);
         return null;
     }
 
