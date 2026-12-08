@@ -315,23 +315,34 @@ public class RecordService {
 
         BodyComposition last = bodies.findFirstByMember_MemberIdOrderByInputDateDesc(memberId).orElse(null);
 
+        // 운동 목표 종류가 같으면 진행 중인 목표를 고치고(시작일·시작값 유지), 바뀌었을 때만 새 목표를 만든다
         LocalDate today = LocalDate.now();
+        MemberGoal g = null;
         for (MemberGoal old : goals.findByMember_MemberIdAndGoalStatus(memberId, "IN_PROGRESS")) {
-            old.setGoalStatus("ENDED");
-            old.setEndedAt(today);
+            if (g == null && goalType.equals(old.getGoalType())) {
+                g = old;
+            } else {
+                old.setGoalStatus("ENDED");
+                old.setEndedAt(today);
+            }
+        }
+        boolean isNew = g == null;
+        if (isNew) {
+            g = new MemberGoal();
+            g.setMember(members.getReferenceById(memberId));
+            g.setGoalType(goalType);
+            g.setStartDate(today);
         }
 
-        MemberGoal g = new MemberGoal();
-        g.setMember(members.getReferenceById(memberId));
-        g.setGoalType(goalType);
         g.setTargetWeight(targetWeight);
-        g.setStartDate(today);
-        g.setTargetDate(firm ? null : today.plusWeeks(weeks));   // 탄탄한 몸은 기간 없음 (예상 기간만 계산)
+        g.setTargetDate(firm ? null : g.getStartDate().plusWeeks(weeks));   // 시작일 기준. 탄탄한 몸은 기간 없음
         g.setTargetBodyFatRate(targetFat);
         if (last != null) {   // 체성분이 없으면 시작값은 비워 둠
-            g.setStartWeight(last.getWeight());
-            g.setStartMuscleMass(last.getSkeletalMuscleMass());
-            g.setStartBodyFatMass(last.getBodyFatMass());
+            if (isNew) {      // 시작값은 새 목표일 때만 넣음
+                g.setStartWeight(last.getWeight());
+                g.setStartMuscleMass(last.getSkeletalMuscleMass());
+                g.setStartBodyFatMass(last.getBodyFatMass());
+            }
             if (firm && targetFat == null) {   // 이미 체성분이 있으면 바로 추천 단계로
                 Member mem = members.findById(memberId).orElse(null);
                 g.setTargetBodyFatRate(recommendFatRate(mem == null ? null : mem.getGender(),
