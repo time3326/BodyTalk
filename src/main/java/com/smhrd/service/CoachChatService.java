@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,8 +38,8 @@ public class CoachChatService {
 
     /** FastAPI ChatRequest.message 최대 길이 */
     private static final int MAX_MESSAGE = 500;
-    /** 이전 대화 맥락으로 보낼 오늘 대화 수 (1건 = 질문+답변, FastAPI는 최근 6개 메시지만 씀) */
-    private static final int HISTORY_ROWS = 3;
+    /** 이전 대화 맥락: 최근 10건(1건 = 질문+답변), 이 기간(일) 안 대화만. FastAPI는 최근 20개 메시지까지 씀 */
+    private static final int HISTORY_DAYS = 7;
 
     /** 11/28 오늘 먹은 음식·한 운동도 코치에게 보낼지 (false면 오늘의 추천·목표·체성분만 보냄. 질문마다 글이 길어지는 게 부담되면 false) */
     private static final boolean SEND_TODAY_RECORD = true;
@@ -81,8 +82,13 @@ public class CoachChatService {
         LocalDateTime from = LocalDate.now().atStartOfDay();
         LocalDateTime to = from.plusDays(1);
 
-        List<ChatbotLog> today = logs.findByMember_MemberIdAndCreatedAtBetweenOrderByChatIdAsc(memberId, from, to);
-        Map<String, Object> req = buildRequest(memberId, question, today, topic);
+        boolean firstToday = logs.countByMember_MemberIdAndCreatedAtBetween(memberId, from, to) == 0;   // 오늘 첫 질문이면 첫 인사
+
+        List<ChatbotLog> recent = new ArrayList<>(
+                logs.findTop10ByMember_MemberIdAndCreatedAtAfterOrderByChatIdDesc(
+                        memberId, LocalDateTime.now().minusDays(HISTORY_DAYS)));
+        Collections.reverse(recent);   // 오래된 것부터
+        Map<String, Object> req = buildRequest(memberId, question, recent, topic, firstToday);
         log.info("AI 코치 요청 닉네임 포함 여부: {}", ((Map<?, ?>) req.get("member")).containsKey("nickname"));   // 확인용 로그 (연동 확인 후 지워도 됨)
 
         String answer;
@@ -110,18 +116,19 @@ public class CoachChatService {
     }
 
     /** AI 서버 /chat 요청 (키 이름은 FastAPI ChatRequest와 같게). 아이디는 보내지 않음 (닉네임은 코치 호칭용으로 보냄) */
-    private Map<String, Object> buildRequest(String memberId, String question, List<ChatbotLog> today, String topic) {
+    private Map<String, Object> buildRequest(String memberId, String question, List<ChatbotLog> recent,
+                                             String topic, boolean firstToday) {
         Map<String, Object> req = new LinkedHashMap<>();
         req.put("message", question);
         if ("meal".equals(topic) || "ex".equals(topic)) req.put("topic", topic);   // FastAPI chat_actions가 '식단/운동 다시 추천' 대화로 알아듣는 데 씀
 
         List<Map<String, String>> history = new ArrayList<>();
-        int start = Math.max(0, today.size() - HISTORY_ROWS);
-        for (ChatbotLog c : today.subList(start, today.size())) {
+        for (ChatbotLog c : recent) {
             history.add(Map.of("role", "user", "content", c.getQuestion()));
             history.add(Map.of("role", "assistant", "content", c.getAnswer()));
         }
         req.put("history", history);
+        req.put("first_turn", firstToday);   // 하루가 바뀌면 첫 인사를 다시 붙이게 (FastAPI _is_first_turn)
 
         MemberDto m = data.member(memberId);
         Map<String, Object> member = new LinkedHashMap<>();

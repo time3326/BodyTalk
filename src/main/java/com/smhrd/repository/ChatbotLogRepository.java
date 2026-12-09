@@ -20,6 +20,10 @@ public interface ChatbotLogRepository extends JpaRepository<ChatbotLog, Long> {
     /** 내 대화 1건 (확인 버튼을 누른 사람이 그 대화의 주인인지 같이 확인) */
     Optional<ChatbotLog> findByChatIdAndMember_MemberId(Long chatId, String memberId);
 
+    /** 기간 이후 최근 대화 10건, 최신순 (코치 대화 맥락용) */
+    List<ChatbotLog> findTop10ByMember_MemberIdAndCreatedAtAfterOrderByChatIdDesc(
+            String memberId, LocalDateTime after);
+
     /** 가장 최근 대화 1건 */
     Optional<ChatbotLog> findFirstByMember_MemberIdOrderByChatIdDesc(String memberId);
 }
