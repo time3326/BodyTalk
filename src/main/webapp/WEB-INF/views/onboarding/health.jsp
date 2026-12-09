@@ -30,7 +30,7 @@
           <button type="button" class="pick ${rx == 'OTHER' ? 'on' : ''}" data-show="other" data-v="OTHER"><span class="radio"></span><b>다른 질환으로 진단받고 약을 먹고 있어요</b><span>고혈압·당뇨·갑상선 질환 등. 진통제·소화제처럼 잠깐 먹는 약은 빼 주세요.</span></button>
         </div>
 
-        <p class="hint green mt8" data-panel-of="rx" data-panel="obesity" ${rx != 'DIET_DRUG' ? 'hidden' : ''}>약 이름과 지금 사용 상태는 다음 화면에서 물어볼게요.</p>
+        <p class="hint green mt8" data-panel-of="rx" data-panel="obesity" ${rx != 'DIET_DRUG' ? 'hidden' : ''}>지금 사용 상태는 다음 화면에서 물어볼게요.</p>
         <p class="hint green mt8" data-panel-of="rx" data-panel="none" ${rx != 'NONE' ? 'hidden' : ''}>입력한 체성분과 식단에 맞춰 일반적인 맞춤 식단·운동을 추천해요.</p>
         <div class="stack mt8" data-panel-of="rx" data-panel="other" ${rx != 'OTHER' ? 'hidden' : ''}>
           <p class="hint amber"><b>반드시 담당 의사와 상의한 뒤 진행하세요.</b> 기본 식단·운동 추천은 제공하지만, 이 안내가 화면과 코치 답변에 항상 함께 보여요.</p>
@@ -54,11 +54,6 @@
           <button type="button" class="pick two" data-show="using" data-v="USING"><span class="radio"></span><b>현재 사용 중이에요</b></button>
           <button type="button" class="pick two" data-show="stopped" data-v="STOPPED"><span class="radio"></span><b>중단했어요</b></button>
         </div>
-
-        <label class="label" for="drug">어떤 약인가요?</label>
-        <div class="field"><input id="drug" name="medicationName" placeholder="약 이름 (예: 마운자로)" value="${rx == 'DIET_DRUG' ? fn:escapeXml(me.medicationName) : ''}"></div>
-
-        <p class="hint green mt8" data-panel-of="rxs" data-panel="using" hidden>AI 코치가 이 약의 주의사항 데이터와 대조해서, 피해야 할 음식은 거르고 먹을 수 있는 식단 위주로 추천해요. 근손실을 막도록 단백질과 근력운동도 먼저 챙겨요.</p>
 
         <label class="check mt16"><input type="checkbox" id="consent2" name="sensitiveConsent" ${me != null and me.sensitiveConsent ? 'checked' : ''}><span><b>민감정보(건강 정보) 수집·이용 동의</b> · 필수<br><span class="small muted">약 정보는 코칭 안내에만 쓰고, 동의를 철회하면 바로 삭제돼요.</span></span></label>
         <p class="note mt8">바디톡은 약의 처방·용량·중단을 판단하지 않아요.</p>
@@ -98,7 +93,6 @@ window.healthStep = (function () {
     if (!s1.hidden && isDiet()) { e.preventDefault(); show(2); return; }
     if (!s1.hidden) {   // 다이어트약이 아니면 2단계 값은 보내지 않는다
       ['medicationStatus'].forEach(n => { const i = f.querySelector('input[type=hidden][name="' + n + '"]'); if (i) i.remove(); });
-      document.getElementById('drug').disabled = true;
     }
   });
   document.getElementById('back2').addEventListener('click', () => show(1));
