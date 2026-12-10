@@ -215,6 +215,7 @@ public class RecommendService {
         AiRecommendDto res = ai.recommend(req);
         // 2끼인데 간식을 더해도 기초대사량을 못 채운 경우: 코치 한마디로 알려 줌 (1끼 안내는 card-body.jspf)
         verifyAndFill(res, foodList, pick.idsByMeal(), exerciseList, excludeDietDrug);
+        res.proteinTargetG = reqProtein;   // 12/10 식단 영양 카드의 단백질 달성률용 (탄탄한 몸만 값이 있고, 1끼·2끼면 낮춘 목표)
         // 12/08 2끼 합계가 기초대사량보다 낮으면 코치 한마디로 알려 줌 (1끼 안내는 card-body.jspf)
         if (mealCountOf(p) == 2 && pick.relaxBmr() && bmr != null && res.totalKcal < bmr) res.summary = "기초대사량보다 적어요. 간식을 더 챙겨요";
         if (!isDietOnly(p)) {   // 코칭 범위가 '식단만'이면 운동은 건드리지 않음
@@ -877,6 +878,11 @@ public class RecommendService {
         return Math.round(v * 10) / 10.0;
     }
 
+    /** 12/10 foodMap의 영양 값(g). 없으면 0 */
+    private static double gramsOf(Object v) {
+        return v instanceof Number n ? n.doubleValue() : 0.0;
+    }
+
     /** 목표 태그(food_db.rec_goal)가 이 목표에 맞는지. DIET=다이어트 / MUSCLE=운동 / BOTH=둘 다 / NULL=추천 안 함. 목표가 없으면 태그가 있는 음식은 모두 통과 */
     private static boolean fitsGoal(FoodDb f, String focus) {
         String t = f.getRecGoal();
@@ -1059,10 +1065,12 @@ public class RecommendService {
                                List<ExerciseDb> exerciseList, boolean excludeDietDrug) {
         Map<Long, String> names = new HashMap<>();
         Map<Long, Integer> kcals = new HashMap<>();
+        Map<Long, double[]> macros = new HashMap<>();   // 12/10 food_id → {탄수화물, 단백질, 지방} (g, 1인분 기준)
         for (Map<String, Object> f : foodList) {
             long id = ((Number) f.get("food_id")).longValue();
             names.put(id, (String) f.get("name"));
             kcals.put(id, ((Number) f.get("kcal")).intValue());
+            macros.put(id, new double[]{gramsOf(f.get("carbs_g")), gramsOf(f.get("protein_g")), gramsOf(f.get("fat_g"))});
         }
 
         // 끼니는 후보를 만든 끼니(아침·점심·저녁·간식, 간식을 뺐으면 아침·점심·저녁)가 한 번씩 (AI 서버도 확인하지만 스프링에서 한 번 더)
@@ -1076,6 +1084,7 @@ public class RecommendService {
         Map<Long, Set<String>> usedIn = new HashMap<>();   // food_id → 쓰인 끼니 이름들
         for (AiRecommendDto.Meal meal : res.meals) {
             int sum = 0;
+            double carbs = 0, protein = 0, fat = 0;   // 12/10 이 끼니 탄단지 합
             Set<Long> allowed = idsByMeal.get(meal.type);
             for (Long id : meal.foodIds) {
                 String name = names.get(id);
@@ -1085,9 +1094,14 @@ public class RecommendService {
                 usedIn.computeIfAbsent(id, k -> new HashSet<>()).add(meal.type);
                 meal.foodNames.add(name);
                 sum += kcals.get(id);
+                double[] mc = macros.get(id);
+                carbs += mc[0]; protein += mc[1]; fat += mc[2];
                 usedFoodIds.add(id.intValue());
             }
             meal.kcal = sum;
+            meal.carbsG = (int) Math.round(carbs);
+            meal.proteinG = (int) Math.round(protein);
+            meal.fatG = (int) Math.round(fat);
         }
 
         // (12/01) 같은 음식이 여러 끼니에 나와도 됨 (예: 점심·저녁 현미밥) → '하루 한 번' 검사는 뺐다

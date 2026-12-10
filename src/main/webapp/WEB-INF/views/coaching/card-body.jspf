@@ -27,9 +27,25 @@
     </c:if>
     <div class="cz-grid${showMeal and showEx ? '' : ' cz-one'}" data-on="${showMeal ? 'meal' : 'ex'}">
       <c:if test="${showMeal}">
+      <%-- 12/10 식단 영양: 탄단지 칼로리 비율 막대(퍼센트 글씨 없이 이름·그램만) + 단백질 목표 달성률(탄탄한 몸만).
+           탄단지 값이 없는 예전 저장 추천은 통째로 숨김 --%>
+      <c:if test="${rec.macroReady}">
+      <div class="cz-box meal cz-nut">
+        <div class="nt-h"><b>오늘 식단 영양</b><span>탄단지 칼로리 비율</span></div>
+        <div class="nt-bar" role="img" aria-label="탄수화물 ${rec.carbsPct}%, 단백질 ${rec.proteinPct}%, 지방 ${rec.fatPct}%"><i class="nt-c" style="flex:${rec.carbsPct} 1 0"></i><i class="nt-p" style="flex:${rec.proteinPct} 1 0"></i><i class="nt-f" style="flex:${rec.fatPct} 1 0"></i></div>
+        <div class="nt-row">
+          <div class="c"><span>탄수화물</span><b class="num">${rec.totalCarbsG}g</b></div>
+          <div class="p"><span>단백질</span><b class="num">${rec.totalProteinG}g</b></div>
+          <div class="f"><span>지방</span><b class="num">${rec.totalFatG}g</b></div>
+        </div>
+        <c:if test="${rec.proteinAchievePct != null}">
+        <div class="nt-goal"><div class="g-t"><span>단백질 목표 ${rec.proteinTargetG}g</span><b class="num">${rec.proteinAchievePct}% 달성</b></div><div class="g-bar"><i style="width:${rec.proteinAchievePct > 100 ? 100 : rec.proteinAchievePct}%"></i></div></div>
+        </c:if>
+      </div>
+      </c:if>
       <div class="cz-box meal"><h3>식단 <b class="num"><fmt:formatNumber value="${rec.totalKcal}" pattern="#,##0"/> kcal</b></h3>
         <c:forEach var="m" items="${rec.meals}">
-        <div class="cz-r"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal} kcal</c:if></span></div>
+        <div class="cz-r${m.carbsG != null ? ' has-mac' : ''}"><span class="k">${fn:escapeXml(m.type)}</span><span class="v"><c:forEach var="fname" items="${m.foodNames}" varStatus="s">${fn:escapeXml(fname)}${s.last ? '' : ', '}</c:forEach><%-- 12/10 끼니별 탄단지: 색 없이 회색 글씨 한 줄 --%><c:if test="${m.carbsG != null}"><span class="cz-mac num">탄 ${m.carbsG}g · 단 ${m.proteinG}g · 지 ${m.fatG}g</span></c:if></span><span class="e num"><c:if test="${m.kcal != null}">${m.kcal} kcal</c:if></span></div>
         </c:forEach>
         <%-- 하루 1끼만 먹는 회원: 추천이 한 끼(점심)뿐이라 기초대사량보다 낮을 수 있음 → 안내 --%>
         <c:if test="${fn:length(rec.meals) == 1}"><p class="cz-note" role="note" style="margin:10px 0;padding:10px 12px;border-radius:10px;background:#FFF3D6;color:#8A6410;font-size:13px;line-height:1.55;word-break:keep-all">한 끼 식단은 기초대사량보다 적을 수 있어요. 너무 적게 먹으면 근육이 줄고 쉽게 지칠 수 있으니, 하루 2끼 이상으로 늘리거나 충분한 열량을 챙겨 드세요.</p></c:if>

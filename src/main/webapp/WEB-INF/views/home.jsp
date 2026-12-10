@@ -96,6 +96,34 @@
     .coach .pv svg{display:block;width:12px;height:12px;margin-left:2px;fill:#1F7A55}
     .coach .pv .pv-t{display:none}
     .coach .btn.on-green{background:var(--green-ink);border-color:var(--green-ink);color:#fff}
+    /* 12/10 식단 영양 카드: 탄단지 막대(칼로리 비율) · 이름(색 점)+그램 · 단백질 목표 달성률. 색은 이 카드 막대·점에만 쓰고, 끼니별 탄단지(.cz-mac)는 회색 글씨 */
+    .coach .cz-box.cz-nut{padding:16px;margin-bottom:12px}
+    .coach .cz-nut .nt-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+    .coach .cz-nut .nt-h b{font-size:15px;color:var(--ink)}
+    .coach .cz-nut .nt-h span{font-size:12px;color:var(--ink-3)}
+    .coach .cz-nut .nt-bar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}
+    .coach .cz-nut .nt-bar i{display:block;min-width:0}
+    .coach .cz-nut .nt-c{background:#D99A2B}
+    .coach .cz-nut .nt-p{background:#1F7A55}
+    .coach .cz-nut .nt-f{background:#8EA6D8}
+    .coach .cz-nut .nt-row{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+    .coach .cz-nut .nt-row div{display:flex;flex-direction:column;gap:2px}
+    .coach .cz-nut .nt-row .p{align-items:center}
+    .coach .cz-nut .nt-row .f{align-items:flex-end}
+    .coach .cz-nut .nt-row span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-3)}
+    .coach .cz-nut .nt-row span::before{content:"";flex:none;width:8px;height:8px;border-radius:50%}
+    .coach .cz-nut .nt-row .c span::before{background:#D99A2B}
+    .coach .cz-nut .nt-row .p span::before{background:#1F7A55}
+    .coach .cz-nut .nt-row .f span::before{background:#8EA6D8}
+    .coach .cz-nut .nt-row b{font-size:18px;color:var(--ink)}
+    .coach .cz-nut .nt-row .p b{color:#1F7A55}
+    .coach .cz-nut .nt-goal{margin-top:14px;padding-top:14px;border-top:1px solid #E6EEEA}
+    .coach .cz-nut .g-t{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-2)}
+    .coach .cz-nut .g-t b{color:#1F7A55}
+    .coach .cz-nut .g-bar{height:8px;border-radius:4px;background:#E6EEEA;margin-top:6px}
+    .coach .cz-nut .g-bar i{display:block;height:8px;border-radius:4px;background:#1F7A55}
+    .coach .cz-r .cz-mac{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:var(--ink-3)}
+    .coach .cz-box .cz-r.has-mac{align-items:flex-start}   /* 탄단지 줄이 붙은 끼니는 이름·칼로리를 위쪽에 맞춤 */
   .phead .h-week,.nt-m,.nt-arr{display:none}
   @media (max-width:720px){
     .phead{padding:24px 0 16px}
