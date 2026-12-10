@@ -289,13 +289,17 @@ ${todayRec}      </div>
             </div>
           </div>
           <div class="gp-when num">
-            <div><span>내가 선택한 목표 기간</span><b>${g.pickedPeriod() != null ? g.pickedPeriod() : '정하지 않았어요'}</b></div>
+            <%-- 12/10 목표 기간을 고른 목표(체중 감량)만 보여 줌. 탄탄한 몸은 기간을 정하지 않으므로 줄을 숨김 --%>
+            <c:if test="${g.pickedPeriod() != null}"><div><span>내가 선택한 목표 기간</span><b>${g.pickedPeriod()}</b></div></c:if>
             <div><span>비만두가 봤을 때 도달할 기간</span><c:choose>
+              <c:when test="${g.expectedDate != null and g.estimated}"><b class="gp-ok">보통 속도라면 <bt:date value="${g.expectedDate}" pattern="M월 d일"/>쯤</b></c:when>
               <c:when test="${g.expectedDate != null}"><b class="${g.late() ? 'gp-late' : 'gp-ok'}"><bt:date value="${g.expectedDate}" pattern="M월 d일"/>쯤</b></c:when>
               <c:when test="${g.stalled}"><b class="gp-late">지금은 목표 쪽으로 가고 있지 않아요</b></c:when>
               <c:otherwise><b class="gp-none">체성분을 한 번 더 기록하면 알려 줄게요</b></c:otherwise>
             </c:choose></div>
             <c:if test="${g.periodCompare() != null}"><p class="${g.late() ? 'gp-late' : ''}">${g.periodCompare()}</p></c:if>
+            <%-- 12/10 탄탄한 몸 첫 체성분: 보통 속도 추정이라는 안내 --%>
+            <c:if test="${g.estimated}"><p>일주일 뒤 체성분을 한 번 더 기록하면 내 속도로 다시 계산해요</p></c:if>
           </div>
           </c:when>
           <c:otherwise><p class="first-empty">목표와 첫 체성분을 기록하면 진행 상황이 보여요.</p></c:otherwise>

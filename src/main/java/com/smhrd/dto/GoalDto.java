@@ -15,6 +15,7 @@ public class GoalDto {
     public LocalDate expectedDate;   // 현재 속도로 계산한 예상 도달일 (백엔드 계산)
     public Double weeklyPace;        // 최근 주당 변화량 (11/18 PageDataService.pace. 체중 감량 = kg, 탄탄한 몸 = 체지방률 %p)
     public boolean stalled;          // 11/18 목표 쪽으로 안 가고 있음 (예상 도달일 계산 불가)
+    public boolean estimated;        // 12/10 탄탄한 몸: 기록이 부족해 내 속도 대신 보통 속도(주 체지방률 0.25%p 감소)로 추정한 expectedDate면 true
     public Double startMuscle;       // member_goal.start_muscle_mass
     public Double currentMuscle;     // 최근 body_composition.skeletal_muscle_mass
     // 11/19 탄탄한 몸: 체지방률(%) 기준. 체지방률 = 체지방량 ÷ 체중 × 100 (body_composition에 체지방률 칸이 없어서 계산)
@@ -167,6 +168,7 @@ public class GoalDto {
     public LocalDate getExpectedDate() { return expectedDate; }
     public Double getWeeklyPace() { return weeklyPace; }
     public boolean isStalled() { return stalled; }
+    public boolean isEstimated() { return estimated; }
     public Double getStartMuscle() { return startMuscle; }
     public Double getStartFatRate() { return startFatRate; }
     public Double getTargetFatRate() { return targetFatRate; }

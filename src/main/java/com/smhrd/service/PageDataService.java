@@ -196,9 +196,9 @@ public class PageDataService {
             refDate = d.startDate;
             ref = start;
         }
-        if (refDate == null || ref == null) return;
+        if (refDate == null || ref == null) { if (muscle) typicalPace(d, now, target, nowDate); return; }
         long days = java.time.temporal.ChronoUnit.DAYS.between(refDate, nowDate);
-        if (days < 7) return;
+        if (days < 7) { if (muscle) typicalPace(d, now, target, nowDate); return; }   // 12/10 탄탄한 몸은 보통 속도로 추정
         double perWeek = (now - ref) / days * 7;
         d.weeklyPace = Math.round(perWeek * 100) / 100.0;   // 체지방률은 주 0.05%p처럼 작아서 소수 둘째 자리까지
         double left = target - now;
@@ -208,6 +208,19 @@ public class PageDataService {
         long need = Math.round(left / perWeek * 7);
         if (need > 730) { d.stalled = true; return; }
         d.expectedDate = nowDate.plusDays(need);
+    }
+
+    /** 12/10 탄탄한 몸 보통 속도: 주 체지방률 0.25%p 감소 (한 달 약 1%p) */
+    private static final double TYPICAL_FAT_PACE = 0.25;
+
+    /**
+     * 12/10 탄탄한 몸인데 내 속도를 아직 모를 때(첫 체성분뿐이거나 기록 간격이 7일 미만) 보통 속도로 예상 도달일을 추정.
+     * 화면은 estimated=true를 보고 "보통 속도라면"이라고 표시. 체중 감량은 이 계산을 쓰지 않음 (예전처럼 비워 둠)
+     */
+    private void typicalPace(GoalDto d, double now, double target, LocalDate nowDate) {
+        if (now <= target) { d.expectedDate = nowDate; return; }   // 이미 목표 이하
+        d.expectedDate = nowDate.plusDays(Math.round((now - target) / TYPICAL_FAT_PACE * 7));
+        d.estimated = true;
     }
 
     /**
