@@ -734,11 +734,17 @@ public class RecordService {
     /** 저장한 제약 하나 지우기 */
     @Transactional
     public void removePreference(String memberId, String type, String item) {
+        removePreference(memberId, type, item, true);
+    }
+
+    /** 12/10 refresh=false: 챗봇처럼 부른 쪽이 직접 추천을 다시 만드는 경우 (오늘 추천을 남겨 둬야 그 부분만 바꿀 수 있음) */
+    @Transactional
+    public void removePreference(String memberId, String type, String item, boolean refresh) {
         String name = trim(item);
         if (memberId == null || name == null) return;
         boolean existed = prefs.existsByMember_MemberIdAndPrefTypeAndItemName(memberId, type, name);
         prefs.deleteByMember_MemberIdAndPrefTypeAndItemName(memberId, type, name);
-        if (existed) outdateToday(memberId);
+        if (existed && refresh) outdateToday(memberId);
     }
 
     /**

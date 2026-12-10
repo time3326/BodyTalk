@@ -26,7 +26,8 @@ public class ChatActionDto {
 
     /** 스프링이 처리할 수 있는 type (AI 서버가 이상한 값을 보내면 버린다) */
     public static final Set<String> TYPES = Set.of("ADD_AVOID_FOOD", "ADD_AVOID_EXERCISE", "SET_PLACE",
-            "TODAY_AVOID_FOOD", "TODAY_AVOID_EXERCISE", "TODAY_CHANGE_MEAL", "TODAY_CHANGE_EXERCISE");
+            "TODAY_AVOID_FOOD", "TODAY_AVOID_EXERCISE", "TODAY_CHANGE_MEAL", "TODAY_CHANGE_EXERCISE",
+            "REMOVE_AVOID_EXERCISE");   // 12/10 "이제 할 수 있어" → 못 하는 운동에서 지우기
     private static final Set<String> PLACES = Set.of("집", "야외", "헬스장", "모두");
     private static final Set<String> MEALS = Set.of("", "아침", "점심", "저녁", "간식");
     private static final int MAX_ACTIONS = 2;
@@ -109,7 +110,7 @@ public class ChatActionDto {
                 case "SET_PLACE": ok = PLACES.contains(v); break;
                 case "TODAY_CHANGE_MEAL": ok = MEALS.contains(v); break;
                 case "TODAY_CHANGE_EXERCISE": ok = v.isEmpty(); break;
-                default: // ADD_AVOID_FOOD, ADD_AVOID_EXERCISE, TODAY_AVOID_FOOD, TODAY_AVOID_EXERCISE
+                default: // ADD_AVOID_FOOD, ADD_AVOID_EXERCISE, TODAY_AVOID_FOOD, TODAY_AVOID_EXERCISE, REMOVE_AVOID_EXERCISE
                     v = normalizeNames(v);
                     ok = !v.isEmpty() && v.length() <= MAX_VALUE_LEN && v.split(",").length <= MAX_NAMES;
                     break;

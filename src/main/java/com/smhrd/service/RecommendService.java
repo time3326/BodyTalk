@@ -948,7 +948,7 @@ public class RecommendService {
         for (ExerciseDb e : all) {
             if (picked.size() >= MAX_EXERCISES) break;
             if (isStretch(e)) continue;
-            if (containsAny(e.getExerciseName(), avoid)) continue;
+            if (containsAny(e.getExerciseName(), avoid) || avoidsBodyPart(e, avoid)) continue;   // 12/09 '하체운동'처럼 부위를 쓴 것도 뺌
             if (!atPlace(e, place)) continue;
             int n = perCategory.getOrDefault(e.getCategory(), 0);
             if (n >= EXERCISES_PER_CATEGORY) continue;
@@ -957,6 +957,40 @@ public class RecommendService {
         }
         if (picked.isEmpty()) throw new IllegalStateException("고른 장소(" + place + ")에서 추천할 운동이 없어요. 장소나 못 하는 운동을 바꿔 보세요");
         return picked;
+    }
+
+    /** 12/09 못 하는 운동에 '하체', '하체운동', '상체', '복근'처럼 부위 이름을 쓴 경우 그 부위(exercise_db.body_part) 운동을 뺀다.
+     *  (이름에 그 글자가 든 운동만 빼던 예전 방식으로는 '하체운동'을 써도 스쿼트·런지가 그대로 추천됐다)
+     *  '전신' 운동(러닝·줄넘기 등)은 어느 부위에도 넣지 않는다. 빼려면 운동 이름을 직접 쓰면 된다. */
+    private static final Map<String, Set<String>> AVOID_BODY_PARTS = Map.ofEntries(
+            Map.entry("하체", Set.of("하체", "둔근")),
+            Map.entry("다리", Set.of("하체", "둔근")),
+            Map.entry("허벅지", Set.of("하체")),
+            Map.entry("엉덩이", Set.of("둔근")),
+            Map.entry("둔근", Set.of("둔근")),
+            Map.entry("상체", Set.of("가슴", "등", "어깨", "팔")),
+            Map.entry("가슴", Set.of("가슴")),
+            Map.entry("등", Set.of("등")),
+            Map.entry("어깨", Set.of("어깨")),
+            Map.entry("팔", Set.of("팔")),
+            Map.entry("복근", Set.of("복부", "코어")),
+            Map.entry("복부", Set.of("복부", "코어")),
+            Map.entry("코어", Set.of("복부", "코어")));
+
+    /** 못 하는 운동 목록 중 하나가 이 운동의 부위를 가리키는지. '하체 운동'·'하체운동'·'하체' 모두 같은 뜻으로 본다 (글자가 정확히 부위 이름일 때만) */
+    private static boolean avoidsBodyPart(ExerciseDb e, List<String> avoid) { return avoidsBodyPart(e.getBodyPart(), avoid); }
+
+    /** 12/09 CoachingService(챗봇 '오늘만 빼기')에서도 쓰려고 부위 이름만 받는 버전을 따로 둠 */
+    public static boolean avoidsBodyPart(String part, List<String> avoid) {
+        if (part == null || avoid == null) return false;
+        for (String w : avoid) {
+            if (w == null) continue;
+            String k = w.replaceAll("\\s+", "");
+            if (k.endsWith("운동")) k = k.substring(0, k.length() - 2);
+            Set<String> parts = AVOID_BODY_PARTS.get(k);
+            if (parts != null && parts.contains(part.trim())) return true;
+        }
+        return false;
     }
 
     /** 운동 장소 필터. place가 비었거나 "모두"면 전부 통과. exercise_db.place는 "집,헬스장,야외"처럼 쉼표로 이어진 글자 */

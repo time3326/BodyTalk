@@ -4,7 +4,9 @@ import com.smhrd.dto.AiRecommendDto;
 import com.smhrd.dto.MemberDto;
 import com.smhrd.dto.ProfileDto;
 import com.smhrd.entity.Coaching;
+import com.smhrd.entity.ExerciseDb;
 import com.smhrd.repository.CoachingRepository;
+import com.smhrd.repository.ExerciseDbRepository;
 import com.smhrd.repository.MemberRepository;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;   // ← AiServerClient.java가 import한 ObjectMapper와 똑같이 맞추세요
@@ -12,7 +14,9 @@ import tools.jackson.databind.ObjectMapper;   // ← AiServerClient.java가 impo
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** AI 추천을 받아 coaching 테이블에 저장하고, 저장된 추천을 다시 꺼내는 서비스 */
@@ -28,9 +32,12 @@ public class CoachingService {
     private final MemberRepository members;
     private final PageDataService data;
     private final ObjectMapper om;
+    private final ExerciseDbRepository exerciseDb;   // 12/09 '하체운동 빼줘'처럼 부위로 말한 것을 운동 부위(body_part)와 맞추려고
 
     public CoachingService(RecommendService recommend, CoachingRepository coachings,
-                           MemberRepository members, PageDataService data, ObjectMapper om) {
+                           MemberRepository members, PageDataService data, ObjectMapper om,
+                           ExerciseDbRepository exerciseDb) {
+        this.exerciseDb = exerciseDb;
         this.recommend = recommend;
         this.coachings = coachings;
         this.members = members;
@@ -82,7 +89,7 @@ public class CoachingService {
         if (prev == null) return recommendAndSave(memberId);
 
         AiRecommendDto fresh = recommend.recommend(memberId);   // 제외 조건이 반영된 새 추천: 바꿀 자리를 채울 후보로만 쓴다
-        boolean changed = PART_MEAL.equals(part) ? replaceMeals(prev, fresh, removed) : replaceExercises(prev, fresh, removed);
+        boolean changed = PART_MEAL.equals(part) ? replaceMeals(prev, fresh, removed) : replaceExercises(prev, fresh, removed, bodyParts());
         if (changed) save(memberId, prev);                       // 오늘 추천에 뺀 게 없었으면 저장할 것도 없음
         return prev;
     }
@@ -105,7 +112,14 @@ public class CoachingService {
         return changed;
     }
 
-    private static boolean replaceExercises(AiRecommendDto prev, AiRecommendDto fresh, List<String> removed) {
+    /** 운동 id → 부위. 조회 실패 시 빈 맵(이름 비교만 함) */
+    private Map<Long, String> bodyParts() {
+        Map<Long, String> m = new HashMap<>();
+        try { for (ExerciseDb e : exerciseDb.findAll()) m.put(e.getExerciseId().longValue(), e.getBodyPart()); } catch (RuntimeException ignored) { }
+        return m;
+    }
+
+    private static boolean replaceExercises(AiRecommendDto prev, AiRecommendDto fresh, List<String> removed, Map<Long, String> parts) {
         if (prev.exercises == null || fresh == null || fresh.exercises == null) return false;
         List<AiRecommendDto.Exercise> list = new ArrayList<>(prev.exercises);
         Set<Long> used = exerciseIds(prev);
@@ -113,11 +127,12 @@ public class CoachingService {
         for (int i = 0; i < list.size(); i++) {
             AiRecommendDto.Exercise old = list.get(i);
             if (old.stretch) continue;                            // 11/28 스트레칭은 빼 달라고 해도 항상 맨 위에 둔다
-            if (!matches(old.exerciseName, removed)) continue;
+            if (!matches(old.exerciseName, removed) && !RecommendService.avoidsBodyPart(parts.get(old.exerciseId), removed)) continue;
             boolean stretch = Boolean.TRUE.equals(old.stretch);
             AiRecommendDto.Exercise best = null;
             for (AiRecommendDto.Exercise e : fresh.exercises) {   // 같은 종류(스트레칭/운동)이고 시간이 가장 비슷한 새 운동
-                if (e.exerciseId == null || used.contains(e.exerciseId) || matches(e.exerciseName, removed)) continue;
+                if (e.exerciseId == null || used.contains(e.exerciseId) || matches(e.exerciseName, removed)
+                        || RecommendService.avoidsBodyPart(parts.get(e.exerciseId), removed)) continue;
                 if (Boolean.TRUE.equals(e.stretch) != stretch) continue;
                 if (best == null || Math.abs(num(e.minutes) - num(old.minutes)) < Math.abs(num(best.minutes) - num(old.minutes))) best = e;
             }

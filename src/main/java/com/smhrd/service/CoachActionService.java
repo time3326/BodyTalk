@@ -72,6 +72,7 @@ public class CoachActionService {
         // 11/27 못 먹는 음식·못 하는 운동 저장을 [아니요] 하면: 저장은 안 하고 오늘 추천에서만 뺀 뒤 그 부분만 다시 추천
         if ("ADD_AVOID_FOOD".equals(a.type)) return apply(memberId, "TODAY_AVOID_FOOD", a.value);
         if ("ADD_AVOID_EXERCISE".equals(a.type)) return apply(memberId, "TODAY_AVOID_EXERCISE", a.value);
+        if ("REMOVE_AVOID_EXERCISE".equals(a.type)) return "그대로 둘게요. 못 하는 운동 목록은 바뀌지 않았어요";
         return a.type != null && a.type.startsWith("TODAY_") ? "그대로 둘게요. 오늘 추천은 바뀌지 않았어요" : "저장하지 않았어요";
     }
 
@@ -102,6 +103,12 @@ public class CoachActionService {
                 err = record.addPreference(memberId, "AVOID_EXERCISE", v, false);
                 saved = "‘" + shown + "’을(를) 못 하는 운동으로 저장했어요. ";
                 break;
+            case "REMOVE_AVOID_EXERCISE": {   // 12/10 "이제 할 수 있어" → 못 하는 운동 목록에서 지우고 운동만 다시 추천
+                for (String n : splitNames(v)) record.removePreference(memberId, "AVOID_EXERCISE", n, false);
+                err = null;
+                saved = "‘" + shown + "’을(를) 못 하는 운동에서 뺐어요. ";
+                break;
+            }
             case "SET_PLACE":
                 err = record.setExercisePlace(memberId, v, false);
                 saved = "운동 장소를 ‘" + shown + "’(으)로 저장했어요. ";
@@ -167,7 +174,7 @@ public class CoachActionService {
     private static String partOf(String type) {
         switch (type) {
             case "ADD_AVOID_FOOD": case "TODAY_AVOID_FOOD": case "TODAY_CHANGE_MEAL": return CoachingService.PART_MEAL;
-            case "ADD_AVOID_EXERCISE": case "TODAY_AVOID_EXERCISE": case "TODAY_CHANGE_EXERCISE": case "SET_PLACE": return CoachingService.PART_EX;
+            case "ADD_AVOID_EXERCISE": case "TODAY_AVOID_EXERCISE": case "TODAY_CHANGE_EXERCISE": case "SET_PLACE": case "REMOVE_AVOID_EXERCISE": return CoachingService.PART_EX;
             default: return "all";
         }
     }
