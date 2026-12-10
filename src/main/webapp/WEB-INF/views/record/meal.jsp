@@ -104,6 +104,9 @@
 .mu-today li b{display:inline-block;font-size:12px;font-weight:700;color:#2F4D0E;background:linear-gradient(135deg,#E3F3BE,#C6E57A);border-radius:999px;padding:2px 9px;margin-right:8px}
 .mu-sum{background:#F7F8F7;border-radius:10px;padding:10px 12px;margin:0}
 .kc-box{background:#fff}
+/* 12/10 오늘 총 영양 도넛 (칼로리 카드 아래) */
+.mu-tnut{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.mu-tnut h3{font-size:15px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
 @media (max-width:720px){
   .mu-col label.drop.mu-drop:not(.has) .mu-pick{grid-template-columns:48px minmax(0,1fr)}
   .mu-pick .go{grid-column:1/-1;text-align:center;padding:12px}
@@ -179,9 +182,13 @@
         <c:choose>
           <c:when test="${not empty meals}">
           <c:set var="todaySum" value="0"/>
+          <c:set var="sumC" value="0"/><c:set var="sumP" value="0"/><c:set var="sumF" value="0"/>
           <ul class="mu-today">
             <c:forEach var="m" items="${meals}">
             <c:set var="todaySum" value="${todaySum + (m.kcal == null ? 0 : m.kcal)}"/>
+            <c:set var="sumC" value="${sumC + (m.carbsG == null ? 0 : m.carbsG)}"/>
+            <c:set var="sumP" value="${sumP + (m.proteinG == null ? 0 : m.proteinG)}"/>
+            <c:set var="sumF" value="${sumF + (m.fatG == null ? 0 : m.fatG)}"/>
             <li><span class="grow"><b>${fn:escapeXml(m.mealType)}</b>${fn:escapeXml(m.foods)}</span><span class="num">${m.kcal} kcal</span></li>
             </c:forEach>
           </ul>
@@ -218,6 +225,25 @@
           </c:when>
           <c:when test="${kr != null and kr.kcalTarget == null}"><p class="kc-say">체성분을 기록하면 하루 권장 칼로리와 남은 칼로리가 여기 나와요.</p></c:when>
         </c:choose>
+        <%-- 12/10 오늘 총 영양: 오늘 기록한 끼니들의 탄단지 합을 도넛으로 ('이번 식사 영양'과 같은 모양·색). 탄·단 1g = 4kcal, 지 1g = 9kcal --%>
+        <c:set var="macK" value="${empty meals ? 0 : sumC * 4 + sumP * 4 + sumF * 9}"/>
+        <c:if test="${macK > 0}">
+        <c:set var="pc" value="${sumC * 4 * 100 / macK}"/><c:set var="pp" value="${sumP * 4 * 100 / macK}"/>
+        <fmt:formatNumber var="pcR" value="${pc}" maxFractionDigits="0" groupingUsed="false"/>
+        <fmt:formatNumber var="ppR" value="${pp}" maxFractionDigits="0" groupingUsed="false"/>
+        <div class="mu-tnut">
+          <h3>오늘 총 영양</h3>
+          <div class="mu-nutb">
+            <div class="mu-donut" role="img" aria-label="오늘 총 ${todaySum}kcal, 탄수화물 ${sumC}g, 단백질 ${sumP}g, 지방 ${sumF}g" style="background:conic-gradient(var(--mu-carb) 0 ${pc}%,var(--mu-prot) ${pc}% ${pc + pp}%,var(--mu-fat) ${pc + pp}% 100%)"><span><span><b class="num"><fmt:formatNumber value="${todaySum}" pattern="#,##0"/></b><small>kcal</small></span></span></div>
+            <div class="mu-mac">
+              <div class="r carb"><span>탄수화물</span><span class="t"><i style="width:${pc}%"></i></span><span class="g"><fmt:formatNumber value="${sumC}" maxFractionDigits="1"/>g</span></div>
+              <div class="r prot"><span>단백질</span><span class="t"><i style="width:${pp}%"></i></span><span class="g"><fmt:formatNumber value="${sumP}" maxFractionDigits="1"/>g</span></div>
+              <div class="r fat"><span>지방</span><span class="t"><i style="width:${100 - pc - pp}%"></i></span><span class="g"><fmt:formatNumber value="${sumF}" maxFractionDigits="1"/>g</span></div>
+              <p class="small muted">비율 탄 ${pcR} : 단 ${ppR} : 지 ${100 - pcR - ppR}</p>
+            </div>
+          </div>
+        </div>
+        </c:if>
       </section>
     </div>
 

@@ -399,9 +399,19 @@ public class PageDataService {
             d.time = list.stream().map(MealLog::getCreatedAt).filter(Objects::nonNull)
                     .map(LocalDateTime::toLocalTime).min(Comparator.naturalOrder()).orElse(null);
             d.source = "PHOTO".equals(list.get(0).getInputMethod()) ? "사진" : "검색";
+            // 12/10 오늘 총 영양 도넛용 끼니별 탄단지 합 (NULL은 0으로 셈)
+            d.carbsG = sum1(list, MealLog::getCarbs);
+            d.proteinG = sum1(list, MealLog::getProtein);
+            d.fatG = sum1(list, MealLog::getFat);
             out.add(d);
         }
         return out;
+    }
+
+    /** 12/10 끼니 안 음식들의 영양값 합, 소수 첫째 자리 (NULL은 0) */
+    private static double sum1(List<MealLog> list, java.util.function.Function<MealLog, ? extends Number> f) {
+        double t = list.stream().map(f).filter(Objects::nonNull).mapToDouble(Number::doubleValue).sum();
+        return Math.round(t * 10) / 10.0;
     }
 
     /** 오늘 영양 합계와 하루 목표 (meal_log 합계 + 기초대사량 기반 목표) */
